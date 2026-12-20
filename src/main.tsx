@@ -33,6 +33,7 @@ import { initHamiltonianDyesUi } from './hamiltonianDyesUi.ts';
 import { initMultiChainMiningOrchestrator } from './multiChainMiningOrchestrator.ts';
 import { initMultiChainMiningUi } from './multiChainMiningUi.ts';
 import { initOmniSpiderOsmosisUi } from './omniSpiderOsmosisShare.ts';
+import { initRateExceededBypass } from './rateExceededBypass.ts';
 
 initGaiaDriveBridge();
 initDriveSparseMount();
@@ -58,6 +59,7 @@ initHamiltonianDyesUi();
 initMultiChainMiningOrchestrator();
 initMultiChainMiningUi();
 initOmniSpiderOsmosisUi();
+initRateExceededBypass();
 void gaiaLinearWorkflow;
 void aiInstancesCoordinator;
 void gaiaLiveVoice;
