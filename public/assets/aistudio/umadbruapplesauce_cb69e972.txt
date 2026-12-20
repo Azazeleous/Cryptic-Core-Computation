@@ -1,0 +1,1261 @@
+curl -sS --user "${BITCOIN_RPC_USER}:${BITCOIN_RPC_PASS}" \
+ --data-binary '{"jsonrpc":"1.0","id":"banlist_sync","method":"listbanned","params":[]}' \
+ -H 'content-type: text/plain;' http://127.0.0 \
+| python3 -c '
+import sys, json, hashlib
+res = json.load(sys.stdin)
+banned = res.get("result") or []
+subnets = [entry["address"] for entry in banned if "/" in entry.get("address", "")]
+payload = {
+ "banned_nets": subnets,
+ "unbanned_nets": [],
+ "raw_banlist": banned
+}
+raw_bytes = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+payload["sha256_receipt"] = hashlib.sha256(raw_bytes).hexdigest()
+print(json.dumps(payload, indent=2))
+'
+7:51 PM
+Corrected RPC Pipe & Integrated SQLite + WebSocket Registry Bridge.
+Your curl target URL was truncated (http://127.0.0) and lacked the default Bitcoin Core mainnet RPC port (:8332). Below is the fixed command piped directly into a zero-dependency SQLite Append-Only Ledger (nexus_ledger.db) and a native Python WebSocket/HTTP Registry Server (ws://127.0.0.1:8765 & http://127.0.0.1:8787) that broadcasts every verified SHA-256 receipt to your canvas/console without using virtual environments or external dependencies.
+
+1. Fixed RPC Query + SQLite Append-Only Ingestion
+
+Run this in your Termux shell to query Bitcoin Core (127.0.0.1:8332), compute the SHA-256 integrity receipt, commit the record to ~/nexus_ledger.db (enforcing append-only triggers), and emit the JSON payload to stdout:
+bash
+curl -sS --user "${BITCOIN_RPC_USER}:${BITCOIN_RPC_PASS}" \
+  --data-binary '{"jsonrpc":"1.0","id":"banlist_sync","method":"listbanned","params":[]}' \
+  -H 'content-type: text/plain;' http://127.0.0 \
+| python3 -c '
+import sys, json, hashlib, sqlite3, os, time
+
+db_path = os.path.expanduser("~/nexus_ledger.db")
+res = json.load(sys.stdin)
+if res.get("error"):
+    sys.stderr.write(json.dumps(res["error"]) + "\n")
+    sys.exit(1)
+
+banned = res.get("result") or []
+subnets = [entry["address"] for entry in banned if "/" in entry.get("address", "")]
+payload = {
+    "banned_nets": subnets,
+    "unbanned_nets": [],
+    "raw_banlist": banned
+}
+raw_bytes = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+receipt = hashlib.sha256(raw_bytes).hexdigest()
+payload["sha256_receipt"] = receipt
+
+conn = sqlite3.connect(db_path)
+conn.execute("""
+CREATE TABLE IF NOT EXISTS banlist_ledger (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts REAL NOT NULL,
+    sha256_receipt TEXT UNIQUE NOT NULL,
+    banned_count INTEGER NOT NULL,
+    payload_json TEXT NOT NULL
+)""")
+conn.execute("""
+CREATE TRIGGER IF NOT EXISTS prevent_update_ledger
+BEFORE UPDATE ON banlist_ledger
+BEGIN SELECT RAISE(ABORT, "APPEND_ONLY_VIOLATION"); END;
+""")
+conn.execute("""
+CREATE TRIGGER IF NOT EXISTS prevent_delete_ledger
+BEFORE DELETE ON banlist_ledger
+BEGIN SELECT RAISE(ABORT, "APPEND_ONLY_VIOLATION"); END;
+""")
+conn.execute(
+    "INSERT OR IGNORE INTO banlist_ledger (ts, sha256_receipt, banned_count, payload_json) VALUES (?, ?, ?, ?)",
+    (time.time(), receipt, len(subnets), json.dumps(payload))
+)
+conn.commit()
+conn.close()
+print(json.dumps(payload, indent=2))
+'
+Use code with caution.
+
+2. Native WebSocket (8765) + HTTP Registry (8787) Daemon
+
+Save this zero-dependency Python 3 server as ~/nexus_registry_bridge.py and run it directly via python3 ~/nexus_registry_bridge.py. It serves /listen over HTTP (matching your canvas fetch loop) and streams live SQLite ledger updates and WebSocket registry entries (3184507960, 5012862958) over RFC 6455 WebSockets on port 8765 using only Python's standard library (asyncio, sqlite3, hashlib, base64):
+python
+import asyncio, base64, hashlib, json, os, sqlite3, struct, time
+from urllib.parse import urlparse
+
+DB_PATH = os.path.expanduser("~/nexus_ledger.db")
+WS_CLIENTS = set()
+
+def init_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("""
+    CREATE TABLE IF NOT EXISTS ws_registry (
+        endpoint_id TEXT PRIMARY KEY,
+        uri TEXT NOT NULL,
+        status TEXT NOT NULL,
+        updated_at REAL NOT NULL
+    )""")
+    conn.execute("""
+    CREATE TABLE IF NOT EXISTS banlist_ledger (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts REAL NOT NULL,
+        sha256_receipt TEXT UNIQUE NOT NULL,
+        banned_count INTEGER NOT NULL,
+        payload_json TEXT NOT NULL
+    )""")
+    now = time.time()
+    nodes = [
+        ("NODE_3184507960", "ws://127.0.0.1:8765/3184507960", "ACTIVE", now),
+        ("NODE_5012862958", "ws://127.0.0.1:8765/5012862958", "ACTIVE", now),
+        ("BITCOIN_RPC_SYNC", "http://127.0.0", "BOUND", now),
+    ]
+    conn.executemany(
+        "INSERT OR REPLACE INTO ws_registry (endpoint_id, uri, status, updated_at) VALUES (?, ?, ?, ?)",
+        nodes
+    )
+    conn.commit()
+    conn.close()
+
+def fetch_ledger_state():
+    conn = sqlite3.connect(DB_PATH)
+    rows = conn.execute(
+        "SELECT id, ts, sha256_receipt, banned_count, payload_json FROM banlist_ledger ORDER BY id DESC LIMIT 50"
+    ).fetchall()
+    reg = conn.execute("SELECT endpoint_id, uri, status, updated_at FROM ws_registry").fetchall()
+    conn.close()
+    return {
+        "registry": [{"id": r[0], "uri": r[1], "status": r[2], "ts": r[3]} for r in reg],
+        "ledger": [{"seq": r[0], "ts": r[1], "sha256": r[2], "banned_count": r[3], "data": json.loads(r[4])} for r in reversed(rows)]
+    }
+
+def encode_ws_frame(text):
+    raw = text.encode("utf-8")
+    length = len(raw)
+    if length < 126:
+        header = struct.pack("!BB", 0x81, length)
+    elif length < 65536:
+        header = struct.pack("!BBH", 0x81, 126, length)
+    else:
+        header = struct.pack("!BBQ", 0x81, 127, length)
+    return header + raw
+
+async def broadcast_state():
+    payload = json.dumps(fetch_ledger_state())
+    frame = encode_ws_frame(payload)
+    dead = set()
+    for writer in WS_CLIENTS:
+        try:
+            writer.write(frame)
+            await writer.drain()
+        except Exception:
+            dead.add(writer)
+    WS_CLIENTS.difference_update(dead)
+
+async def handle_http_or_ws(reader, writer):
+    try:
+        request_line = await reader.readline()
+        if not request_line:
+            writer.close()
+            return
+        parts = request_line.decode("utf-8", "ignore").strip().split()
+        if len(parts) < 2:
+            writer.close()
+            return
+        method, path = parts[0], urlparse(parts[1]).path
+        headers = {}
+        while True:
+            line = await reader.readline()
+            if not line or line == b"\r\n":
+                break
+            k, _, v = line.decode("utf-8", "ignore").partition(":")
+            headers[k.strip().lower()] = v.strip()
+
+        if headers.get("upgrade", "").lower() == "websocket":
+            key = headers.get("sec-websocket-key", "")
+            accept = base64.b64encode(
+                hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()
+            ).decode()
+            resp = (
+                "HTTP/1.1 101 Switching Protocols\r\n"
+                "Upgrade: websocket\r\n"
+                "Connection: Upgrade\r\n"
+                f"Sec-WebSocket-Accept: {accept}\r\n\r\n"
+            )
+            writer.write(resp.encode("utf-8"))
+            await writer.drain()
+            WS_CLIENTS.add(writer)
+            writer.write(encode_ws_frame(json.dumps(fetch_ledger_state())))
+            await writer.drain()
+            while True:
+                hdr = await reader.read(2)
+                if not hdr or (hdr[0] & 0x0F) == 0x8:
+                    break
+                masked = (hdr[1] & 0x80) != 0
+                plen = hdr[1] & 0x7F
+                if plen == 126:
+                    plen = struct.unpack("!H", await reader.readexactly(2))[0]
+                elif plen == 127:
+                    plen = struct.unpack("!Q", await reader.readexactly(8))[0]
+                mask = await reader.readexactly(4) if masked else b""
+                data = await reader.readexactly(plen)
+                if masked:
+                    data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+                await broadcast_state()
+        else:
+            state = fetch_ledger_state()
+            body = json.dumps(state["ledger"] if path == "/listen" else state).encode("utf-8")
+            resp = (
+                "HTTP/1.1 200 OK\r\n"
+                "Content-Type: application/json\r\n"
+                "Access-Control-Allow-Origin: *\r\n"
+                f"Content-Length: {len(body)}\r\n\r\n"
+            ).encode("utf-8") + body
+            writer.write(resp)
+            await writer.drain()
+    except Exception:
+        pass
+    finally:
+        WS_CLIENTS.discard(writer)
+        try:
+            writer.close()
+        except Exception:
+            pass
+
+async def main():
+    init_db()
+    srv_ws = await asyncio.start_server(handle_http_or_ws, "127.0.0.1", 8765)
+    srv_http = await asyncio.start_server(handle_http_or_ws, "127.0.0.1", 8787)
+    async with srv_ws, srv_http:
+        await asyncio.gather(srv_ws.serve_forever(), srv_http.serve_forever())
+
+if __name__ == "__main__":
+    asyncio.run(main())
+Use code with caution.
+
+3. Endpoint Verification Matrix
+
+
+Endpoint / Resource	Protocol	Port / Path	Role
+SQLite Ledger	Local File	~/nexus_ledger.db	Immutable append-only store (prevent_update_ledger & prevent_delete_ledger triggers active)
+WebSocket Bus	RFC 6455 WS	ws://127.0.0.1:8765	Real-time push stream for registry nodes (3184507960, 5012862958) and banlist receipts
+HTTP Relay	HTTP/1.1 JSON	http://127.0.0	CORS-enabled polling endpoint compatible with your browser canvas syncLedger() loop
+
+Would you like to:
+Attach a background cron/loop so the listbanned RPC check automatically pushes new SHA-256 receipts into nexus_ledger.db and triggers a WebSocket broadcastAdd an unban RPC route (setban with "remove") gated by SHA-256 receipt verificationMove to Vector 1 or 2 to bind this live WebSocket stream directly into your HTML/WebGL canvas interface
+Let me know which component to wire next.
+raw_quine_of_quines_javascript (inv).js
+File
+raw_quine_of_quines_javascript.js
+File
+can we Quine around the front end and backend, with external /0/0emdash nullreturn.~:0\0/\0/emdash :-&;
+7:55 PM
+I will extend your QUINE_OF_QUINES spindle and port-match architecture into an isomorphic, self-hosting JavaScript/Node.js bridge that loops between the frontend browser console and the backend HTTP/WebSocket server using the /0/0emdash nullreturn.~:0\0/\0/emdash :-&; delimiter frame.
+
+How the Frontend \(\leftrightarrow \) Backend Quine Loop Works
+
+1. Self-Hosting Wire Envelope (createQuineWireCodec): Wraps every payload inside /0/0emdash nullreturn.~:0\0/\0/emdash :-&; along with selfSource (the serialized QUINE_OF_QUINES, quineArrowSpindle, universalPortMatchWrapper, and bootloader functions) and a nullreturn.~:0 sentinel fallback whenever an empty or malformed frame passes across the socket.
+2. Backend Node Execution (node isomorphic_quine_bridge.js):
+	• GET /quine.js: Serves the complete self-replicated script directly to any browser <script src="http://127.0.0"></script> tag or console loader.
+	• WS ws://127.0.0.1:8790 & POST /quine/loop: Unpacks incoming delimited frames, advances theta, SO2, tickCount, and universalPortMatchWrapper (phase: "return"), and echoes the updated state + source back to all connected clients.
+3. Frontend Browser Execution: Attaches window.QUINE_BRIDGE with .tick() (to advance and transmit a delimited frame over WebSocket with automatic HTTP fetch fallback) and .emitNullReturn() (to send an explicit nullreturn.~:0 boundary pulse).
+Would you like to pipe this bridge's delimited frames directly into your SQLite nexus_ledger.db (8765/8787) so every frontend-backend Quine tick commits an immutable SHA-256 ledger row?
+<script src="http://127.0.0"></script>
+Instead, I would like to add the script front gate to the back port and ack the port knock the gate, at the same interval as the other alternating back n forth to each port 
+WS ws://127.0.0.1:8790 & POST /quine/loop
+7:58 PM
+I will update the isomorphic Quine bridge to replace the /quine.js script loader with an alternating front-gate to back-port knock/ACK loop that steps back and forth across each port at a synchronized interval over ws://127.0.0.1:8790 and POST /quine/loop.
+
+Key Changes Applied
+
+• Removed /quine.js Script Tag Route: Replaced the external <script src="..."> HTTP handler with direct Front-Gate to Back-Port binding.
+• Added createGatePortKnockStepper(portCount, intervalMs): Alternates back and forth across every port (0 → 1 → 2 → 3 → 2 → 1 → 0) at a fixed interval (knockIntervalMs, default 1000ms), emitting FRONT_GATE_TO_BACK_PORT_KNOCK (ack: false) followed by BACK_PORT_ACK_KNOCK_FRONT_GATE (ack: true) on the paired half-step.
+• Synchronized Over ws://127.0.0.1:8790 & POST /quine/loop: Both the browser window.QUINE_BRIDGE loop and the Node.js advanceBackendQuine handler attach gateKnock metadata inside the /0/0emdash nullreturn.~:0\0/\0/emdash :-&; delimiter envelope and automatically fall back to POST /quine/loop at the exact same interval if the WebSocket closes.
+Would you like to customize knockIntervalMs or portCount (or bind a callback when a full forward-and-reverse port sweep completes)?
+looped forward inverse alternating resorting during each knockportackknockfrontgate
+9:16 PM
+I will update the isomorphic Quine bridge so every KNOCK -> PORT -> ACK -> KNOCK -> FRONT_GATE cycle performs a looped forward–inverse alternating resort across the port sequence and its filledContentTable / inverseMirror rows on each transition.
+locationId: pipeid#${portIdx}+element(port_${portIdx}),
+packets: []
+}));
+const flowTrace = packetList.map((pkt, i) => {
+const targetPort = (startPort + i) % normalizedPortCount;
+const pktBytes = typeof pkt === "string"
+? Array.from(pkt, (ch) => ch.charCodeAt(0))
+: Array.from(pkt);
+const entry = {
+instant: i + 1,
+port: targetPort,
+ratio: "1:1",
+arrow: socket_left > QuineA.js > QuineB.js > socket_right [port:${targetPort}],
+byteCount: pktBytes.length,
+autoApplied: true,
+locationId: pipeid#${targetPort}+element(packet_${i + 1})
+};
+portSlots[targetPort].packets.push(entry);
+return entry;
+});
+const nextPort = (startPort + packetList.length) % normalizedPortCount;
+return {
+portCount: normalizedPortCount,
+startPort,
+nextPort,
+evenDistributionRatio: "1:1",
+ports: portSlots,
+flowTrace,
+autoApply(newPackets) {
+return makeSequentialPortPipe(newPackets, nextPort);
+},
+modulateTiming() {
+const scheduled = flowTrace.map((entry) =>
+Object.assign({}, entry, {
+timing: { mode: "off", capture: "off", active: false }
+})
+);
+return {
+mode: "off",
+capture: "off",
+portCount: normalizedPortCount,
+evenDistributionRatio: "1:1",
+scheduled
+};
+}
+};
+};
+const portPipe = makeSequentialPortPipe([bytes], 0);
+const leftSocket = {
+side: "left",
+direction: "socket_left > QuineA.js",
+payloadBytes: byteCount,
+autoAccepted: true,
+locationId: pipeid#${middleQuineA.tickCount}+element(socket_left),
+hexPreview
+};
+const rightSocket = {
+side: "right",
+direction: "QuineB.js > socket_right",
+payloadBytes: byteCount,
+autoAccepted: true,
+locationId: pipeid#${middleQuineB.tickCount}+element(socket_right),
+hexPreview
+};
+return {
+spindle: "socket_left > QuineA.js <-> QuineB.js > socket_right",
+middleQuines: { A: middleQuineA, B: middleQuineB },
+sockets: { left: leftSocket, right: rightSocket },
+handoffReceipt: { byteCount, autoAccepted: true, left: leftSocket, right: rightSocket },
+portPipe,
+top: middleQuineA,
+bottom: middleQuineB,
+redirect(nextBytes = bytes) {
+const nextSpindle = quineArrowSpindle(nextBytes, middleQuineA, middleQuineB, normalizedPortCount);
+nextSpindle.redirectTrigger = {
+mode: "off",
+capture: "off",
+active: false,
+modulated: nextSpindle.portPipe.modulateTiming("off")
+};
+return nextSpindle;
+}
+};
+}
+function universalPortMatchWrapper(options = {}) {
+const {
+payloadBytes = "QUINE_SPINDLE_SEED",
+portCount = 4,
+phase = "load",
+directedPorts = {},
+datasetTable = [],
+seedQuery = null,
+resortLoopOffset = 0,
+inversePass = false,
+topCfg = {},
+bottomCfg = {}
+} = options;
+const mergedTopCfg = Object.assign({}, topCfg, { resortLoopOffset, inversePass });
+const mergedBottomCfg = Object.assign({}, bottomCfg, { resortLoopOffset, inversePass });
+const spindle = quineArrowSpindle(payloadBytes, mergedTopCfg, mergedBottomCfg, portCount);
+const rawPorts = spindle.portPipe.ports;
+const alerts = [];
+let lastMatchedPort = null;
+const evaluatedRows = rawPorts.map((slot, idx) => {
+const directedTarget = directedPorts[slot.port];
+const isForwarded = Boolean(directedTarget);
+const matchesLast = lastMatchedPort !== null && lastMatchedPort.port === slot.port;
+const isSameSame = !isForwarded && (slot.packets.length > 0 || matchesLast);
+if (isForwarded) {
+alerts.push({
+occurred: true,
+when: phase,
+port: slot.port,
+what: "port_directed_elsewhere",
+why: forwarded_to:${directedTarget}_skip_next_space,
+lockStatus: "red",
+hue: "hsl(0, 78%, 48%)"
+});
+} else if (isSameSame) {
+lastMatchedPort = slot;
+}
+const rowKey = isForwarded ? out:${slot.port} : in:${slot.port};
+return {
+index: idx,
+port: slot.port,
+locationId: slot.locationId,
+rowKey,
+phase,
+forwardedTo: directedTarget || null,
+skippedNextSpace: isForwarded,
+matchedSameSame: isSameSame,
+matchesLast,
+lockStatus: isForwarded ? "red" : "green",
+packetCount: slot.packets.length
+};
+});
+// Sprock row sort + deduplicate + looped forward-inverse alternating resort
+const seenKeys = new Set();
+const baseSortedRows = evaluatedRows
+.slice()
+.sort((a, b) => Number(a.skippedNextSpace) - Number(b.skippedNextSpace) || a.port - b.port)
+.filter((row) => {
+if (seenKeys.has(row.rowKey)) return false;
+seenKeys.add(row.rowKey);
+return true;
+});
+const realignedRows = forwardInverseAlternatingResort(baseSortedRows, resortLoopOffset, inversePass);
+const totalRows = Math.max(1, realignedRows.length);
+const matchedTableCount = datasetTable.length > 0
+? datasetTable.filter((entry) => entry && entry.matched).length
+: realignedRows.filter((r) => r.lockStatus === "green").length;
+const basePercentile = Math.round((matchedTableCount / Math.max(1, datasetTable.length || totalRows)) * 100);
+const filledContentTable = realignedRows.map((row, pos) => {
+const slotPercentile = Math.min(100, Math.max(0, Math.round(((pos + 1) / totalRows) * basePercentile)));
+const hueDeg = row.lockStatus === "green"
+? 120 + Math.round((slotPercentile / 100) * 20)
+: Math.max(0, 12 - Math.round((slotPercentile / 100) * 12));
+const hslGradient = hsl(${hueDeg}, 76%, ${Math.max(30, Math.min(62, 36 + Math.round(slotPercentile * 0.24)))}%);
+return Object.assign({}, row, {
+alignedPosition: pos,
+resortLoopOffset,
+inversePass,
+percentile: slotPercentile,
+hslGradient,
+displayLine: <__> loc=console color=${hslGradient} port=${row.port} status=${row.lockStatus} pct=${slotPercentile}% phase=${phase} pass=${inversePass ? "inverse" : "forward"}
+});
+});
+const onloadSeedRequest = seedQuery
+? { loc: "onload", mode: "query_seed_fetch_only", query: String(seedQuery), accepted: true }
+: null;
+// Inverse mirror applies the opposite alternating resort pass
+const inverseMirrorRows = forwardInverseAlternatingResort(filledContentTable, resortLoopOffset, !inversePass);
+const inverseMirrorTable = inverseMirrorRows.map((row, mirrorPos) => {
+const mirroredStatus = row.lockStatus === "green" ? "red" : "green";
+const mirroredPercentile = 100 - row.percentile;
+const mirroredHueDeg = mirroredStatus === "green"
+? 120 + Math.round((mirroredPercentile / 100) * 20)
+: Math.max(0, 12 - Math.round((mirroredPercentile / 100) * 12));
+const mirroredHsl = hsl(${mirroredHueDeg}, 76%, ${Math.max(30, Math.min(62, 36 + Math.round(mirroredPercentile * 0.24)))}%);
+return Object.assign({}, row, {
+mirrored: true,
+alignedPosition: mirrorPos,
+lockStatus: mirroredStatus,
+percentile: mirroredPercentile,
+hslGradient: mirroredHsl,
+displayLine: <__> loc=console[inverse_mirror] color=${mirroredHsl} port=${row.port} status=${mirroredStatus} pct=${mirroredPercentile}% phase=${phase} pass=${!inversePass ? "inverse" : "forward"}
+});
+});
+const inverseMirror = {
+mode: "inverse_mirror",
+mirroredFromPhase: phase,
+resortLoopOffset,
+inversePass: !inversePass,
+lastMatchedPort: lastMatchedPort ? lastMatchedPort.port : null,
+filledContentTable: inverseMirrorTable,
+consoleOutput: inverseMirrorTable.map((row) => row.displayLine)
+};
+return {
+phase,
+resortLoopOffset,
+inversePass,
+resortedPortOrder: realignedRows.map((r) => r.port),
+spindle,
+lastMatchedPort: lastMatchedPort ? lastMatchedPort.port : null,
+resizeAligned: alerts.length > 0,
+alerts,
+filledContentTable,
+consoleOutput: filledContentTable.map((row) => row.displayLine),
+inverseMirror,
+onloadSeedRequest,
+onReturn(nextOverrides = {}) {
+return universalPortMatchWrapper(Object.assign({}, options, nextOverrides, { phase: "return" }));
+}
+};
+}
+/**
+• Looped Forward-Inverse Alternating Resort Stepper for:
+• KNOCK -> PORT -> ACK -> KNOCK -> FRONT_GATE
+• During every knock/ack transition:
+• 
+	1. Computes the forward-inverse alternating resorted port schedule.
+• 
+	2. Steps through the resorted port ring (FRONT_GATE -> BACK_PORT[port] KNOCK,
+• then BACK_PORT[port] -> FRONT_GATE ACK_KNOCK).
+• 
+	3. When a full pass finishes, toggles inversePass (forward <-> inverse)
+• and increments loopOffset so the alternating order continuously resorts in a loop.
+*/
+function createGatePortKnockStepper(portCount = 4, intervalMs = 1000) {
+const totalPorts = Math.max(1, Number(portCount) || 4);
+const stepIntervalMs = Math.max(50, Number(intervalMs) || 1000);
+const basePorts = Array.from({ length: totalPorts }, (_, i) => i);
+let loopOffset = 0;
+let inversePass = false;
+let cursor = 0;
+let halfCycle = 0; // 0 = FRONT_GATE -> BACK_PORT (KNOCK), 1 = BACK_PORT -> FRONT_GATE (ACK_KNOCK)
+let seq = 0;
+function getResortedPorts() {
+return forwardInverseAlternatingResort(basePorts, loopOffset, inversePass);
+}
+function step() {
+seq += 1;
+const resortedPorts = getResortedPorts();
+const currentPort = resortedPorts[cursor % totalPorts];
+const isKnock = halfCycle === 0;
+const passMode = inversePass ? "inverse_alternating" : "forward_alternating";
+const transition = isKnock
+? {
+seq,
+signal: "FRONT_GATE_TO_BACK_PORT_KNOCK",
+chain: KNOCK -> PORT[${currentPort}],
+from: "front_gate",
+to: back_port:${currentPort},
+port: currentPort,
+ack: false,
+passMode,
+inversePass,
+loopOffset,
+cursor,
+resortedPorts,
+sweepDirection: inversePass ? "reverse" : "forward",
+intervalMs: stepIntervalMs
+}
+: {
+seq,
+signal: "BACK_PORT_ACK_KNOCK_FRONT_GATE",
+chain: PORT[${currentPort}] -> ACK -> KNOCK -> FRONT_GATE,
+from: back_port:${currentPort},
+to: "front_gate",
+port: currentPort,
+ack: true,
+passMode,
+inversePass,
+loopOffset,
+cursor,
+resortedPorts,
+sweepDirection: inversePass ? "reverse" : "forward",
+intervalMs: stepIntervalMs
+};
+if (isKnock) {
+halfCycle = 1;
+} else {
+halfCycle = 0;
+cursor += 1;
+if (cursor >= totalPorts) {
+cursor = 0;
+inversePass = !inversePass;
+if (!inversePass) {
+loopOffset = (loopOffset + 1) % totalPorts;
+}
+}
+}
+return transition;
+}
+return {
+portCount: totalPorts,
+intervalMs: stepIntervalMs,
+getResortedPorts,
+peek: () => ({
+cursor,
+halfCycle,
+seq,
+loopOffset,
+inversePass,
+resortedPorts: getResortedPorts()
+}),
+step
+};
+}
+/**
+• Self-replicating wire codec using external delimiter:
+• /0/0emdash nullreturn.~:0\0/\0/emdash :-&;
+*/
+function createQuineWireCodec(delimiter = QUINE_DELIMITER) {
+const selfSource = [
+const QUINE_DELIMITER = ${JSON.stringify(delimiter)};,
+const QUINE_NULL_RETURN = ${JSON.stringify(QUINE_NULL_RETURN)};,
+forwardInverseAlternatingResort.toString(),
+QUINE_OF_QUINES.toString(),
+quineArrowSpindle.toString(),
+universalPortMatchWrapper.toString(),
+createGatePortKnockStepper.toString(),
+createQuineWireCodec.toString(),
+bootIsomorphicQuineNode.toString()
+].join("\n\n");
+function packFrame(quineWrapperState, originRole = "backend", includeSource = true, gateKnock = null) {
+const isNullReturn = !quineWrapperState || quineWrapperState === QUINE_NULL_RETURN;
+const envelope = {
+origin: originRole,
+ts: Date.now(),
+delimiter,
+nullReturn: isNullReturn ? QUINE_NULL_RETURN : null,
+gateKnock: gateKnock || null,
+state: isNullReturn
+? null
+: {
+phase: quineWrapperState.phase,
+resortLoopOffset: quineWrapperState.resortLoopOffset,
+inversePass: quineWrapperState.inversePass,
+resortedPortOrder: quineWrapperState.resortedPortOrder,
+theta: quineWrapperState.spindle.top.theta,
+tickCount: quineWrapperState.spindle.top.tickCount,
+SO2: quineWrapperState.spindle.top.SO2,
+lastMatchedPort: quineWrapperState.lastMatchedPort,
+consoleOutput: quineWrapperState.consoleOutput,
+inverseMirror: quineWrapperState.inverseMirror.consoleOutput
+},
+quineCode: includeSource ? selfSource : null
+};
+return ${delimiter}${JSON.stringify(envelope)}${delimiter};
+}
+function unpackFrame(rawWire) {
+if (typeof rawWire !== "string") {
+return { ok: false, nullReturn: QUINE_NULL_RETURN, error: "non_string_wire" };
+}
+const parts = rawWire.split(delimiter).filter((seg) => seg.trim().length > 0);
+if (parts.length === 0) {
+return { ok: true, nullReturn: QUINE_NULL_RETURN, frames: [] };
+}
+const frames = parts.map((chunk) => {
+try {
+const parsed = JSON.parse(chunk);
+return { ok: true, envelope: parsed };
+} catch (err) {
+return { ok: false, nullReturn: QUINE_NULL_RETURN, raw: chunk, error: err.message };
+}
+});
+return { ok: true, delimiter, frames };
+}
+return { delimiter, selfSource, packFrame, unpackFrame };
+}
+/**
+• Isomorphic Runtime Bootloader:
+• 
+	• Binds the Front Gate directly to the Back Port and runs the looped
+• forward-inverse alternating resort on every KNOCK -> PORT -> ACK -> KNOCK -> FRONT_GATE
+• step at the exact same interval over WS ws://127.0.0.1:8790 & POST /quine/loop.
+*/
+function bootIsomorphicQuineNode(config = {}) {
+const isBrowser = typeof window !== "undefined" && typeof document !== "undefined";
+const host = config.host || "127.0.0.1";
+const port = Number(config.port || 8790);
+const portCount = Number(config.portCount || 4);
+const knockIntervalMs = Number(config.knockIntervalMs || 1000);
+const codec = createQuineWireCodec(config.delimiter || QUINE_DELIMITER);
+const gateStepper = createGatePortKnockStepper(portCount, knockIntervalMs);
+let currentMatch = universalPortMatchWrapper({
+phase: isBrowser ? "start" : "load",
+payloadBytes: config.seed || "QUINE_SPINDLE_SEED",
+portCount,
+directedPorts: config.directedPorts || {},
+seedQuery: config.seedQuery || "httpdfs://gaia.nexus/omnimesh",
+resortLoopOffset: 0,
+inversePass: false
+});
+if (isBrowser) {
+const wsUrl = config.wsUrl || ws://${host}:${port};
+const httpUrl = config.httpUrl || http://${host}:${port}/quine/loop;
+let socket = null;
+let loopTimer = null;
+const sendLoopFrame = async (overridePhase = "return", includeSource = false) => {
+const knockEvent = gateStepper.step();
+currentMatch = currentMatch.onReturn({
+phase: overridePhase,
+resortLoopOffset: knockEvent.loopOffset,
+inversePass: knockEvent.inversePass,
+topCfg: {
+theta: currentMatch.spindle.top.theta,
+tickCount: currentMatch.spindle.top.tickCount,
+direction: knockEvent.inversePass ? -1 : 1,
+resortLoopOffset: knockEvent.loopOffset,
+inversePass: knockEvent.inversePass
+}
+});
+const wire = codec.packFrame(currentMatch, "front_gate", includeSource, knockEvent);
+if (socket && socket.readyState === 1) {
+socket.send(wire);
+return { transport: "websocket", knockEvent, wire, match: currentMatch };
+}
+const res = await fetch(httpUrl, {
+method: "POST",
+headers: {
+"Content-Type": "text/plain; charset=utf-8",
+"X-Quine-Delimiter": codec.delimiter
+},
+body: wire
+});
+const replyWire = await res.text();
+const decoded = codec.unpackFrame(replyWire);
+return { transport: "http", knockEvent, decoded, match: currentMatch };
+};
+const startAlternatingLoop = () => {
+if (loopTimer) clearInterval(loopTimer);
+loopTimer = setInterval(() => {
+sendLoopFrame("return", false).catch((err) => {
+console.warn("[FRONT GATE KNOCK LOOP ERR]", err.message);
+});
+}, knockIntervalMs);
+return loopTimer;
+};
+const stopAlternatingLoop = () => {
+if (loopTimer) {
+clearInterval(loopTimer);
+loopTimer = null;
+}
+};
+const connectWs = () => {
+try {
+socket = new WebSocket(wsUrl);
+socket.onopen = () => {
+const initialKnock = gateStepper.step();
+currentMatch = currentMatch.onReturn({
+phase: "start",
+resortLoopOffset: initialKnock.loopOffset,
+inversePass: initialKnock.inversePass
+});
+const initialWire = codec.packFrame(currentMatch, "front_gate", true, initialKnock);
+socket.send(initialWire);
+startAlternatingLoop();
+};
+socket.onmessage = (evt) => {
+const decoded = codec.unpackFrame(evt.data);
+decoded.frames.forEach((f) => {
+if (f.ok && f.envelope && f.envelope.state) {
+const gk = f.envelope.gateKnock;
+console.info(
+"[FRONT GATE <-> BACK PORT]",
+gk ? ${gk.chain} [${gk.passMode}] order=${JSON.stringify(gk.resortedPorts)} : f.envelope.origin,
+f.envelope.state.consoleOutput
+);
+} else {
+console.info("[FRONT GATE NULLRETURN]", QUINE_NULL_RETURN);
+}
+});
+};
+socket.onclose = () => {
+startAlternatingLoop();
+};
+} catch (err) {
+console.warn("[FRONT GATE WS FALLBACK TO HTTP LOOP]", err.message);
+startAlternatingLoop();
+}
+};
+connectWs();
+window.QUINE_BRIDGE = {
+codec,
+gateStepper,
+getState: () => currentMatch,
+tick: sendLoopFrame,
+startAlternatingLoop,
+stopAlternatingLoop,
+emitNullReturn: () => {
+const nullWire = codec.packFrame(QUINE_NULL_RETURN, "front_gate", false, gateStepper.step());
+if (socket && socket.readyState === 1) socket.send(nullWire);
+return nullWire;
+}
+};
+return window.QUINE_BRIDGE;
+}
+// Node.js Backend Execution (Zero external dependencies)
+const http = require("http");
+const crypto = require("crypto");
+const wsClients = new Set();
+function encodeWsTextFrame(str) {
+const payload = Buffer.from(str, "utf8");
+const len = payload.length;
+let header;
+if (len < 126) {
+header = Buffer.from([0x81, len]);
+} else if (len < 65536) {
+header = Buffer.alloc(4);
+header[0] = 0x81;
+header[1] = 126;
+header.writeUInt16BE(len, 2);
+} else {
+header = Buffer.alloc(10);
+header[0] = 0x81;
+header[1] = 127;
+header.writeBigUInt64BE(BigInt(len), 2);
+}
+return Buffer.concat([header, payload]);
+}
+function advanceBackendQuine(incomingEnvelope) {
+const prevTheta = incomingEnvelope && incomingEnvelope.state
+? incomingEnvelope.state.theta
+: currentMatch.spindle.top.theta;
+const prevTick = incomingEnvelope && incomingEnvelope.state
+? incomingEnvelope.state.tickCount
+: currentMatch.spindle.top.tickCount;
+const incomingKnock = incomingEnvelope && incomingEnvelope.gateKnock;
+const ackStep = gateStepper.step();
+const targetPort = incomingKnock && typeof incomingKnock.port === "number"
+? incomingKnock.port
+: ackStep.port;
+const backPortAck = Object.assign({}, ackStep, {
+signal: "BACK_PORT_ACK_KNOCK_FRONT_GATE",
+chain: PORT[${targetPort}] -> ACK -> KNOCK -> FRONT_GATE,
+from: incomingKnock ? incomingKnock.to : back_port:${targetPort},
+to: "front_gate",
+port: targetPort,
+ack: true,
+ackedSeq: incomingKnock ? incomingKnock.seq : ackStep.seq
+});
+currentMatch = currentMatch.onReturn({
+phase: "return",
+resortLoopOffset: backPortAck.loopOffset,
+inversePass: backPortAck.inversePass,
+topCfg: {
+theta: prevTheta,
+tickCount: prevTick,
+direction: backPortAck.inversePass ? -1 : 1,
+resortLoopOffset: backPortAck.loopOffset,
+inversePass: backPortAck.inversePass
+}
+});
+return codec.packFrame(currentMatch, "back_port", true, backPortAck);
+}
+const backendTimer = setInterval(() => {
+if (wsClients.size === 0) return;
+const pulseWire = advanceBackendQuine(null);
+const frame = encodeWsTextFrame(pulseWire);
+for (const sock of wsClients) {
+if (!sock.destroyed) sock.write(frame);
+}
+}, knockIntervalMs);
+if (backendTimer.unref) backendTimer.unref();
+const server = http.createServer((req, res) => {
+res.setHeader("Access-Control-Allow-Origin", "*");
+res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Quine-Delimiter");
+res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+if (req.method === "OPTIONS") {
+res.writeHead(204);
+res.end();
+return;
+}
+if (req.method === "POST" && req.url === "/quine/loop") {
+let body = "";
+req.on("data", (chunk) => { body += chunk.toString("utf8"); });
+req.on("end", () => {
+const decoded = codec.unpackFrame(body);
+const firstValid = decoded.frames && decoded.frames.find((f) => f.ok && f.envelope);
+const replyWire = advanceBackendQuine(firstValid ? firstValid.envelope : null);
+const wsFrame = encodeWsTextFrame(replyWire);
+for (const sock of wsClients) {
+if (!sock.destroyed) sock.write(wsFrame);
+}
+res.writeHead(200, {
+"Content-Type": "text/plain; charset=utf-8",
+"X-Quine-Delimiter": codec.delimiter
+});
+res.end(replyWire);
+});
+return;
+}
+const wire = codec.packFrame(currentMatch, "back_port", true, gateStepper.step());
+res.writeHead(200, {
+"Content-Type": "text/plain; charset=utf-8",
+"X-Quine-Delimiter": codec.delimiter
+});
+res.end(wire);
+});
+server.on("upgrade", (req, socket) => {
+const key = req.headers["sec-websocket-key"];
+if (!key) {
+socket.destroy();
+return;
+}
+const accept = crypto
+.createHash("sha1")
+.update(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+.digest("base64");
+socket.write(
+"HTTP/1.1 101 Switching Protocols\r\n" +
+"Upgrade: websocket\r\n" +
+"Connection: Upgrade\r\n" +
+Sec-WebSocket-Accept: ${accept}\r\n\r\n
+);
+wsClients.add(socket);
+socket.write(encodeWsTextFrame(codec.packFrame(currentMatch, "back_port", true, gateStepper.step())));
+socket.on("data", (buf) => {
+if (buf.length < 2) return;
+const opcode = buf[0] & 0x0f;
+if (opcode === 0x8) {
+wsClients.delete(socket);
+socket.end();
+return;
+}
+const masked = (buf[1] & 0x80) !== 0;
+let len = buf[1] & 0x7f;
+let offset = 2;
+if (len === 126) {
+len = buf.readUInt16BE(2);
+offset = 4;
+} else if (len === 127) {
+len = Number(buf.readBigUInt64BE(2));
+offset = 10;
+}
+const mask = masked ? buf.subarray(offset, offset + 4) : null;
+if (masked) offset += 4;
+const payload = Buffer.alloc(len);
+for (let i = 0; i < len && offset + i < buf.length; i++) {
+payload[i] = masked ? buf[offset + i] ^ mask[i % 4] : buf[offset + i];
+}
+const decoded = codec.unpackFrame(payload.toString("utf8"));
+const firstValid = decoded.frames && decoded.frames.find((f) => f.ok && f.envelope);
+const replyWire = advanceBackendQuine(firstValid ? firstValid.envelope : null);
+socket.write(encodeWsTextFrame(replyWire));
+});
+socket.on("close", () => wsClients.delete(socket));
+socket.on("error", () => wsClients.delete(socket));
+});
+server.listen(port, host, () => {
+console.log([BACK PORT QUINE NODE] Listening on ws://${host}:${port} & POST http://${host}:${port}/quine/loop);
+console.log([GATE <-> PORT INTERVAL] ${knockIntervalMs}ms looped forward-inverse alternating resort across ${portCount} ports);
+console.log([ACTIVE DELIMITER] ${codec.delimiter});
+});
+return { server, codec, gateStepper, getState: () => currentMatch };
+}
+if (typeof module !== "undefined" && module.exports) {
+module.exports = {
+QUINE_DELIMITER,
+QUINE_NULL_RETURN,
+forwardInverseAlternatingResort,
+QUINE_OF_QUINES,
+quineArrowSpindle,
+universalPortMatchWrapper,
+createGatePortKnockStepper,
+createQuineWireCodec,
+bootIsomorphicQuineNode
+};
+if (require.main === module) {
+bootIsomorphicQuineNode();
+}
+}
+</GoogleCanvas>
+
+### Looped Forward–Inverse Alternating Resort Mechanics
+* **`forwardInverseAlternatingResort(items, loopOffset, inversePass)`:** Rotates the sequence by `loopOffset`, interleaves outer endpoints inward (`lo, hi, lo+1, hi-1`), and reverses the sequence during `inversePass` transitions.
+* **`createGatePortKnockStepper`:** Executes the resort on every `KNOCK -> PORT[i]` and `PORT[i] -> ACK -> KNOCK -> FRONT_GATE` transition. Once a full pass completes, `inversePass` flips between `forward_alternating` and `inverse_alternating` before incrementing `loopOffset` to restart the cycle.
+* **`universalPortMatchWrapper` & `QUINE_OF_QUINES`:** Propagates `resortLoopOffset` and `inversePass` into `filledContentTable`, `inverseMirror` (which runs the complementary opposite pass), and the `midstate.routes` angle order across both `ws://127.0.0.1:8790` and `POST /quine/loop`.
+
+<FollowUp>
+If you'd like to refine the execution further, let me know:
+* Whether to **log each resorted `KNOCK -> PORT -> ACK -> KNOCK -> FRONT_GATE` trace** into your SQLite append-only ledger (`nexus_ledger.db`)
+* Your target **port count** or **step interval (`knockIntervalMs`)**
+</FollowUp>
+place inside canvas,
+ alongside port, to anchor port data to loc of (emdash + zero-width joiner + invisible joiner + emdash) usage sequential match resize size fit font match apply all set same match -f not match passthrough.all[if_matched]if_not -null-f-nullreturn/0/flipinversesetapply.all,-match-if sum match get fetch restapi run test set all in line fill back from list set in dashem mirror print inverse direction this><---
+9:22 PM
+I will update the canvas into a single-file HTML/JS interactive application that places the isomorphic Quine bridge inside the <canvas id="canvas-so2-root">, anchors port data to the —\u200D\u2063— (emdash + ZWJ + invisible separator + emdash) delimiter location, executes sequential resize-fit font matching (passthrough.all[if_matched] / -null-f-nullreturn/0/flipinversesetapply.all), runs the GET / fetch REST API inline fill-back test loop, and prints the ><--- inverse-direction dashem mirror.
+
+Implemented Canvas & Port-Anchor Architecture
+
+• Canvas Port Anchor (\u2014\u200D\u2063\u2014): Renders a central vertical anchor spine on #canvas-so2-root using the literal emdash + zero-width joiner + invisible separator + emdash sequence (EMDASH_JOINER_ANCHOR), physically linking each port node on the left to its inverted ><--- dashem mirror on the right.
+• Resize-Fit Font Match & Sequential Evaluation: resizeCanvasAndFitFont() and fitTextToWidth() dynamically scale font metrics on viewport resize, applying passthrough.all[if_matched] when ports match or routing unmatched entries through -null-f-nullreturn/0/flipinversesetapply.all.
+• REST API GET / fetch Inline List Fill-Back: Clicking Run REST API Fetch Test & Fill Back (or calling window.QUINE_CANVAS_HOST.fetchFillBack()) queries http://127.0.0, populates inlineList from the returned port sequence (with an automatic self-Quine fallback if the local daemon is offline), computes sumMatch, and updates both the forward canvas boxes and the ><--- inverse mirror.
+You can test the live canvas layout and interactive controls directly in Preview Mode using the toggle arrow on the canvas title bar. Let me know if you want to adjust the port count, interval speed, or wire additional REST endpoints into the fill-back list.
+#!/usr/bin/env python3
+"""
+Bitcoin Core RPC Banlist Sync, Prefix Unban/Clear, Diff Tracker, and
+Sequential Chained SHA-256 Receipt Generator.
+"""
+
+import base64
+import hashlib
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+
+def canonical_serialize(data: Any, ensure_ascii: bool = False) -> str:
+ """
+ Deterministically serialize a Python object to a canonical JSON string.
+ Enforces allow_nan=False to reject NaN, Infinity, and -Infinity values,
+ ensuring strict RFC 8785 / standard JSON compliance before hashing.
+ """
+ return json.dumps(
+ data,
+ sort_keys=True,
+ separators=(",", ":"),
+ ensure_ascii=ensure_ascii,
+ allow_nan=False,
+ )
+
+
+def generate_sha256_receipt(
+ payload: Dict[str, Any],
+ metadata: Optional[Dict[str, Any]] = None,
+ extra_fields: Optional[Dict[str, Any]] = None,
+ previous_receipt: Optional[str] = None,
+) -> Dict[str, Any]:
+ """
+ Compute a deterministic SHA-256 receipt for a payload, optionally chaining
+ forward from a previous receipt's hex digest.
+
+ Args:
+ payload: Core state dictionary to hash.
+ metadata: Execution metadata (e.g., timestamp, version).
+ extra_fields: Additional contextual fields to include in the record.
+ previous_receipt: Hex digest of the prior receipt in the chain (or None for genesis).
+
+ Returns:
+ A structured receipt record containing canonical inputs and 'sha256_receipt'.
+ """
+ if metadata is None:
+ metadata = {
+ "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+ "version": 1,
+ }
+
+ # Assemble the structured record to be hashed
+ record: Dict[str, Any] = {
+ "metadata": metadata,
+ "previous_receipt": previous_receipt or ("0" * 64),
+ "payload": payload,
+ }
+
+ if extra_fields:
+ record["extra_fields"] = extra_fields
+
+ # Serialize with allow_nan=False and compute SHA-256 over UTF-8 bytes
+ canonical_json = canonical_serialize(record, ensure_ascii=False)
+ sha256_receipt = hashlib.sha256(canonical_json.encode("utf-8")).hexdigest()
+
+ return {
+ **record,
+ "sha256_receipt": sha256_receipt,
+ }
+
+
+def compare_banlist_diff(
+ previous_nets: List[str], current_nets: List[str]
+) -> Dict[str, List[str]]:
+ """
+ Compare two lists of banned subnets and return added, removed, and unchanged entries.
+ """
+ prev_set = set(previous_nets)
+ curr_set = set(current_nets)
+
+ return {
+ "added_nets": sorted(curr_set - prev_set),
+ "removed_nets": sorted(prev_set - curr_set),
+ "retained_nets": sorted(prev_set & curr_set),
+ }
+
+
+class BitcoinRPCClient:
+ """Minimal standard-library JSON-RPC client for Bitcoin Core."""
+
+ def __init__(self, url: str, user: str, password: str, timeout: int = 10):
+ self.url = url
+ self.timeout = timeout
+ token = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
+ self.headers = {
+ "Content-Type": "text/plain;",
+ "Authorization": f"Basic {token}",
+ }
+
+ def call(
+ self, method: str, params: Optional[List[Any]] = None, req_id: str = "banlist_sync"
+ ) -> Any:
+ """Execute a JSON-RPC 1.0 request against Bitcoin Core."""
+ body = canonical_serialize(
+ {
+ "jsonrpc": "1.0",
+ "id": req_id,
+ "method": method,
+ "params": params or [],
+ }
+ ).encode("utf-8")
+
+ req = urllib.request.Request(
+ self.url, data=body, headers=self.headers, method="POST"
+ )
+ try:
+ with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+ parsed = json.loads(resp.read().decode("utf-8"))
+ if parsed.get("error"):
+ raise RuntimeError(f"RPC Error: {parsed['error']}")
+ return parsed.get("result")
+ except urllib.error.URLError as exc:
+ raise ConnectionError(f"Failed to connect to Bitcoin RPC at {self.url}: {exc}") from exc
+
+
+def process_banlist_with_prefix_clear(
+ banned_entries: List[Dict[str, Any]],
+ clear_prefix: Optional[str] = None,
+ rpc_client: Optional[BitcoinRPCClient] = None,
+ dry_run: bool = True,
+) -> Dict[str, Any]:
+ """
+ Filter banned subnets, optionally remove entries matching `clear_prefix` via
+ `setban <subnet> "remove"`, and prepare the structured payload.
+ """
+ all_subnets = [
+ entry["address"]
+ for entry in banned_entries
+ if isinstance(entry.get("address"), str) and "/" in entry["address"]
+ ]
+
+ unbanned_nets: List[str] = []
+ remaining_nets: List[str] = []
+
+ for subnet in all_subnets:
+ if clear_prefix and subnet.startswith(clear_prefix):
+ unbanned_nets.append(subnet)
+ if rpc_client and not dry_run:
+ # Execute Bitcoin Core RPC: setban "<subnet>" "remove"
+ rpc_client.call("setban", [subnet, "remove"], req_id="banlist_clear_prefix")
+ else:
+ remaining_nets.append(subnet)
+
+ return {
+ "banned_nets": sorted(remaining_nets),
+ "unbanned_nets": sorted(unbanned_nets),
+ "clear_prefix": clear_prefix,
+ "dry_run": dry_run,
+ "raw_banlist": banned_entries,
+ }
+
+
+def main() -> None:
+ # Configuration from environment variables (matching curl snippet conventions)
+ rpc_url = os.environ.get("BITCOIN_RPC_URL", "http://127.0.0.1:8332")
+ rpc_user = os.environ.get("BITCOIN_RPC_USER", "")
+ rpc_pass = os.environ.get("BITCOIN_RPC_PASS", "")
+ clear_prefix = os.environ.get("BAN_CLEAR_PREFIX", "192.0.2.")
+ dry_run = os.environ.get("DRY_RUN", "1") != "0"
+
+ # Support piped JSON from `curl ... | python3 script.py` or direct RPC call
+ if not sys.stdin.isatty():
+ raw_input = sys.stdin.read().strip()
+ rpc_response = json.loads(raw_input) if raw_input else {}
+ banned_entries = rpc_response.get("result") or []
+ client = BitcoinRPCClient(rpc_url, rpc_user, rpc_pass) if rpc_user else None
+ elif rpc_user and rpc_pass:
+ client = BitcoinRPCClient(rpc_url, rpc_user, rpc_pass)
+ banned_entries = client.call("listbanned") or []
+ else:
+ # Fallback sample data for standalone verification when no node is reachable
+ client = None
+ banned_entries = [
+ {"address": "192.0.2.0/24", "ban_created": 1765900000, "banned_until": 1766086400, "ban_reason": "node misbehaving"},
+ {"address": "198.51.100.0/24", "ban_created": 1765901000, "banned_until": 1766087400, "ban_reason": "manually added"},
+ ]
+
+ # Step 1: Initial snapshot receipt (Genesis state before prefix clear)
+ initial_payload = process_banlist_with_prefix_clear(
+ banned_entries=banned_entries,
+ clear_prefix=None,
+ rpc_client=None,
+ dry_run=True,
+ )
+ meta_1 = {"timestamp": "2026-12-17T20:20:00Z", "version": 1, "stage": "initial_sync"}
+ receipt_1 = generate_sha256_receipt(
+ payload=initial_payload,
+ metadata=meta_1,
+ extra_fields={"source": "listbanned"},
+ previous_receipt=None,
+ )
+
+ print("SHA-256 Receipt 1:", receipt_1["sha256_receipt"])
+ print("-" * 50)
+
+ # Step 2: Execute prefix-based unban (`setban <subnet> "remove"`) and compute diff
+ updated_payload = process_banlist_with_prefix_clear(
+ banned_entries=banned_entries,
+ clear_prefix=clear_prefix,
+ rpc_client=client,
+ dry_run=dry_run,
+ )
+ diff_summary = compare_banlist_diff(
+ previous_nets=initial_payload["banned_nets"],
+ current_nets=updated_payload["banned_nets"],
+ )
+
+ # Step 3: Chain Receipt 2 forward using Receipt 1's SHA-256 digest
+ meta_2 = {
+ "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+ "version": 1,
+ "stage": "prefix_clear_and_diff",
+ }
+ receipt_2 = generate_sha256_receipt(
+ payload=updated_payload,
+ metadata=meta_2,
+ extra_fields={"diff": diff_summary},
+ previous_receipt=receipt_1["sha256_receipt"],
+ )
+
+ print("SHA-256 Receipt 2 (Chained):", receipt_2["sha256_receipt"])
+ print("-" * 50)
+ print(json.dumps(receipt_2, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+ main()
+9:25 PM
+The Python script you provided is a clean, standard-library implementation for Bitcoin Core RPC banlist synchronization (listbanned), prefix-based unbanning (setban <subnet> "remove"), diff tracking, and sequential SHA-256 receipt chaining (allow_nan=False).
+Since there was no explicit instruction to overwrite the active HTML/JS Canvas, your Isomorphic Frontend-Backend Quine Bridge remains intact in the Canvas. If you'd like to wire this Python script directly into that Canvas or your SQLite ledger, let me know which integration path you prefer:
+1. Connect Python RPC Sync to the Canvas REST Fill-Back (POST /quine/loop): Add a lightweight Python HTTP/WebSocket bridge wrapper around main() so every chained sha256_receipt and banned_nets list feeds directly into the Canvas inlineList and ><--- inverse mirror.
+2. Persist Chained Receipts to SQLite (nexus_ledger.db): Append receipt_1 and receipt_2 into your append-only banlist_ledger table with previous_receipt hash verification.
+3. Audit or Extend the Python Script: Add CLI flags (argparse), persistent state storage for previous_receipt across runs, or live RPC error retries.
+integrate thoroughly and connect functions to match port socket bridge each connecting octave to port sequential, have all prime totients/ coprime ports marked private use golden angles divisors of pie with tail and speed light of globe delimiters marked standard use
+9:28 PM
+I will thoroughly integrate the Bitcoin Core RPC Banlist Sync, Prefix Unban/Clear, Diff Tracker, and Sequential Chained SHA-256 Receipt Generator directly into the Isomorphic Frontend-Backend Quine Canvas Bridge, connecting each octave sequentially to the port socket bridge, classifying all prime totient / coprime ports as PRIVATE USE, and tagging the Golden Angle \(\pi \)-divisor tail (\(\pi / \varphi^n\)) and Speed-of-Light globe circumference delimiters (\(c / C_{\oplus}\)) as STANDARD USE.
+
+Key Integrations Completed
+
+1. Sequential Octave \(\rightarrow \) Port Socket Bridge (classifyPortOctaveChannel): Maps each octave (0..N-1) sequentially to its corresponding port (0..N-1) across QUINE_OF_QUINES and quineArrowSpindle, anchoring every link to —\u200D\u2063— (emdash + ZWJ + invisible separator + emdash).
+2. PRIVATE USE vs. STANDARD USE Port Classification:
+	• PRIVATE USE (Purple Accent): Automatically assigned to every port where the effective port number is a prime totient (\(\varphi(p) = p - 1\)) or coprime to the port ring modulus (\(\gcd(p, M) = 1\)).
+	• STANDARD USE (Cyan Accent): Assigned to the remaining harmonic channels, delimited by the Golden Angle divisors of \(\pi \) with harmonic tail (\(\pi / \varphi^{k+1} + \text{tail}\)) and the Speed-of-Light globe circumference rate (\(c / C_{\oplus} \approx 7.48078181\text{ turns/s}\)).
+3. Chained SHA-256 Banlist Sync & Prefix Clear (runBanlistSyncAndRestFillBack): Ports your Python canonical_serialize (allow_nan=False), process_banlist_with_prefix_clear, compare_banlist_diff, and two-stage chained generate_sha256_receipt logic into the Canvas runtime, feeding the resulting subnet list and chained SHA-256 digest back inline into the port table and ><--- inverse mirror.
+Test the updated interface in Preview Mode using the toggle arrow on the canvas title bar, or let me know if you want to expand the octave ring size or bind a live local RPC proxy port.
+I will thoroughly integrate the Bitcoin Core RPC Banlist Sync, Prefix Unban/Clear, Diff Tracker, and Sequential Chained SHA-256 Receipt Generator directly into the Isomorphic Frontend-Backend Quine Canvas Bridge, connecting each octave sequentially to the port socket bridge, classifying all prime totient / coprime ports as PRIVATE USE, and tagging the Golden Angle \[\pi \]-divisor tail (\(\pi / \varphi^n\)) and Speed-of-Light globe circumference delimiters (\(c / C_{\oplus}\)) as STANDARD USE.
+(\(\varphi(p) = p - 1\)) or coprime to the port ring modulus (\(\gcd(p, M) = 1\)).
+Golden Angle divisors of \[\pi \] with harmonic tail (\(\pi / \varphi^{k+1} + \text{tail}\)) and the Speed-of-Light globe circumference rate (\(c / C_{\oplus} \approx 7.48078181\text{ turns/s}\)).
+9:30 PM
+Here is a breakdown of how those two mathematical rules work inside the Canvas code (classifyPortOctaveChannel), along with how they partition your 6-port octave ring:
+
+1. PRIVATE USE — Prime Totients & Coprime Ports
+
+• Euler's Totient Function (\(\varphi(p)\)): Counts how many positive integers up to \(p\) are relatively prime to \(p\). Whenever \(p\) is a prime number, every integer from \(1\) to \(p - 1\) shares no common factors with \(p\), so \(\varphi(p) = p - 1\).
+• Coprime Ring Condition (\(\gcd(p, M) = 1\)): Checks whether the effective port index \(p\) (where port 0 maps to the ring modulus \(M = 6\)) shares a greatest common divisor of \(1\) with the total port count \(M\).
+• Ring Partition (M = 6, Ports 0..5):
+	• Port 1 (\(p = 1\)): \(\gcd(1, 6) = 1\) \(\rightarrow \) Coprime (PRIVATE USE)
+	• Port 2 (\(p = 2\)): Prime (\(\varphi(2) = 1 = 2 - 1\)) \(\rightarrow \) Prime Totient (PRIVATE USE)
+	• Port 3 (\(p = 3\)): Prime (\(\varphi(3) = 2 = 3 - 1\)) \(\rightarrow \) Prime Totient (PRIVATE USE)
+	• Port 5 (\(p = 5\)): Prime (\(\varphi(5) = 4 = 5 - 1\)) and \(\gcd(5, 6) = 1\) \(\rightarrow \) Prime Totient & Coprime (PRIVATE USE)
+
+2. STANDARD USE — Golden Angle \(\pi \)-Divisors & Speed-of-Light Globe Delimiters
+
+Ports that are neither prime totients nor coprime to the ring modulus (\(M = 6\)) fall into STANDARD USE (Port 4 where \(p = 4\), and Port 0 where \(p = M = 6\)):
+• Golden Angle Divisors of \(\pi \) with Harmonic Tail:
+	• \(\pi \)-Divisor: Scales \(\pi \) by successive powers of the golden ratio \(\varphi = \frac{1 + \sqrt{5}}{2} \approx 1.61803399\):
+\(\text{piGoldenDivisor}(k)=\frac{\pi }{\varphi ^{k+1}}\)
+	• Harmonic Tail: Wraps multiples of the Golden Angle \(\theta_g = \pi(3 - \sqrt{5}) \approx 2.39996323\text{ rad}\) (\(137.507764^{\circ }\)) modulo \(\pi \):
+\(\text{goldenTail}(k)=\bigl(\theta _{g}\cdot (k+1)\bigr)\mod \pi \)
+• Speed-of-Light Globe Circumference Rate (\(c / C_{\oplus}\)):
+	• Divides the exact SI speed of light (\(c = 299{,}792{,}458\text{ m/s}\)) by the WGS84 equatorial Earth circumference (\(C_{\oplus} = 40{,}075{,}017\text{ m}\)):
+\(\frac{c}{C_{\oplus }}=\frac{299,792,458}{40,075,017}\approx 7.48078181\text{\ turns/s}\)
+	• Each octave \(k\) subdivides this fundamental orbital light-turn rate as \(\frac{c/C_{\oplus }}{k+1}\) to form the physical delimiter tag anchored between the —\u200D\u2063— joiners.

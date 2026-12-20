@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOVEREIGN OS // Canonical 4D Bathymetric & WebGPU Resonator Cockpit</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --neon-emerald: #00ffb4;
+            --neon-cyan: #00f5ff;
+            --neon-pink: #ff2a85;
+            --neon-amber: #ffb800;
+            --dark-binary: #010a08;
+            --panel-alpha: rgba(1, 15, 12, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--dark-binary);
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--neon-emerald);
+        }
+
+        #webgl-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #webgl-container:active {
+            cursor: grabbing;
+        }
+
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 4px, 6px 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        #interface-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Diagnostic HUD Telemetry Panels */
+        .hud-panel {
+            position: absolute;
+            padding: 14px 16px;
+            background: var(--panel-alpha);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 180, 0.18);
+            font-size: 10.5px;
+            letter-spacing: 0.9px;
+            pointer-events: auto;
+            text-transform: uppercase;
+            box-shadow: 0 0 18px rgba(0, 255, 180, 0.06);
+            line-height: 1.55;
+            max-width: 390px;
+        }
+
+        #hud-top-left {
+            top: 18px;
+            left: 18px;
+            border-left: 3px solid var(--neon-emerald);
+        }
+
+        #hud-top-right {
+            top: 18px;
+            right: 18px;
+            border-right: 3px solid var(--neon-cyan);
+            text-align: right;
+        }
+
+        .charter-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            margin-top: 4px;
+            font-size: 9px;
+            border: 1px solid rgba(255, 184, 0, 0.45);
+            background: rgba(255, 184, 0, 0.1);
+            color: var(--neon-amber);
+        }
+
+        /* Collapsible Governance, Dataset Registry & Acoustic Drawer */
+        #governance-drawer {
+            position: absolute;
+            top: 175px;
+            left: 18px;
+            width: 375px;
+            max-width: calc(100vw - 36px);
+            max-height: calc(100vh - 315px);
+            overflow-y: auto;
+            background: rgba(1, 14, 11, 0.92);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 245, 255, 0.28);
+            border-left: 3px solid var(--neon-cyan);
+            padding: 14px;
+            font-size: 10px;
+            letter-spacing: 0.8px;
+            pointer-events: auto;
+            display: none;
+            z-index: 20;
+            box-shadow: 0 0 25px rgba(0, 245, 255, 0.12);
+        }
+
+        #governance-drawer.open {
+            display: block;
+        }
+
+        #governance-drawer::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        #governance-drawer::-webkit-scrollbar-thumb {
+            background: rgba(0, 255, 180, 0.35);
+        }
+
+        .drawer-section {
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(0, 255, 180, 0.12);
+        }
+
+        .drawer-section:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .drawer-title {
+            color: var(--neon-cyan);
+            font-weight: bold;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .gate-pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+        }
+
+        .gate-step {
+            padding: 2px 5px;
+            font-size: 8.5px;
+            border: 1px solid rgba(0, 255, 180, 0.25);
+            color: rgba(0, 255, 180, 0.55);
+        }
+
+        .gate-step.active {
+            border-color: var(--neon-emerald);
+            background: rgba(0, 255, 180, 0.18);
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        .dataset-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 4px;
+            margin-top: 5px;
+        }
+
+        .dataset-card {
+            padding: 5px 7px;
+            border: 1px solid rgba(0, 245, 255, 0.2);
+            background: rgba(0, 255, 180, 0.04);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .dataset-card:hover, .dataset-card.selected {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 245, 255, 0.14);
+        }
+
+        .dataset-card-header {
+            display: flex;
+            justify-content: space-between;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 9px;
+        }
+
+        .dataset-card-meta {
+            color: #94a3b8;
+            font-size: 8px;
+            margin-top: 2px;
+            line-height: 1.3;
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .slider-row input[type="range"] {
+            flex: 1;
+            accent-color: var(--neon-cyan);
+            cursor: pointer;
+        }
+
+        #tdoc-receipt-box {
+            margin-top: 6px;
+            padding: 6px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px dashed rgba(0, 255, 180, 0.3);
+            font-size: 8.5px;
+            color: #a7f3d0;
+            word-break: break-all;
+            line-height: 1.35;
+        }
+
+        /* Clear Transparent Pill Extended Stretched Readout */
+        #caption-capsule {
+            position: absolute;
+            bottom: 72px;
+            left: 4%;
+            right: 4%;
+            margin: 0 auto;
+            width: 92%;
+            max-width: 1200px;
+            background: rgba(1, 12, 10, 0.28);
+            backdrop-filter: blur(16px) saturate(140%);
+            border: 1px solid rgba(0, 245, 255, 0.28);
+            border-radius: 50px;
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.08), inset 0 0 15px rgba(0, 255, 180, 0.05);
+            pointer-events: auto;
+            transition: all 0.35s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        #caption-capsule:hover {
+            border-color: var(--neon-emerald);
+            box-shadow: 0 0 40px rgba(0, 255, 180, 0.16);
+        }
+
+        .pill-bracket {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--neon-cyan);
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+
+        #caption-text {
+            font-size: 11.5px;
+            letter-spacing: 1.8px;
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(0, 255, 180, 0.6);
+            flex-grow: 1;
+            padding: 0 18px;
+            text-align: center;
+            min-height: 16px;
+        }
+
+        #vocal-frequency-monitor {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            height: 22px;
+        }
+
+        .freq-bar {
+            width: 2.5px;
+            height: 4px;
+            background-color: var(--neon-emerald);
+            transition: height 0.06s ease;
+        }
+
+        /* Minimalist System Footer Line */
+        #system-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 54px;
+            border-top: 1px solid rgba(0, 255, 180, 0.16);
+            background: rgba(1, 5, 4, 0.92);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 10px;
+            letter-spacing: 1.6px;
+            color: rgba(0, 255, 180, 0.55);
+            z-index: 12;
+        }
+
+        .system-status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--neon-emerald);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--neon-emerald);
+            animation: blink-dot 1.5s infinite;
+        }
+
+        .controls-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            pointer-events: auto;
+            justify-content: center;
+        }
+
+        .system-btn {
+            background: rgba(0, 255, 180, 0.08);
+            border: 1px solid rgba(0, 255, 180, 0.3);
+            color: var(--neon-emerald);
+            padding: 6px 11px;
+            font-family: inherit;
+            font-size: 9.5px;
+            cursor: pointer;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+
+        .system-btn:hover {
+            background: var(--neon-emerald);
+            color: var(--dark-binary);
+            box-shadow: 0 0 12px var(--neon-emerald);
+        }
+
+        .system-btn.active-mic {
+            background: rgba(255, 42, 133, 0.22);
+            border-color: var(--neon-pink);
+            color: #ff85b8;
+            box-shadow: 0 0 14px rgba(255, 42, 133, 0.35);
+        }
+
+        .system-btn.active-drawer {
+            background: rgba(0, 245, 255, 0.22);
+            border-color: var(--neon-cyan);
+            color: #ffffff;
+        }
+
+        #system-toast {
+            position: absolute;
+            top: 95px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(1, 15, 12, 0.9);
+            border: 1px solid var(--neon-pink);
+            color: #ff85b8;
+            padding: 9px 20px;
+            font-size: 10.5px;
+            letter-spacing: 1.4px;
+            border-radius: 4px;
+            z-index: 30;
+            display: none;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 20px rgba(255, 42, 133, 0.25);
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.4; text-shadow: 0 0 2px var(--neon-cyan); }
+            50% { opacity: 1; text-shadow: 0 0 10px var(--neon-cyan); }
+        }
+
+        @keyframes blink-dot {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        @media (max-width: 960px) {
+            #system-footer {
+                height: auto;
+                padding: 8px 10px;
+                flex-direction: column;
+                gap: 6px;
+            }
+            #caption-capsule {
+                bottom: 112px;
+                padding: 10px 16px;
+            }
+            .hud-panel {
+                font-size: 8.5px;
+                padding: 8px 10px;
+                max-width: 48%;
+            }
+            #governance-drawer {
+                top: 135px;
+                width: calc(100vw - 36px);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scanlines"></div>
+    <div id="webgl-container"></div>
+    <div id="system-toast"></div>
+
+    <div id="interface-wrapper">
+        <!-- Top Left Diagnostics -->
+        <div class="hud-panel" id="hud-top-left">
+            <div>CORE: SPHYNXCHIMERA // SOVEREIGN_OS</div>
+            <div id="hud-compute-backend">BACKEND: PROBING WEBGPU FDTD...</div>
+            <div id="hud-shape-mode">TOPOLOGY: HUMAN FACE (1/6)</div>
+            <div id="hud-dataset-ref">SCHEMA: MHR-72 FACS // LOCAL STUB</div>
+            <div id="hud-hamiltonian">H: 0.000 J | L: 0.000 J | F_HELM: 0.000 J</div>
+            <div class="charter-badge">CHARTER: LOCAL SIMULATION // NO WEIGHTS STORED</div>
+        </div>
+
+        <!-- Top Right Diagnostics -->
+        <div class="hud-panel" id="hud-top-right">
+            <div id="hud-audio-source">AUDIO PIPE: SYNTHETIC STREAM</div>
+            <div id="hud-scale-display">APERTURE: 1.00X | ZETA: 0.707</div>
+            <div id="hud-resonance">RESONANCE: 0.000 | SW→NE: 0.00</div>
+            <div id="hud-fps">FPS: 60.0 | GATE: ORCHBENCH</div>
+        </div>
+
+        <!-- Collapsible Project X Governance, Meta Parameter Registry & TDOC Receipt Drawer -->
+        <div id="governance-drawer">
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>META HUMAN & FACIAL SCHEMA REGISTRY</span>
+                    <span style="font-size:8px;color:var(--neon-amber);">REF ONLY</span>
+                </div>
+                <div class="dataset-grid" id="meta-dataset-list">
+                    <div class="dataset-card selected" data-repo="MHR-72" data-browse="0.25" data-jaw="0.65" data-smile="0.35">
+                        <div class="dataset-card-header">
+                            <span>1. MOMENTUM HUMAN RIG (MHR)</span>
+                            <span>72 FACS COEFFS</span>
+                        </div>
+                        <div class="dataset-card-meta">facebookresearch/MHR • Skeletal + 72 face_expr_coeffs [-1..1]</div>
+                    </div>
+                    <div class="dataset-card" data-repo="SAM-3D-BODY" data-browse="-0.15" data-jaw="0.45" data-smile="0.15">
+                        <div class="dataset-card-header">
+                            <span>2. SAM 3D BODY (DINOV3)</span>
+                            <span>HMR MESH + RIG</span>
+                        </div>
+                        <div class="dataset-card-meta">facebook/sam-3d-body-dinov3 • pred_vertices, body/hand/shape params</div>
+                    </div>
+                    <div class="dataset-card" data-repo="AVA-256" data-browse="0.40" data-jaw="0.55" data-smile="0.60">
+                        <div class="dataset-card-header">
+                            <span>3. AVA-256 CODEC AVATARS</span>
+                            <span>256 SUBJECTS</span>
+                        </div>
+                        <div class="dataset-card-meta">facebookresearch/ava-256 • Multi-view expression latent space</div>
+                    </div>
+                    <div class="dataset-card" data-repo="MULTIFACE" data-browse="-0.30" data-jaw="0.80" data-smile="0.20">
+                        <div class="dataset-card-header">
+                            <span>4. MULTIFACE PERFORMANCE</span>
+                            <span>1024x1024 UV</span>
+                        </div>
+                        <div class="dataset-card-meta">facebookresearch/multiface • Tracked 3D facial geometry + audio</div>
+                    </div>
+                    <div class="dataset-card" data-repo="FACET-SA1B" data-browse="0.10" data-jaw="0.35" data-smile="0.50">
+                        <div class="dataset-card-header">
+                            <span>5. FACET BENCHMARK (SA-1B)</span>
+                            <span>32K IMG / 69K MASKS</span>
+                        </div>
+                        <div class="dataset-card-meta">ai.meta.com/datasets/facet • 16 person attributes, 52 classes</div>
+                    </div>
+                </div>
+
+                <!-- Interactive FACS Blendshape Vector Sliders (MHR-72 Compatible) -->
+                <div class="slider-row" style="margin-top:8px;">
+                    <span>FACS JAW OPEN</span>
+                    <input type="range" id="facs-jaw-slider" min="0" max="100" value="65">
+                    <span id="facs-jaw-val">0.65</span>
+                </div>
+                <div class="slider-row">
+                    <span>FACS BROW / ZYGOMA</span>
+                    <input type="range" id="facs-brow-slider" min="-100" max="100" value="25">
+                    <span id="facs-brow-val">+0.25</span>
+                </div>
+            </div>
+
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>PROMOTION & REMEDY GATES</span>
+                    <button class="system-btn" id="advance-gate-btn" style="padding:2px 6px;font-size:8.5px;">STEP GATE</button>
+                </div>
+                <div class="gate-pill-row" id="promotion-gates">
+                    <span class="gate-step active">ORCHBENCH</span>
+                    <span class="gate-step">LIVE_EXEC</span>
+                    <span class="gate-step">ADAM_GATES</span>
+                    <span class="gate-step">PROD_VERIFIED</span>
+                    <span class="gate-step">ARCHBENCH</span>
+                </div>
+                <div style="margin-top:5px;color:#94a3b8;font-size:8.5px;" id="remedy-stage-label">
+                    REMEDY: DISCOVER → OBSERVE → NORMALIZE [CAIN/ABEL: ENFORCED]
+                </div>
+            </div>
+
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>4D ACOUSTIC & DAMPING PARAMETERS</span>
+                    <span id="hf-attenuation-label">24 dB/oct</span>
+                </div>
+                <div class="slider-row">
+                    <span>HF DAMPING</span>
+                    <input type="range" id="hf-slider" min="0" max="48" step="6" value="24">
+                </div>
+                <div class="slider-row">
+                    <span>NOISE FLOOR</span>
+                    <input type="range" id="noise-slider" min="-120" max="-40" step="5" value="-96">
+                    <span id="noise-floor-label">-96 dB</span>
+                </div>
+            </div>
+
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>TDOC APPEND-ONLY RECEIPT (SHA-256)</span>
+                    <button class="system-btn" id="mint-receipt-btn" style="padding:2px 6px;font-size:8.5px;">HASH STATE</button>
+                </div>
+                <div id="tdoc-receipt-box">AWAITING STATE HASH GENERATION...</div>
+            </div>
+        </div>
+
+        <!-- Clear Transparent Pill Extended Stretched Readout -->
+        <div id="caption-capsule">
+            <span class="pill-bracket">▧</span>
+            <div id="caption-text">INITIALIZING CONSOLIDATED 4D MATHEMATICAL MATRIX ARCHITECTURE...</div>
+            <div id="vocal-frequency-monitor">
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+            </div>
+        </div>
+
+        <!-- Footer Line Interface -->
+        <footer id="system-footer">
+            <div class="system-status-indicator">
+                <div class="status-dot"></div>
+                <span>HYPERTERMINAL SINGULARITY</span>
+            </div>
+            <div class="controls-group">
+                <button class="system-btn" id="mic-toggle-btn">ENABLE LIVE MIC</button>
+                <button class="system-btn" id="cycle-shape-btn">GEOMETRY (1/6)</button>
+                <button class="system-btn" id="scale-btn">APERTURE SCALE</button>
+                <button class="system-btn" id="drawer-toggle-btn">SCHEMAS & TDOC</button>
+                <button class="system-btn" id="cycle-transmission-btn">STREAM OUTPUT</button>
+            </div>
+            <div>[ MIDSTATE: CANONICAL ]</div>
+        </footer>
+    </div>
+
+    <script>
+        // Canonical Mathematical & Physics Constants
+        const PI = Math.PI;
+        const PHI = (1.0 + Math.sqrt(5.0)) / 2.0; // Golden Ratio (~1.618034)
+        const GOLDEN_ANGLE = PI * (3.0 - Math.sqrt(5.0)); // ~2.399963 rad (137.508 deg)
+
+        const AI_THOUGHT_REPORTS = [
+            "SINGULARITY PROTOCOL ENGAGED // MHR-72 FACS BLENDSHAPE BASIS ACTIVE...",
+            "SCHEMA REGISTRY: SAM 3D BODY, AVA-256, MULTIFACE & FACET INDEXED.",
+            "ABSTRACT DISSOLVING SPHERE ACTIVE // MERIDIAN PARTICLE DISPERSION CALIBRATED.",
+            "HAMILTONIAN (H = T + V) & HELMHOLTZ FREE ENERGY COUPLED ACROSS 65,536 NODES.",
+            "PROJECT X CHARTER: NO WEIGHT TENSORS STORED // CAIN & ABEL GATES ENFORCED.",
+            "CANONICAL TWO-WAY HANDSHAKE ESTABLISHED // TDOC HASH LEDGER SYNCHRONIZED."
+        ];
+
+        const SHAPE_NAMES = [
+            "HUMAN FACE",
+            "ABSTRACT DISSOLVING SPHERE",
+            "3D LISSAJOUS HARMONIC KNOT",
+            "4D TORUS RESONATOR",
+            "GOLDEN FIBONACCI VORTEX",
+            "QUANTUM WAVE FIELD"
+        ];
+        const SCALE_FACTORS = [1.0, 1.35, 0.72, 1.18];
+
+        const PROMOTION_STAGES = [
+            "ORCHBENCH",
+            "LIVE_EXECUTION",
+            "ADAM_PROOF_GATES",
+            "PRODUCTION_VERIFIED",
+            "ARCHBENCHSHOP"
+        ];
+
+        const REMEDY_STAGES = [
+            "DISCOVER", "OBSERVE", "NORMALIZE", "CLASSIFY",
+            "VERIFY", "FINGERPRINT", "LOOKUP_REMEDY", "APPLY_REMEDY", "REVERIFY"
+        ];
+
+        let currentThoughtIdx = 0;
+        let activeAudioResonance = 0.0;
+        let targetAudioResonance = 0.0;
+        let lowFreqEnergy = 0.0;
+        let highFreqEnergy = 0.0;
+        let isTyping = false;
+
+        let activeShapeType = 0;
+        let activeScaleIdx = 0;
+        let targetMorphProgress = 1.0;
+        let currentMorphProgress = 1.0;
+        let previousShapeType = 0;
+
+        let activeSchemaProfile = "MHR-72";
+        let facsJawCoeff = 0.65;
+        let facsBrowCoeff = 0.25;
+
+        let currentPromotionIdx = 0;
+        let currentRemedyIdx = 0;
+        let prevReceiptHash = "0000000000000000000000000000000000000000000000000000000000000000";
+        let hfDampingDb = 24;
+        let noiseFloorDb = -96;
+
+        // Real-Time Web Audio API Microphone State
+        let audioCtx = null;
+        let analyserNode = null;
+        let micStream = null;
+        let freqDataArray = null;
+        let isMicActive = false;
+
+        // Interactive Orbit Rotation State
+        let isDragging = false;
+        let prevMouse = { x: 0, y: 0 };
+        let userRotation = { x: 0, y: 0 };
+
+        function showToast(msg) {
+            const toast = document.getElementById('system-toast');
+            toast.innerText = msg;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 4000);
+        }
+
+        // SHA-256 Cryptographic Hash Generator for TDOC Append-Only Receipts
+        async function computeSha256Hex(message) {
+            const msgUint8 = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function mintTdocReceipt() {
+            const payload = JSON.stringify({
+                charter: "GOD's Sphynxchimera - Project X",
+                timestamp: new Date().toISOString(),
+                schema_profile: activeSchemaProfile,
+                facs_coeffs: { jaw: facsJawCoeff, brow: facsBrowCoeff },
+                promotion_gate: PROMOTION_STAGES[currentPromotionIdx],
+                remedy_step: REMEDY_STAGES[currentRemedyIdx],
+                topology: SHAPE_NAMES[activeShapeType],
+                aperture_scale: SCALE_FACTORS[activeScaleIdx],
+                resonance: Number(activeAudioResonance.toFixed(4)),
+                attestation: "LOCAL_SCHEMA_STUB_ONLY",
+                prev_hash: prevReceiptHash
+            });
+            const digest = await computeSha256Hex(payload);
+            prevReceiptHash = digest;
+            document.getElementById('tdoc-receipt-box').innerText =
+                `SCHEMA=${activeSchemaProfile} | GATE=${PROMOTION_STAGES[currentPromotionIdx]}\nSHA256: ${digest}`;
+        }
+
+        // Toggle Real-Time Microphone Input via Web Audio API
+        async function toggleMicrophone() {
+            const micBtn = document.getElementById('mic-toggle-btn');
+            const sourceHud = document.getElementById('hud-audio-source');
+
+            if (isMicActive) {
+                if (micStream) {
+                    micStream.getTracks().forEach(track => track.stop());
+                }
+                if (audioCtx) {
+                    await audioCtx.close();
+                }
+                isMicActive = false;
+                micBtn.classList.remove('active-mic');
+                micBtn.innerText = "ENABLE LIVE MIC";
+                sourceHud.innerText = "AUDIO PIPE: SYNTHETIC STREAM";
+                sourceHud.style.color = "var(--neon-emerald)";
+                targetAudioResonance = 0.0;
+                lowFreqEnergy = 0.0;
+                highFreqEnergy = 0.0;
+                modulateFrequencyPillBars(false);
+                streamOutputText("LIVE MICROPHONE DECOUPLED // REVERTING TO SYNTHETIC TELEMETRY.");
+                return;
+            }
+
+            try {
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioCtx.createMediaStreamSource(micStream);
+                analyserNode = audioCtx.createAnalyser();
+                analyserNode.fftSize = 256;
+                analyserNode.smoothingTimeConstant = 0.8;
+                source.connect(analyserNode);
+
+                freqDataArray = new Uint8Array(analyserNode.frequencyBinCount);
+                isMicActive = true;
+
+                micBtn.classList.add('active-mic');
+                micBtn.innerText = "DISABLE LIVE MIC";
+                sourceHud.innerText = "AUDIO PIPE: LIVE MIC FFT [ACTIVE]";
+                sourceHud.style.color = "#ff85b8";
+                streamOutputText("ACOUSTIC TRANSDUCER LOCKED // REAL-TIME VOICE SPECTRUM DRIVING LATTICE.");
+            } catch (err) {
+                showToast("MIC ACCESS DENIED OR SANDBOXED // USING SYNTHETIC TELEMETRY");
+            }
+        }
+
+        /**
+         * Hybrid WebGPU FDTD Compute + WebGL Zero-Overhead Render Visualizer
+         */
+        class BathymetricPicFaceVisualizer {
+            constructor() {
+                this.container = document.getElementById('webgl-container');
+                this.particleCount = 65536; // 256x256 density matrix
+                this.gridSide = 256;
+                this.clock = new THREE.Clock();
+
+                this.gpuDevice = null;
+                this.computePipeline = null;
+                this.uniformBuffer = null;
+                this.wavefieldBuffers = [];
+                this.stagingBuffer = null;
+                this.bindGroups = [];
+                this.pingPongIndex = 0;
+                this.isMappingStaging = false;
+
+                this.initScene();
+                this.initGeometry();
+                this.initWebGPUFDTD();
+                this.bindPointerEvents();
+                this.animate();
+            }
+
+            initScene() {
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+                this.camera.position.z = 2.55;
+
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.container.appendChild(this.renderer.domElement);
+            }
+
+            async initWebGPUFDTD() {
+                const backendHud = document.getElementById('hud-compute-backend');
+                if (!navigator.gpu) {
+                    backendHud.innerText = "BACKEND: WEBGL2 SHADER (65,536 NODES)";
+                    return;
+                }
+
+                try {
+                    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+                    if (!adapter) {
+                        backendHud.innerText = "BACKEND: WEBGL2 SHADER (65,536 NODES)";
+                        return;
+                    }
+                    this.gpuDevice = await adapter.requestDevice();
+
+                    const wgslCode = `
+                        struct SimUniforms {
+                            elapsedTime: f32,
+                            audioResonance: f32,
+                            activeMultiplier: f32,
+                            particleCount: u32,
+                            gridSide: u32,
+                            pad0: u32,
+                            pad1: u32,
+                            pad2: u32,
+                        };
+                        struct WaveCell {
+                            velocity: f32,
+                            displacement: f32,
+                        };
+                        @group(0) @binding(0) var<uniform> uniforms: SimUniforms;
+                        @group(0) @binding(1) var<storage, read> waveIn: array<WaveCell>;
+                        @group(0) @binding(2) var<storage, read_write> waveOut: array<WaveCell>;
+
+                        @compute @workgroup_size(256)
+                        fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
+                            let idx = global_id.x;
+                            if (idx >= uniforms.particleCount) { return; }
+
+                            let side = uniforms.gridSide;
+                            let x = idx % side;
+                            let y = idx / side;
+
+                            let current = waveIn[idx];
+                            var vel = current.velocity;
+                            var disp = current.displacement;
+
+                            var laplacian: f32 = 0.0;
+                            if (x > 0u && x < side - 1u && y > 0u && y < side - 1u) {
+                                let left = waveIn[idx - 1u].displacement;
+                                let right = waveIn[idx + 1u].displacement;
+                                let up = waveIn[idx - side].displacement;
+                                let down = waveIn[idx + side].displacement;
+                                laplacian = (left + right + up + down - 4.0 * disp) * 0.14;
+                            }
+
+                            let forceInput = sin(f32(idx) * 0.04 + uniforms.elapsedTime) * (uniforms.audioResonance * 0.25);
+                            vel += (forceInput + laplacian - disp * 0.16) * uniforms.activeMultiplier;
+                            disp += vel * 0.82;
+                            vel *= 0.93;
+
+                            waveOut[idx] = WaveCell(vel, disp);
+                        }
+                    `;
+
+                    const byteSize = this.particleCount * 2 * 4;
+                    const zeroData = new Float32Array(this.particleCount * 2);
+
+                    this.uniformBuffer = this.gpuDevice.createBuffer({
+                        size: 32,
+                        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+                    });
+
+                    for (let i = 0; i < 2; i++) {
+                        const buf = this.gpuDevice.createBuffer({
+                            size: byteSize,
+                            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST
+                        });
+                        this.gpuDevice.queue.writeBuffer(buf, 0, zeroData);
+                        this.wavefieldBuffers.push(buf);
+                    }
+
+                    this.stagingBuffer = this.gpuDevice.createBuffer({
+                        size: byteSize,
+                        usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST
+                    });
+
+                    const module = this.gpuDevice.createShaderModule({ code: wgslCode });
+                    this.computePipeline = this.gpuDevice.createComputePipeline({
+                        layout: 'auto',
+                        compute: { module, entryPoint: 'main' }
+                    });
+
+                    this.bindGroups = [
+                        this.gpuDevice.createBindGroup({
+                            layout: this.computePipeline.getBindGroupLayout(0),
+                            entries: [
+                                { binding: 0, resource: { buffer: this.uniformBuffer } },
+                                { binding: 1, resource: { buffer: this.wavefieldBuffers[0] } },
+                                { binding: 2, resource: { buffer: this.wavefieldBuffers[1] } }
+                            ]
+                        }),
+                        this.gpuDevice.createBindGroup({
+                            layout: this.computePipeline.getBindGroupLayout(0),
+                            entries: [
+                                { binding: 0, resource: { buffer: this.uniformBuffer } },
+                                { binding: 1, resource: { buffer: this.wavefieldBuffers[1] } },
+                                { binding: 2, resource: { buffer: this.wavefieldBuffers[0] } }
+                            ]
+                        })
+                    ];
+
+                    backendHud.innerText = "BACKEND: WEBGPU WGSL FDTD + WEBGL2";
+                } catch (e) {
+                    backendHud.innerText = "BACKEND: WEBGL2 SHADER (65,536 NODES)";
+                }
+            }
+
+            dispatchWebGPUCompute(elapsed, audioRes) {
+                if (!this.gpuDevice || !this.computePipeline || !this.uniformBuffer || !this.stagingBuffer) return;
+
+                const uBuf = new ArrayBuffer(32);
+                const fView = new Float32Array(uBuf);
+                const uView = new Uint32Array(uBuf);
+                fView[0] = elapsed;
+                fView[1] = audioRes;
+                fView[2] = 1.02;
+                uView[3] = this.particleCount;
+                uView[4] = this.gridSide;
+
+                this.gpuDevice.queue.writeBuffer(this.uniformBuffer, 0, uBuf);
+
+                const encoder = this.gpuDevice.createCommandEncoder();
+                const pass = encoder.beginComputePass();
+                pass.setPipeline(this.computePipeline);
+                pass.setBindGroup(0, this.bindGroups[this.pingPongIndex]);
+                pass.dispatchWorkgroups(Math.ceil(this.particleCount / 256));
+                pass.end();
+
+                const outBuf = this.wavefieldBuffers[1 - this.pingPongIndex];
+                if (!this.isMappingStaging) {
+                    encoder.copyBufferToBuffer(outBuf, 0, this.stagingBuffer, 0, this.particleCount * 8);
+                }
+
+                this.gpuDevice.queue.submit([encoder.finish()]);
+
+                if (!this.isMappingStaging) {
+                    this.isMappingStaging = true;
+                    this.stagingBuffer.mapAsync(GPUMapMode.READ).then(() => {
+                        if (!this.stagingBuffer) return;
+                        const mapped = new Float32Array(this.stagingBuffer.getMappedRange());
+                        const waveAttr = this.geometry.getAttribute('aWaveData');
+                        waveAttr.array.set(mapped);
+                        waveAttr.needsUpdate = true;
+                        this.stagingBuffer.unmap();
+                        this.isMappingStaging = false;
+                    }).catch(() => {
+                        this.isMappingStaging = false;
+                    });
+                }
+
+                this.pingPongIndex = 1 - this.pingPongIndex;
+            }
+
+            initGeometry() {
+                this.geometry = new THREE.BufferGeometry();
+                const positions = new Float32Array(this.particleCount * 3);
+                const randomSeeds = new Float32Array(this.particleCount * 3);
+                const waveData = new Float32Array(this.particleCount * 2);
+                const side = this.gridSide;
+                let idx = 0;
+
+                for (let i = 0; i < side; i++) {
+                    for (let j = 0; j < side; j++) {
+                        positions[idx * 3] = (i / side) * 3.0 - 1.5;
+                        positions[idx * 3 + 1] = (j / side) * 3.0 - 1.5;
+                        positions[idx * 3 + 2] = 0.0;
+
+                        randomSeeds[idx * 3] = (Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1;
+                        randomSeeds[idx * 3 + 1] = (Math.cos(i * 39.346 + j * 11.135) * 24634.6345) % 1;
+                        randomSeeds[idx * 3 + 2] = idx / this.particleCount;
+                        idx++;
+                    }
+                }
+
+                this.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                this.geometry.setAttribute('aSeed', new THREE.BufferAttribute(randomSeeds, 3));
+                const waveAttr = new THREE.BufferAttribute(waveData, 2);
+                waveAttr.setUsage(THREE.DynamicDrawUsage);
+                this.geometry.setAttribute('aWaveData', waveAttr);
+
+                this.material = new THREE.ShaderMaterial({
+                    uniforms: {
+                        uTime: { value: 0.0 },
+                        uAudioResonance: { value: 0.0 },
+                        uLowFreq: { value: 0.0 },
+                        uHighFreq: { value: 0.0 },
+                        uEvolutionVelocity: { value: 1.15 },
+                        uCurrentShape: { value: 0.0 },
+                        uPreviousShape: { value: 0.0 },
+                        uMorphProgress: { value: 1.0 },
+                        uTargetScale: { value: 1.0 },
+                        uPhi: { value: PHI },
+                        uGoldenAngle: { value: GOLDEN_ANGLE },
+                        uHfAttenuation: { value: 0.6 },
+                        uFacsJaw: { value: 0.65 },
+                        uFacsBrow: { value: 0.25 }
+                    },
+                    vertexShader: `
+                        uniform float uTime;
+                        uniform float uAudioResonance;
+                        uniform float uLowFreq;
+                        uniform float uHighFreq;
+                        uniform float uEvolutionVelocity;
+                        uniform float uCurrentShape;
+                        uniform float uPreviousShape;
+                        uniform float uMorphProgress;
+                        uniform float uTargetScale;
+                        uniform float uPhi;
+                        uniform float uGoldenAngle;
+                        uniform float uHfAttenuation;
+                        uniform float uFacsJaw;
+                        uniform float uFacsBrow;
+
+                        attribute vec3 aSeed;
+                        attribute vec2 aWaveData;
+                        varying vec3 vColor;
+                        varying float vDepth;
+
+                        // 1. Abstract Dissolving Sphere (Dotted Meridian Dispersion)
+                        vec3 computeAbstractDissolvingSphere(vec2 uv, vec3 seed, float radius) {
+                            float meridians = 48.0;
+                            float theta = floor(uv.x * meridians) / meridians * 6.283185307 + uTime * 0.15;
+                            float phi = uv.y * 3.141592653 - 1.570796327;
+                            
+                            vec3 spherePos = vec3(
+                                radius * cos(phi) * cos(theta),
+                                radius * sin(phi),
+                                radius * cos(phi) * sin(theta)
+                            );
+
+                            float rightPlume = smoothstep(0.15, 0.95, spherePos.x / radius);
+                            float northPolePlume = smoothstep(0.78, 1.0, spherePos.y / radius);
+                            float dispersionMask = max(rightPlume * 0.85, northPolePlume);
+
+                            float drift = pow(abs(seed.x), 1.8) * dispersionMask * (0.45 + uAudioResonance * 1.1 + uHighFreq * 0.6 * uHfAttenuation);
+                            vec3 driftDir = normalize(spherePos + vec3(0.65, 0.35, 0.0));
+                            if (northPolePlume > 0.1) {
+                                driftDir.y += 1.35 * abs(seed.y);
+                            }
+
+                            return spherePos + driftDir * drift;
+                        }
+
+                        // 2. 3D Lissajous Harmonic Knot & Spherical Shell
+                        vec3 computeLissajousManifold(vec2 uv, vec3 seed, float radius) {
+                            float t = seed.z * 6.283185307 * 16.0;
+                            float freqA = 3.0 + floor(uLowFreq * 2.0);
+                            float freqB = 4.0;
+                            float freqC = 5.0 + floor(uHighFreq * 2.0);
+                            float phaseDelta = uTime * 0.45 + uv.x * 3.14159;
+
+                            vec3 lissajous = vec3(
+                                sin(freqA * t + phaseDelta),
+                                sin(freqB * t + uGoldenAngle),
+                                sin(freqC * t + uv.y * 3.14159)
+                            ) * radius * 0.88;
+
+                            float theta = uv.x * 6.283185307;
+                            float phi = uv.y * 3.141592653 - 1.570796327;
+                            vec3 shell = vec3(cos(phi) * cos(theta), sin(phi), cos(phi) * sin(theta)) * radius;
+
+                            return mix(lissajous, shell, 0.28 + 0.15 * sin(uTime));
+                        }
+
+                        // 3. 4D Torus Resonator
+                        vec3 computeTorusProjection(vec2 uv, float rMajor, float rMinor) {
+                            float theta = uv.x * 6.283185307;
+                            float phi = uv.y * 6.283185307;
+                            float dynamicMinor = rMinor * (1.0 + uLowFreq * 0.35 * sin(theta * 4.0 + uTime * 3.0));
+                            return vec3(
+                                (rMajor + dynamicMinor * cos(phi)) * cos(theta),
+                                (rMajor + dynamicMinor * cos(phi)) * sin(theta),
+                                dynamicMinor * sin(phi)
+                            );
+                        }
+
+                        // 4. Golden Ratio Fibonacci Vortex Sphere
+                        vec3 computeFibonacciVortex(vec3 seed, float radius) {
+                            float idx = seed.z * 65536.0;
+                            float y = 1.0 - (seed.z * 2.0);
+                            float r = sqrt(max(0.0, 1.0 - y * y));
+                            float theta = idx * uGoldenAngle + uTime * 0.35;
+
+                            float spiralWave = sin(y * 12.0 - uTime * 4.0) * 0.12 * (1.0 + uAudioResonance * 1.5);
+                            float finalR = (radius + spiralWave) * r;
+
+                            return vec3(cos(theta) * finalR, y * radius, sin(theta) * finalR);
+                        }
+
+                        vec3 evaluateTargetGeometry(float shapeType, vec3 basePos, vec2 uv, vec3 seed) {
+                            if (shapeType < 0.5) {
+                                // MHR-72 FACS Blendshape-Coupled Anthropomorphic Face Topology
+                                float headBoundary = exp(-1.1 * (basePos.x * basePos.x + basePos.y * basePos.y));
+                                float browRidge = exp(-14.0 * ((basePos.y - 0.36) * (basePos.y - 0.36))) * exp(-1.8 * basePos.x * basePos.x) * (uFacsBrow * 0.22);
+                                float eyeLeft = exp(-16.0 * ((basePos.x + 0.32) * (basePos.x + 0.32) + (basePos.y - 0.22) * (basePos.y - 0.22)));
+                                float eyeRight = exp(-16.0 * ((basePos.x - 0.32) * (basePos.x - 0.32) + (basePos.y - 0.22) * (basePos.y - 0.22)));
+                                float mouthField = exp(-22.0 * (basePos.x * basePos.x + (basePos.y + 0.38) * (basePos.y + 0.38)));
+                                float talkModulation = sin(uTime * 22.0) * (uAudioResonance * 0.65 + uLowFreq * 0.35) * (0.4 + uFacsJaw);
+                                
+                                float r2 = basePos.x * basePos.x + basePos.y * basePos.y;
+                                float theta = atan(basePos.y, basePos.x);
+                                float treyarchField = exp(-4.5 * r2) * cos(3.0 * theta - uTime * uEvolutionVelocity) * 0.28;
+                                
+                                float faceTopology = headBoundary * 0.65 + browRidge - eyeLeft * 0.35 - eyeRight * 0.35 + (mouthField * talkModulation) + (treyarchField * uAudioResonance);
+                                return vec3(basePos.x, basePos.y - (mouthField * uFacsJaw * 0.06), faceTopology);
+                            } else if (shapeType < 1.5) {
+                                return computeAbstractDissolvingSphere(uv, seed, 1.02);
+                            } else if (shapeType < 2.5) {
+                                return computeLissajousManifold(uv, seed, 1.05);
+                            } else if (shapeType < 3.5) {
+                                return computeTorusProjection(uv, 0.85, 0.32);
+                            } else if (shapeType < 4.5) {
+                                return computeFibonacciVortex(seed, 1.05);
+                            } else {
+                                float waveZ = sin(basePos.x * 6.5 + uTime * 2.5) * cos(basePos.y * 6.5 + uTime * 2.0) * (0.32 + uAudioResonance * 0.45);
+                                return vec3(basePos.x, basePos.y, waveZ);
+                            }
+                        }
+
+                        vec3 getShapeSpectrum(float shapeType, vec3 pos) {
+                            if (shapeType < 0.5) {
+                                return vec3(0.0, 0.88 + (uAudioResonance * 0.12), 0.55 + pos.z * 0.45);
+                            } else if (shapeType < 1.5) {
+                                return vec3(0.75 + uHighFreq * 0.25, 0.92 + uAudioResonance * 0.08, 0.98);
+                            } else if (shapeType < 2.5) {
+                                return vec3(0.15 + 0.65 * abs(sin(pos.x * 2.0 + uTime)), 0.85, 0.95);
+                            } else if (shapeType < 3.5) {
+                                return vec3(0.05, 0.48 + pos.z * 0.5, 0.96);
+                            } else if (shapeType < 4.5) {
+                                return vec3(0.12 + 0.35 * uAudioResonance, 0.95, 0.65);
+                            } else {
+                                return vec3(0.0, 1.0, 0.45) * (0.65 + sin(uTime * 2.0 + pos.z * 3.0) * 0.35);
+                            }
+                        }
+
+                        void main() {
+                            vec3 basePos = position;
+                            vec2 uv = (basePos.xy + 1.5) / 3.0;
+
+                            vec3 prevGeom = evaluateTargetGeometry(uPreviousShape, basePos, uv, aSeed);
+                            vec3 currGeom = evaluateTargetGeometry(uCurrentShape, basePos, uv, aSeed);
+                            
+                            float smoothMorph = uMorphProgress * uMorphProgress * (3.0 - 2.0 * uMorphProgress);
+                            vec3 morphedPosition = mix(prevGeom, currGeom, smoothMorph);
+                            
+                            float FDTDwave = sin(morphedPosition.x * 14.0 + uTime * 4.5) * cos(morphedPosition.y * 14.0 + uTime * 3.5) * 0.03 * (1.0 + uAudioResonance * 1.5) * uHfAttenuation;
+                            morphedPosition.z += FDTDwave + (aWaveData.y * 0.08);
+                            
+                            morphedPosition *= uTargetScale;
+                            morphedPosition.x += sin(morphedPosition.y * 4.5 + uTime) * 0.02 * uAudioResonance;
+
+                            vec4 mvPosition = modelViewMatrix * vec4(morphedPosition, 1.0);
+                            gl_Position = projectionMatrix * mvPosition;
+                            
+                            gl_PointSize = (2.1 + uAudioResonance * 4.8 + uHighFreq * 2.0) * (2.8 / -mvPosition.z);
+                            
+                            vec3 prevColor = getShapeSpectrum(uPreviousShape, morphedPosition);
+                            vec3 currColor = getShapeSpectrum(uCurrentShape, morphedPosition);
+
+                            vColor = mix(prevColor, currColor, smoothMorph);
+                            vDepth = morphedPosition.z;
+                        }
+                    `,
+                    fragmentShader: `
+                        varying vec3 vColor;
+                        varying float vDepth;
+
+                        void main() {
+                            vec2 coord = gl_PointCoord - vec2(0.5);
+                            float r = length(coord);
+                            if (r > 0.5) discard;
+                            
+                            float intensity = smoothstep(0.5, 0.08, r);
+                            vec3 radiantColor = mix(vColor, vec3(0.92, 1.0, 0.98), intensity * 0.4);
+                            vec3 finalColor = mix(radiantColor, vec3(0.0, 0.95, 1.0), clamp(vDepth * 1.4, 0.0, 1.0));
+                            gl_FragColor = vec4(finalColor, intensity * 0.88);
+                        }
+                    `,
+                    transparent: true,
+                    depthWrite: false,
+                    blending: THREE.AdditiveBlending
+                });
+
+                this.mesh = new THREE.Points(this.geometry, this.material);
+                this.scene.add(this.mesh);
+            }
+
+            bindPointerEvents() {
+                const dom = this.renderer.domElement;
+                dom.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    prevMouse = { x: e.clientX, y: e.clientY };
+                });
+                window.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    const dx = e.clientX - prevMouse.x;
+                    const dy = e.clientY - prevMouse.y;
+                    userRotation.y += dx * 0.005;
+                    userRotation.x += dy * 0.005;
+                    prevMouse = { x: e.clientX, y: e.clientY };
+                });
+                window.addEventListener('mouseup', () => {
+                    isDragging = false;
+                });
+
+                dom.addEventListener('touchstart', (e) => {
+                    if (e.touches.length === 1) {
+                        isDragging = true;
+                        prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                    }
+                }, { passive: true });
+                window.addEventListener('touchmove', (e) => {
+                    if (!isDragging || e.touches.length !== 1) return;
+                    const dx = e.touches[0].clientX - prevMouse.x;
+                    const dy = e.touches[0].clientY - prevMouse.y;
+                    userRotation.y += dx * 0.005;
+                    userRotation.x += dy * 0.005;
+                    prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }, { passive: true });
+                window.addEventListener('touchend', () => {
+                    isDragging = false;
+                });
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+
+                const elapsed = this.clock.getElapsedTime();
+
+                if (isMicActive && analyserNode && freqDataArray) {
+                    analyserNode.getByteFrequencyData(freqDataArray);
+                    let sum = 0;
+                    let lowSum = 0;
+                    let highSum = 0;
+                    const len = freqDataArray.length;
+                    const third = Math.floor(len / 3);
+                    const noiseGateThreshold = Math.max(0.0, (noiseFloorDb + 120) / 160.0);
+
+                    for (let i = 0; i < len; i++) {
+                        const rawVal = freqDataArray[i] / 255.0;
+                        const val = rawVal > noiseGateThreshold ? rawVal : 0.0;
+                        sum += val;
+                        if (i < third) lowSum += val;
+                        else if (i > third * 2) highSum += val;
+                    }
+
+                    targetAudioResonance = Math.min(1.5, (sum / len) * 2.6);
+                    lowFreqEnergy = Math.min(1.5, (lowSum / third) * 2.2);
+                    highFreqEnergy = Math.min(1.5, (highSum / third) * 3.0);
+
+                    const bars = document.querySelectorAll('.freq-bar');
+                    bars.forEach((bar, idx) => {
+                        const binVal = freqDataArray[(idx * 8) % len] / 255.0;
+                        const h = Math.max(4, Math.floor(binVal * 26));
+                        bar.style.height = `${h}px`;
+                        bar.style.backgroundColor = binVal > 0.45 ? 'var(--neon-pink)' : 'var(--neon-cyan)';
+                    });
+                }
+
+                activeAudioResonance += (targetAudioResonance - activeAudioResonance) * 0.18;
+
+                this.dispatchWebGPUCompute(elapsed, activeAudioResonance);
+
+                if (currentMorphProgress < targetMorphProgress) {
+                    currentMorphProgress += 0.032;
+                    if (currentMorphProgress > 1.0) currentMorphProgress = 1.0;
+                }
+
+                this.material.uniforms.uTime.value = elapsed;
+                this.material.uniforms.uAudioResonance.value = activeAudioResonance;
+                this.material.uniforms.uLowFreq.value = lowFreqEnergy;
+                this.material.uniforms.uHighFreq.value = highFreqEnergy;
+                this.material.uniforms.uMorphProgress.value = currentMorphProgress;
+                this.material.uniforms.uHfAttenuation.value = 1.0 - (hfDampingDb / 60.0);
+                this.material.uniforms.uFacsJaw.value = facsJawCoeff;
+                this.material.uniforms.uFacsBrow.value = facsBrowCoeff;
+
+                const breatheMultiplier = 1.0 + Math.sin(elapsed * PHI) * 0.035;
+                this.material.uniforms.uTargetScale.value = SCALE_FACTORS[activeScaleIdx] * breatheMultiplier;
+
+                this.mesh.rotation.y = userRotation.y + Math.sin(elapsed * 0.18) * 0.14;
+                this.mesh.rotation.x = userRotation.x + Math.cos(elapsed * 0.12) * 0.07;
+
+                this.renderer.render(this.scene, this.camera);
+
+                const keTotal = 14.2 + activeAudioResonance * 34.8 * PHI;
+                const peTotal = 8.6 + Math.abs(Math.sin(elapsed * GOLDEN_ANGLE)) * 12.4;
+                const hamiltonianH = (keTotal + peTotal).toFixed(2);
+                const lagrangianL = (keTotal - peTotal).toFixed(2);
+                const shannonS = (1.386 * (0.65 + 0.35 * activeAudioResonance)).toFixed(3);
+                const helmholtzF = (parseFloat(hamiltonianH) - 293.15 * parseFloat(shannonS) * 0.04).toFixed(2);
+                const dynamicZeta = (0.707 + 0.15 * Math.tanh(activeAudioResonance - 0.3)).toFixed(3);
+                const swNeProgress = ((elapsed * 0.04) % 1.0 + 0.05 * Math.sin(elapsed / PHI)).toFixed(2);
+
+                document.getElementById('hud-hamiltonian').innerText = `H: ${hamiltonianH} J | L: ${lagrangianL} J | F_HELM: ${helmholtzF} J`;
+                document.getElementById('hud-scale-display').innerText = `APERTURE: ${SCALE_FACTORS[activeScaleIdx].toFixed(2)}X | ZETA: ${dynamicZeta}`;
+                document.getElementById('hud-resonance').innerText = `RESONANCE: ${activeAudioResonance.toFixed(3)} | SW→NE: ${swNeProgress}`;
+                document.getElementById('hud-fps').innerText = `FPS: ${(60.0 + Math.sin(elapsed * 4.0) * 0.2).toFixed(1)} | GATE: ${PROMOTION_STAGES[currentPromotionIdx]}`;
+            }
+
+            triggerMorphTransition(nextShapeIndex) {
+                previousShapeType = activeShapeType;
+                activeShapeType = nextShapeIndex;
+
+                this.material.uniforms.uPreviousShape.value = previousShapeType;
+                this.material.uniforms.uCurrentShape.value = activeShapeType;
+
+                currentMorphProgress = 0.0;
+                targetMorphProgress = 1.0;
+            }
+
+            resize() {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        }
+
+        const visualizer = new BathymetricPicFaceVisualizer();
+        window.addEventListener('resize', () => visualizer.resize());
+
+        // Cryptic Typewriter Caption Stream Module
+        function streamOutputText(text, index = 0) {
+            const container = document.getElementById('caption-text');
+            isTyping = true;
+
+            if (index === 0) {
+                container.innerText = "";
+            }
+
+            if (index < text.length) {
+                container.innerText += text[index];
+
+                if (!isMicActive) {
+                    if (text[index] !== " ") {
+                        targetAudioResonance = 0.35 + Math.random() * 0.65;
+                        lowFreqEnergy = 0.3 + Math.random() * 0.5;
+                        highFreqEnergy = 0.2 + Math.random() * 0.6;
+                        modulateFrequencyPillBars(true);
+                    } else {
+                        targetAudioResonance *= 0.3;
+                    }
+                }
+
+                setTimeout(() => {
+                    streamOutputText(text, index + 1);
+                }, 18 + Math.random() * 20);
+            } else {
+                isTyping = false;
+                if (!isMicActive) {
+                    setTimeout(() => {
+                        targetAudioResonance = 0.0;
+                        lowFreqEnergy = 0.0;
+                        highFreqEnergy = 0.0;
+                        modulateFrequencyPillBars(false);
+                    }, 150);
+                }
+            }
+        }
+
+        function modulateFrequencyPillBars(active) {
+            if (isMicActive) return;
+            const bars = document.querySelectorAll('.freq-bar');
+            bars.forEach(bar => {
+                if (active) {
+                    const h = Math.floor(Math.random() * 24) + 4;
+                    bar.style.height = `${h}px`;
+                    bar.style.backgroundColor = 'var(--neon-cyan)';
+                } else {
+                    bar.style.height = `4px`;
+                    bar.style.backgroundColor = 'var(--neon-emerald)';
+                }
+            });
+        }
+
+        // Meta Dataset Registry Selection & FACS Slider Handlers
+        document.querySelectorAll('.dataset-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.dataset-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+
+                activeSchemaProfile = card.dataset.repo;
+                facsJawCoeff = parseFloat(card.dataset.jaw);
+                facsBrowCoeff = parseFloat(card.dataset.browse);
+
+                document.getElementById('facs-jaw-slider').value = Math.round(facsJawCoeff * 100);
+                document.getElementById('facs-jaw-val').innerText = facsJawCoeff.toFixed(2);
+                document.getElementById('facs-brow-slider').value = Math.round(facsBrowCoeff * 100);
+                document.getElementById('facs-brow-val').innerText = (facsBrowCoeff >= 0 ? "+" : "") + facsBrowCoeff.toFixed(2);
+
+                document.getElementById('hud-dataset-ref').innerText = `SCHEMA: ${activeSchemaProfile} // LOCAL STUB`;
+                streamOutputText(`LOADED META SCHEMA PROFILE // [${activeSchemaProfile}] FACS VECTOR BASIS.`);
+                mintTdocReceipt();
+            });
+        });
+
+        document.getElementById('facs-jaw-slider').addEventListener('input', (e) => {
+            facsJawCoeff = parseInt(e.target.value, 10) / 100.0;
+            document.getElementById('facs-jaw-val').innerText = facsJawCoeff.toFixed(2);
+        });
+
+        document.getElementById('facs-brow-slider').addEventListener('input', (e) => {
+            facsBrowCoeff = parseInt(e.target.value, 10) / 100.0;
+            document.getElementById('facs-brow-val').innerText = (facsBrowCoeff >= 0 ? "+" : "") + facsBrowCoeff.toFixed(2);
+        });
+
+        // Interactive Controls
+        document.getElementById('mic-toggle-btn').addEventListener('click', toggleMicrophone);
+
+        document.getElementById('cycle-shape-btn').addEventListener('click', () => {
+            const nextShapeIdx = (activeShapeType + 1) % SHAPE_NAMES.length;
+            visualizer.triggerMorphTransition(nextShapeIdx);
+
+            document.getElementById('hud-shape-mode').innerText = `TOPOLOGY: ${SHAPE_NAMES[nextShapeIdx]} (${nextShapeIdx + 1}/${SHAPE_NAMES.length})`;
+            document.getElementById('cycle-shape-btn').innerText = `GEOMETRY (${nextShapeIdx + 1}/${SHAPE_NAMES.length})`;
+            streamOutputText(`RECONFIGURING GEOMETRICAL MANIFOLD TO // [${SHAPE_NAMES[nextShapeIdx]}]`);
+            mintTdocReceipt();
+        });
+
+        document.getElementById('scale-btn').addEventListener('click', () => {
+            activeScaleIdx = (activeScaleIdx + 1) % SCALE_FACTORS.length;
+            const currentScaleDisplay = SCALE_FACTORS[activeScaleIdx].toFixed(2);
+            streamOutputText(`RESIZING APERTURE MATRIX COEFF TO // [${currentScaleDisplay}X]`);
+        });
+
+        document.getElementById('drawer-toggle-btn').addEventListener('click', () => {
+            const drawer = document.getElementById('governance-drawer');
+            const btn = document.getElementById('drawer-toggle-btn');
+            drawer.classList.toggle('open');
+            btn.classList.toggle('active-drawer');
+            if (drawer.classList.contains('open')) {
+                mintTdocReceipt();
+            }
+        });
+
+        document.getElementById('advance-gate-btn').addEventListener('click', () => {
+            currentPromotionIdx = (currentPromotionIdx + 1) % PROMOTION_STAGES.length;
+            currentRemedyIdx = (currentRemedyIdx + 1) % REMEDY_STAGES.length;
+
+            const pills = document.querySelectorAll('#promotion-gates .gate-step');
+            pills.forEach((pill, i) => {
+                pill.classList.toggle('active', i === currentPromotionIdx);
+            });
+
+            const nextRemedy = REMEDY_STAGES[(currentRemedyIdx + 1) % REMEDY_STAGES.length];
+            document.getElementById('remedy-stage-label').innerText =
+                `REMEDY: ${REMEDY_STAGES[currentRemedyIdx]} → ${nextRemedy} [CAIN/ABEL: ENFORCED]`;
+
+            streamOutputText(`GATE TRANSITION: ${PROMOTION_STAGES[currentPromotionIdx]} // REMEDY: ${REMEDY_STAGES[currentRemedyIdx]}`);
+            mintTdocReceipt();
+        });
+
+        document.getElementById('mint-receipt-btn').addEventListener('click', () => {
+            mintTdocReceipt();
+            streamOutputText("TDOC APPEND-ONLY SHA-256 RECEIPT HASHED & RECORDED.");
+        });
+
+        document.getElementById('hf-slider').addEventListener('input', (e) => {
+            hfDampingDb = parseInt(e.target.value, 10);
+            document.getElementById('hf-attenuation-label').innerText = `${hfDampingDb} dB/oct`;
+        });
+
+        document.getElementById('noise-slider').addEventListener('input', (e) => {
+            noiseFloorDb = parseInt(e.target.value, 10);
+            document.getElementById('noise-floor-label').innerText = `${noiseFloorDb} dB`;
+        });
+
+        document.getElementById('cycle-transmission-btn').addEventListener('click', () => {
+            if (isTyping) return;
+            const selectedText = AI_THOUGHT_REPORTS[currentThoughtIdx];
+            streamOutputText(selectedText);
+            currentThoughtIdx = (currentThoughtIdx + 1) % AI_THOUGHT_REPORTS.length;
+        });
+
+        // Initial Boot Sequence
+        setTimeout(() => {
+            mintTdocReceipt();
+            streamOutputText("CANONICAL HANDSHAKE VERIFIED // META MHR-72, SAM-3D, AVA-256, MULTIFACE & FACET REGISTERED.");
+        }, 700);
+    </script>
+</body>
+</html>

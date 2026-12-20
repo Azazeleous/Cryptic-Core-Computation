@@ -1,0 +1,1015 @@
+# The Hamiltonian Constances Matrix // Immersive Fluid Core
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Hamiltonian Constances Portal // Immersive Framework Architecture</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=JetBrains+Mono:wght@300;400;500;700&display=swap');
+        
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #010206;
+            color: #00f3ff;
+        }
+        .heading-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .enterprise-panel {
+
+            background: linear-gradient(145deg, rgba(6, 10, 20, 0.88) 0%, rgba(2, 4, 10, 0.96) 100%);
+            backdrop-filter: blur(24px);
+            border: 1px solid rgba(0, 243, 255, 0.12);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.02);
+        }
+        .enterprise-panel:hover {
+            border-color: rgba(0, 243, 255, 0.35);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.15);
+        }
+        .glow-text-cyan {
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.6);
+        }
+        .glow-text-fuchsia {
+            text-shadow: 0 0 10px rgba(244, 63, 94, 0.6);
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #02040a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00f3ff;
+            border-radius: 3px;
+        }
+        .neon-range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #00f3ff;
+            box-shadow: 0 0 10px #00f3ff;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen p-3 md:p-6 flex flex-col justify-between overflow-x-hidden relative select-none">
+
+    <!-- DECOUPLED IMMERSIVE IMMANENT PHASE-SPACE CANVAS LAYER (ACTUAL FULLBACKGROUND) -->
+    <canvas id="proPhaseSpaceCanvas" class="fixed inset-0 w-full h-full block z-0 pointer-events-none"></canvas>
+
+    <!-- FLOATING INTERACTIVE TELEMETRY CALIBRATOR MASTER CLOCK (TOP RIGHT HOVER CONTROL) -->
+    <div id="cmdToggleUI" class="fixed top-4 right-4 z-50 cursor-pointer group flex items-center gap-3 bg-slate-950/90 hover:bg-cyan-950/80 px-4 py-2 rounded border border-cyan-900/60 shadow-2xl transition-all duration-300" title="Click to Toggle Dashboard Visibility HUD Mask">
+        <div class="flex flex-col text-right select-none">
+            <span class="text-[8px] text-slate-500 font-mono tracking-widest font-bold group-hover:text-cyan-400 transition-colors uppercase">HUD_MASK_SWITCH:</span>
+            <span id="lblToggleStateIndicator" class="text-[9px] text-emerald-400 font-black tracking-wider uppercase">PANELS_VISIBLE</span>
+        </div>
+        <div class="font-mono text-sm tracking-wide text-cyan-400 font-bold glow-text-cyan bg-black/40 px-2 py-1 rounded border border-slate-900" id="masterPrecisionClock">
+            00:00:00.000
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD CONTENT ENVELOPE (TOGGLED ON/OFF VIA MASTER CLOCK INTERCEPTOR) -->
+    <div id="uiWorkspaceWrapper" class="w-full flex flex-col justify-between flex-grow z-10 relative opacity-100 transition-all duration-500 pointer-events-auto">
+        
+
+        <!-- TOP-LEVEL FRAMEWORK TELEMETRY BANNER -->
+        <header class="w-full max-w-[1750px] mx-auto mb-6 grid grid-cols-1 xl:grid-cols-4 gap-4 items-center border-b border-slate-900/80 pb-4">
+            <div class="xl:col-span-2">
+                <div class="flex items-center gap-3">
+                    <div class="h-2.5 w-2.5 bg-fuchsia-500 rounded-full Alain-pulse animate-ping"></div>
+                    <h1 class="heading-font text-xl md:text-2xl font-black tracking-widest text-white uppercase">
+                        The Hamiltonian Constances <span class="text-fuchsia-500 font-light text-xs tracking-widest block lg:inline lg:ml-2">[IMMERSIVE FIELD LAYER V5.0]</span>
+                    </h1>
+                </div>
+                <p class="text-[10px] text-cyan-500 uppercase tracking-widest mt-1">Multi-Axis Vector Arrays // Unified Remote Sound Bank File Stream Subsystem</p>
+            </div>
+            
+            <!-- Environment Configuration Badges -->
+            <div class="grid grid-cols-4 gap-2 text-center text-[9px] font-mono xl:col-span-2 xl:max-w-2xl xl:ml-auto w-full">
+                <div class="bg-slate-950/90 p-2 rounded border border-slate-900">
+                    <span class="text-slate-500 block uppercase">Drive Sync</span>
+                    <span id="flagDriveSync" class="text-emerald-400 font-bold">CONNECTED</span>
+                </div>
+                <div class="bg-slate-950/90 p-2 rounded border border-slate-900">
+
+                    <span class="text-slate-500 block uppercase">Metadata Parser</span>
+                    <span id="flagMetaParser" class="text-fuchsia-400 font-bold">.__MACOSX</span>
+                </div>
+                <div class="bg-slate-950/90 p-2 rounded border border-slate-900">
+                    <span class="text-slate-500 block uppercase">Kinetic Matrix</span>
+                    <span id="flagKinetic" class="text-cyan-400 font-bold">CROSS_DOMAIN</span>
+                </div>
+                <div class="bg-slate-950/90 p-2 rounded border border-slate-900">
+                    <span class="text-slate-500 block uppercase">Extension Link</span>
+                    <span id="flagExtension" class="text-amber-500 font-bold">EMULATED</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN MATRIX INTERFACE CONTROLLER GRID -->
+        <main class="w-full max-w-[1750px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 flex-grow items-stretch">
+            
+            <!-- ROW 1 / COLUMN 1: ALFRED CLOUD SOUND BANK & MACOSX METADATA STREAM -->
+            <section class="enterprise-panel p-5 rounded-lg flex flex-col justify-between">
+
+                <div>
+                    <div class="flex justify-between items-center border-b border-slate-900 pb-3 mb-3">
+                        <h2 class="heading-font text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+                            <span class="text-fuchsia-500">// 01 //</span> Alfred Sound Bank Connector
+                        </h2>
+                        <span class="text-[9px] bg-slate-950 text-fuchsia-400 px-2 py-0.5 rounded border border-fuchsia-950">Google Drive Linked</span>
+                    </div>
+
+                    <p class="text-xs text-slate-400 mb-3 leading-relaxed">
+                        Accessing remote binary streams within the virtual folder <code class="text-cyan-400">/google-drive/sound-bank/alfred-profiles/piggy-bank/</code>. This file subsystem processes absolute binary indexes along with hidden Apple system files.
+                    </p>
+
+                    <!-- Hidden Files macOS Stream Toggle Panel -->
+                    <div class="bg-slate-950/90 p-3 rounded border border-slate-900 font-mono text-[11px] mb-3 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Resource Fork Parsing (._* files)</span>
+                            <span class="text-emerald-400 font-bold">[ENABLED]</span>
+                        </div>
+                        <div class="text-[10px] text-slate-500 break-all bg-black/40 p-2 rounded border border-slate-950">
+
+                            Target Metadata: <span class="text-amber-500">__MACOSX/._alfred_piggy_heavy_resonance.wav</span>
+                        </div>
+                    </div>
+
+                    <!-- Live Track File Picker List inside Sound Bank -->
+                    <div class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                        <button class="w-full text-left p-2 rounded text-xs bg-slate-900/60 hover:bg-slate-900 text-slate-300 flex justify-between items-center border border-slate-950 transition file-track-btn" data-freq="290" data-file="._alfred_piggy_bank_v1.wav">
+                            <span class="truncate font-mono text-cyan-400">__MACOSX/._alfred_piggy_bank_v1.wav</span>
+                            <span class="text-[9px] font-mono text-slate-500 text-right">4.2KB [Resource]</span>
+                        </button>
+                        <button class="w-full text-left p-2 rounded text-xs bg-cyan-950/30 hover:bg-cyan-950/50 text-slate-200 flex justify-between items-center border border-cyan-900/40 transition file-track-btn" data-freq="440" data-file="alfred_piggy_bank_v1.wav">
+                            <span class="truncate font-mono">alfred_piggy_bank_v1.wav</span>
+                            <span class="text-[9px] font-mono text-cyan-500 text-right">1.4MB [Audio/Data]</span>
+                        </button>
+                        <button class="w-full text-left p-2 rounded text-xs bg-slate-900/60 hover:bg-slate-900 text-slate-300 flex justify-between items-center border border-slate-950 transition file-track-btn" data-freq="180" data-file="._piggy_harmonic_index.dat">
+                            <span class="truncate font-mono text-cyan-400">__MACOSX/._piggy_harmonic_index.dat</span>
+                            <span class="text-[9px] font-mono text-slate-500 text-right">1.1KB [Metadata]</span>
+                        </button>
+                        <button class="w-full text-left p-2 rounded text-xs bg-slate-900/60 hover:bg-slate-900 text-slate-300 flex justify-between items-center border border-slate-950 transition file-track-btn" data-freq="520" data-file="piggy_bank_resonance_core.wav">
+
+                            <span class="truncate font-mono">piggy_bank_resonance_core.wav</span>
+                            <span class="text-[9px] font-mono text-emerald-500 text-right">2.8MB [Audio/Data]</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Virtual File Stream Event Logs -->
+                <div class="mt-4 pt-3 border-t border-slate-900">
+                    <span class="text-[9px] uppercase tracking-wider text-slate-500 block mb-1.5 font-mono">Virtual Files Connector Terminal</span>
+                    <div id="fileTerminalLog" class="h-24 overflow-y-auto bg-black p-2 rounded font-mono text-[10px] text-emerald-400 border border-slate-900 space-y-0.5">
+                        <div>[DRIVE_CONNECTED] Google Drive sound bank path mounted cleanly.</div>
+                        <div>[MACOSX_FILTER] Bypassing resource fork headers via ._* validation flags.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ROW 1 / COLUMN 2: FIELD SYSTEM ADJS & CONTROLLER MONITOR MAPPING -->
+            <section class="enterprise-panel p-5 rounded-lg flex flex-col justify-between">
+                <div>
+
+                    <div class="flex justify-between items-center border-b border-slate-900 pb-3 mb-3">
+                        <h2 class="heading-font text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+                            <span class="text-cyan-400">// 02 //</span> Invariant Wave-Space State HUD
+                        </h2>
+                        <span id="lblCoreTotalH" class="text-xs font-mono font-black text-cyan-400 glow-text-cyan">H = 42.000</span>
+                    </div>
+
+                    <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                        The global background canvas tracks full mechanical trajectory vectors over time. Modify environmental limits or inject micro disruptions below to analyze state variance.
+                    </p>
+
+                    <!-- Realtime Numerical Readout Module Frame Block -->
+                    <div class="bg-slate-950/90 border border-slate-900 p-4 rounded grid grid-cols-2 gap-4 font-mono text-center text-xs">
+                        <div class="bg-slate-900/60 p-3 rounded border border-slate-950">
+                            <span class="text-slate-500 block text-[9px] uppercase tracking-widest mb-1">Kinetic Energy (T)</span>
+                            <span id="hudKineticVal" class="text-emerald-400 font-bold text-base">21.405</span>
+                        </div>
+                        <div class="bg-slate-900/60 p-3 rounded border border-slate-950">
+                            <span class="text-slate-500 block text-[9px] uppercase tracking-widest mb-1">Potential Field (V)</span>
+
+                            <span id="hudPotentialVal" class="text-amber-400 font-bold text-base">20.595</span>
+                        </div>
+                    </div>
+
+                    <!-- Realtime Adjuster Controllers Grid Row -->
+                    <div class="mt-4 grid grid-cols-2 gap-2">
+                        <button id="cmdPerturbSystem" class="bg-gradient-to-r from-cyan-950 to-slate-950 hover:from-cyan-900 text-cyan-300 font-bold py-2.5 px-3 rounded text-[11px] font-mono border border-cyan-800/80 transition uppercase tracking-wider">
+                            Perturb Waveform
+                        </button>
+                        <button id="cmdRecalibrateSystem" class="bg-slate-950 hover:bg-slate-900 text-slate-500 py-2.5 px-3 rounded text-[11px] font-mono border border-slate-900 transition uppercase tracking-wider">
+                            Recalibrate Invariants
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sonification State Wave Controller Sub-bar -->
+                <div class="mt-4 pt-3 border-t border-slate-900 flex justify-between items-center text-[10px] font-mono">
+                    <div class="flex items-center gap-2">
+                        <span class="text-slate-500 uppercase">Oscillator Wave:</span>
+
+                        <select id="selWaveformType" class="bg-slate-950 border border-slate-800 rounded px-1.5 py-0.5 text-cyan-400 focus:outline-none">
+                            <option value="sine">Sine Wave</option>
+                            <option value="triangle">Triangle Form</option>
+                            <option value="sawtooth">Sawtooth Form</option>
+                        </select>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-500">Audio Freq: </span>
+                        <span id="lblLiveAudioFreq" class="text-amber-400 font-bold">0.00 Hz</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ROW 1 / COLUMN 3: UNIVERSAL ACCESSIBILITY CROSS-DOMAIN KINETIC GATEWAY -->
+            <section class="enterprise-panel p-5 rounded-lg flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center border-b border-slate-900 pb-3 mb-3">
+                        <h2 class="heading-font text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+                            <span class="text-fuchsia-500">// 03 //</span> Multi-Domain Kinematics Engine
+
+                        </h2>
+                        <span id="lblTelemetryState" class="text-[9px] bg-fuchsia-950 text-fuchsia-400 px-2 py-0.5 rounded border border-fuchsia-900/60 font-mono">CROSS_MODE</span>
+                    </div>
+
+                    <!-- Domain Modality Selector Switch -->
+                    <div class="mb-3">
+                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-1 font-mono">Select Kinematic Capture Target</label>
+                        <select id="selTelemetryMode" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-xs text-fuchsia-400 font-mono focus:outline-none focus:ring-1 focus:ring-fuchsia-500">
+                            <option value="sign">Sign Language Translation Core</option>
+                            <option value="music">Music Training & Joint Precision (Piano Alignment)</option>
+                            <option value="typing">WPM Typing Classes (High-Speed Strike Velocity)</option>
+                        </select>
+                    </div>
+
+                    <!-- High Fidelity Multi-Axis Vector Mapping Viewport Screen Box -->
+                    <div class="bg-slate-950 border border-slate-900 rounded p-3 relative flex flex-col justify-between min-h-[235px] overflow-hidden">
+                        
+                        <!-- Dynamic Instrument/Keyboard Blueprints Background Overlays -->
+                        <div id="svgMusicOverlay" class="absolute inset-0 pointer-events-none opacity-20 hidden flex flex-col justify-between p-4">
+
+                            <div class="flex justify-between border-b border-emerald-500/40 text-[8px] text-emerald-400 font-mono">
+                                <span>KEY_BED: C4 - G4</span><span>PITCH_LOCK: TRUE</span>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 h-32 items-end">
+                                <div class="border border-emerald-500/30 h-full bg-emerald-500/5"></div>
+                                <div class="border border-emerald-500/30 h-full bg-emerald-500/5"></div>
+                                <div class="border border-emerald-500/30 h-full bg-emerald-500/5"></div>
+                                <div class="border border-emerald-500/30 h-full bg-emerald-500/5"></div>
+                                <div class="border border-emerald-500/30 h-full bg-emerald-500/5"></div>
+                                <div class="border border-emerald-500/30 h-full bg-emerald-500/5"></div>
+                                <div class="border border-emerald-500/30 h-full bg-emerald-500/5"></div>
+                            </div>
+                        </div>
+
+                        <div id="svgTypingOverlay" class="absolute inset-0 pointer-events-none opacity-20 hidden flex flex-col justify-between p-4">
+                            <div class="flex justify-between border-b border-cyan-500/40 text-[8px] text-cyan-400 font-mono">
+                                <span>KEYBOARD_HEAT: HOME_ROW</span><span>VELOCITY_TARGET: 120+ WPM</span>
+                            </div>
+                            <div class="grid grid-cols-5 gap-1.5 my-auto text-[9px] font-mono text-center text-cyan-600">
+
+                                <div class="border border-cyan-500/20 p-1 rounded">[A]</div>
+                                <div class="border border-cyan-500/20 p-1 rounded">[S]</div>
+                                <div class="border border-cyan-500/20 p-1 rounded">[D]</div>
+                                <div class="border border-cyan-500/20 p-1 rounded">[F]</div>
+                                <div class="border border-cyan-500/20 p-1 rounded">[G]</div>
+                            </div>
+                        </div>
+
+                        <div class="w-full flex justify-between items-center text-[8px] font-mono text-slate-600 z-10">
+                            <span>ARRAY_INDEX: MESH_X_Y_Z_TENSOR</span>
+                            <span id="lblModeStatus">HIGH_PRECISION</span>
+                        </div>
+
+                        <!-- Complex Skeletal Matrix Joint Wireframe Render Layout -->
+                        <div class="w-full flex-grow flex justify-center items-center relative my-1 z-10">
+                            <svg id="svgKineticHandMesh" class="w-44 h-44 text-fuchsia-500 drop-shadow-[0_0_10px_rgba(244,63,94,0.25)]" viewBox="0 0 120 120">
+                                <!-- Vector Field Coordinate Grid Markers -->
+                                <line x1="10" y1="60" x2="110" y2="60" stroke="rgba(244,63,94,0.06)" stroke-width="0.5"/>
+                                <line x1="60" y1="10" x2="60" y2="110" stroke="rgba(244,63,94,0.06)" stroke-width="0.5"/>
+
+                                
+                                <!-- Inter-joint Bone Trajectory Links Strands -->
+                                <g stroke="currentColor" stroke-width="1.5" fill="none" class="opacity-80">
+                                    <path id="lnkThumb" d="M 60 105 L 40 85 L 20 70 L 10 55" stroke="rgba(0, 243, 255, 0.6)" />
+                                    <path id="lnkIndex" d="M 60 105 L 48 55 L 44 32 L 42 12" />
+                                    <path id="lnkMiddle" d="M 60 105 L 60 50 L 60 26 L 60 8" />
+                                    <path id="lnkRing" d="M 60 105 L 72 55 L 76 34 L 78 14" />
+                                    <path id="lnkPinky" d="M 60 105 L 82 72 L 94 56 L 104 42" stroke="rgba(168, 85, 247, 0.6)" />
+                                </g>
+
+                                <!-- Structural Inter-Joint Cross-Linkages -->
+                                <path d="M 20 70 L 48 55 L 60 50 L 72 55 L 94 56" stroke="rgba(255,255,255,0.1)" stroke-width="1" fill="none" stroke-dasharray="2 2"/>
+
+                                <!-- Articulated Node Points Checkpoints Markers -->
+                                <circle id="jntThumbTip" cx="10" cy="55" r="3" fill="#00f3ff"/>
+                                <circle id="jntIndexTip" cx="42" cy="12" r="3" fill="#34d399"/>
+                                <circle id="jntMiddleTip" cx="60" cy="8" r="3" fill="#f43f5e"/>
+                                <circle id="jntRingTip" cx="78" cy="14" r="3" fill="#eab308"/>
+                                <circle id="jntPinkyTip" cx="104" cy="42" r="3" fill="#a855f7"/>
+
+                            </svg>
+                        </div>
+
+                        <!-- Multi-Axis Sensor Array Status Monitors -->
+                        <div class="w-full bg-slate-900/90 p-2 rounded text-[10px] font-mono text-slate-400 grid grid-cols-2 gap-1 border border-slate-800">
+                            <div>Vector Flex Rate: <span id="lblMeshFlex" class="text-fuchsia-400 font-bold">1.042</span></div>
+                            <div>Spatial Posture: <span id="lblMeshPosture" class="text-cyan-400 font-bold">ALPHA_RESONANCE</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real-time Interface Status Banner alternative to flash alerts -->
+                <div class="mt-3 h-6">
+                    <div id="elEnterpriseNotifier" class="hidden w-full py-1 bg-emerald-950/70 border border-emerald-800 rounded text-center text-[10px] text-emerald-400 font-mono transition duration-200">
+                        Ecosystem State Modulus Transduced Cleanly
+                    </div>
+                </div>
+            </section>
+        </main>
+
+
+        <!-- ROW 2: INTEGRATED SCALED-UP MULTI-AXIS DATA TABLES & CHROME EXTENSION BRIDGING SIMULATOR -->
+        <section class="w-full max-w-[1750px] mx-auto mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+            
+            <!-- SCALED MULTI-AXIS DATA TABLE REGISTERS LAYER -->
+            <div class="lg:col-span-2 enterprise-panel p-5 rounded-lg flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center border-b border-slate-900 pb-3 mb-3">
+                        <h2 class="heading-font text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+                            <span class="text-cyan-400">// 04 //</span> Cross-Domain Multi-Axis Register Arrays
+                        </h2>
+                        <span id="lblTableSubMode" class="text-[9px] text-slate-500 font-mono uppercase tracking-widest">SIGN CORE METRICS REGISTER MAP</span>
+                    </div>
+
+                    <!-- Comprehensive Data Registry Table Layout Matrix -->
+                    <div class="overflow-x-auto w-full">
+                        <table class="w-full text-left font-mono text-xs text-slate-400 border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-[9px] text-slate-500 uppercase tracking-wider">
+                                    <th class="pb-2 font-medium">Kinematic Variable Key</th>
+
+                                    <th class="pb-2 font-medium text-right">Computed Scalar</th>
+                                    <th class="pb-2 font-medium text-right">Cross-Domain Mapping</th>
+                                    <th class="pb-2 font-medium text-right">Placement Precision</th>
+                                    <th class="pb-2 font-medium text-right">Efficiency Modulus State</th>
+                                </tr>
+                            </tbody>
+                            <tbody class="divide-y divide-slate-900/50">
+                                <tr>
+                                    <td class="py-2.5 text-cyan-400 font-bold">q_pos_vector_alpha</td>
+                                    <td id="tblRegQ" class="py-2.5 text-right text-white font-bold">0.8421</td>
+                                    <td id="lblCrossMap1" class="py-2.5 text-right text-slate-600">Sign Center X</td>
+                                    <td id="lblPrecision1" class="py-2.5 text-right text-slate-600">--</td>
+                                    <td class="py-2.5 text-right text-emerald-500 text-[11px] font-bold">● ACTIVE_SYNC</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 text-cyan-400 font-bold">p_mom_vector_conjugate</td>
+                                    <td id="tblRegP" class="py-2.5 text-right text-white font-bold">1.2104</td>
+                                    <td id="lblCrossMap2" class="py-2.5 text-right text-slate-600">Sign Center Y</td>
+                                    <td id="lblPrecision2" class="py-2.5 text-right text-slate-600">--</td>
+
+                                    <td class="py-2.5 text-right text-emerald-500 text-[11px] font-bold">● ACTIVE_SYNC</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 text-fuchsia-400 font-bold">kinetic_tensor_t_scalar</td>
+                                    <td id="tblRegT" class="py-2.5 text-right text-emerald-400 font-bold">21.4053</td>
+                                    <td id="lblCrossMap3" class="py-2.5 text-right text-fuchsia-500">Vector Speed</td>
+                                    <td id="lblPrecision3" class="py-2.5 text-right text-amber-500 text-[10px]">0.12mm Margin</td>
+                                    <td class="py-2.5 text-right text-cyan-400 text-[11px]">● BALANCED</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 text-amber-400 font-bold">potential_field_v_scalar</td>
+                                    <td id="tblRegV" class="py-2.5 text-right text-amber-400 font-bold">20.5947</td>
+                                    <td id="lblCrossMap4" class="py-2.5 text-right text-fuchsia-500">Spatial Delta V</td>
+                                    <td id="lblPrecision4" class="py-2.5 text-right text-amber-500 text-[10px]">99.8% Perfect</td>
+                                    <td class="py-2.5 text-right text-cyan-400 text-[11px]">● BALANCED</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 text-purple-400 font-bold">transduction_efficiency_factor</td>
+                                    <td id="tblRegFlex" class="py-2.5 text-right text-white font-bold">1.0420</td>
+
+                                    <td id="lblCrossMap5" class="py-2.5 text-right text-slate-600">Grammar Weight</td>
+                                    <td id="lblPrecision5" class="py-2.5 text-right text-slate-600">--</td>
+                                    <td id="lblModulusState" class="py-2.5 text-right text-fuchsia-400 text-[11px]">● STABLE_MESH</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Structural Safety / Precision Warning Line Info footer -->
+                <div class="text-[10px] text-slate-500 font-mono mt-3 uppercase tracking-wider">
+                    Multi-Domain Cross-Leveraged Efficiency Coefficient: <span id="lblCrossCoef" class="text-white font-bold">1.402x Gain</span>
+                </div>
+            </div>
+
+            <!-- CHROME EXTENSION BRIDGING SIMULATOR PANEL (HUMAN-LIKE NEURAL SOUND ENGINE) -->
+            <div class="lg:col-span-1 enterprise-panel p-5 rounded-lg flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center border-b border-slate-900 pb-3 mb-3">
+
+                        <h2 class="heading-font text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
+                            <span class="text-amber-500">// 05 //</span> Chrome Extension Gateway Bridge
+                        </h2>
+                        <span id="lblExtensionStatus" class="text-[9px] bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded border border-emerald-900 font-mono">EXTENSION_LOADED</span>
+                    </div>
+
+                    <p class="text-xs text-slate-400 mb-3 leading-relaxed">
+                        Emulating real-time local text-to-speech injections via browser extensions. Connects workspace values directly to human-like neural voice profiles for natural, non-robotic synthesis.
+                    </p>
+
+                    <!-- Configuration Controller Matrix Block -->
+                    <div class="space-y-3 bg-slate-950/80 p-3 rounded border border-slate-900">
+                        <div>
+                            <label class="block text-[9px] uppercase tracking-wider text-slate-400 mb-1 font-mono">Human-Like Sound Voice Profile Selection</label>
+                            <select id="selHumanVoiceProfile" class="w-full bg-slate-900 border border-slate-800 rounded p-1.5 text-xs text-amber-400 font-mono focus:outline-none">
+                                <option value="neural-narrator-male">Liam — High-Fidelity Natural Narrator (AI)</option>
+                                <option value="neural-expressive-female">Sophia — Expressive Studio Neural Voice</option>
+                                <option value="neural-studio-baritone">Alfred — Deep Professional Baritone (Core)</option>
+                            </select>
+
+                        </div>
+
+                        <!-- Speed and Pitch Fine-tuning sliders Matrix Row -->
+                        <div class="grid grid-cols-2 gap-3 text-[10px] font-mono">
+                            <div>
+                                <div class="flex justify-between text-slate-500 mb-0.5">
+                                    <span>Reading Speed</span>
+                                    <span id="lblSpeedMultiplier" class="text-cyan-400">1.0x</span>
+                                </div>
+                                <input type="range" id="sliderReadingSpeed" min="0.5" max="2.5" step="0.1" value="1.0" class="w-full h-1 bg-slate-800 rounded appearance-none cursor-pointer neon-range-slider">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-slate-500 mb-0.5">
+                                    <span>Neural Stability</span>
+                                    <span id="lblNeuralStability" class="text-cyan-400">85%</span>
+                                </div>
+                                <input type="range" id="sliderNeuralStability" min="50" max="100" step="5" value="85" class="w-full h-1 bg-slate-800 rounded appearance-none cursor-pointer neon-range-slider">
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Active Trigger Action Core Module -->
+                    <div class="mt-3">
+                        <button id="cmdTriggerNeuralSpeak" class="w-full bg-gradient-to-r from-amber-950 via-amber-900 to-slate-950 hover:from-amber-900 text-amber-300 font-bold py-2.5 px-3 rounded text-[11px] font-mono border border-amber-800 transition uppercase tracking-widest shadow-md">
+                            Trigger Extension Neural Readout
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Local Extension Console Message Stream Terminal Logs -->
+                <div class="mt-4 pt-3 border-t border-slate-900">
+                    <span class="text-[9px] uppercase tracking-wider text-slate-500 block mb-1 font-mono">Chrome Extension Console Logs</span>
+                    <div id="extensionTerminalLog" class="h-16 overflow-y-auto bg-black p-1.5 rounded font-mono text-[9px] text-amber-500/90 space-y-0.5">
+                        <div>[chrome.runtime] Connected to local native text reader bridge daemon.</div>
+                        <div>[extension/TTS] Human-like neural engine context initialized.</div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Master Action Control Bar Module Layout Panel -->
+        <section class="w-full max-w-[1750px] mx-auto mt-6 enterprise-panel p-4 flex flex-col md:flex-row gap-4 items-center justify-between">
+            <div class="w-full md:w-auto">
+                <button id="masterAudioBtn" class="w-full bg-gradient-to-r from-amber-950 to-amber-900 hover:from-amber-900 hover:to-amber-800 text-amber-300 font-bold py-2.5 px-6 rounded text-xs transition duration-150 border border-amber-800 uppercase tracking-widest font-mono shadow-md">
+                    Initialize Audio Core Engine
+                </button>
+            </div>
+            <p class="text-[11px] text-slate-500 font-mono text-center md:text-right">
+                Master Audio Pipe Status Framework Calibrator Controls
+            </p>
+        </section>
+
+        <!-- FOOTER TELEMETRY CREDITS SUMMARY LINE FRAME -->
+        <footer class="w-full max-w-[1750px] mx-auto mt-6 p-4 bg-slate-950/80 border border-slate-900 rounded-lg flex flex-col sm:flex-row justify-between items-center gap-4 text-xs font-mono text-slate-500">
+            <div class="flex items-center gap-2">
+                <div class="h-2 w-2 bg-emerald-500 rounded-sm"></div>
+                <span>Ecosystem Invariant Integrity Status: <strong class="text-emerald-400 font-black">FULLY CALIBRATED</strong></span>
+
+            </div>
+            <div class="text-center sm:text-right text-[11px]">
+                The Hamiltonian Constances Matrix // Immersive Fluid Environment // Sept 2026
+            </div>
+        </footer>
+    </div>
+
+    <!-- INTERACTIVE APP CONTROLLER CORE IMPLEMENTATION LOGIC CODE ENGINE -->
+    <script>
+        // High stability variable registers matching theoretical mechanical models
+        const StructuralTotalEnergyInvariant = 42.0000;
+        let dynamicKineticState = 21.4053;
+        let dynamicPotentialState = 20.5947;
+        let runningTimeTickCounter = 0;
+
+        // Custom Web Audio API framework contexts pipeline architecture registers
+        let isAudioPipelineActive = false;
+        let localAudioContext = null;
+        let signalOscillatorNode = null;
+
+        let dynamicGainAttenuator = null;
+
+        // Workspace panel masking toggles
+        let arePanelsVisible = true;
+
+        // Emulated text scripts corresponding to selected neural speech voice models
+        const neuralSpeechTelemetryLexicon = {
+            "neural-narrator-male": "Liam voice profile activated. Current Hamiltonian conservation system constant verified at exactly forty-two point zero zero zero zero units.",
+            "neural-expressive-female": "Studio female node online. Recalibrating spatial telemetry flexion matrix tensors across multi axis registers grid system.",
+            "neural-studio-baritone": "Alfred deep sound bank core active. Filtering remote google drive directory path index parameters safely."
+        };
+
+        // Initialize application structures smoothly when DOM maps securely
+        window.onload = function() {
+            firePrecisionClockLoop();
+            renderProPhaseSpaceMatrix();
+            bindUserInterfaceActions();
+            processKineticTelemetryMeshLoop();
+        };
+
+
+        // Realtime Timestamp High-Precision Frame Clock Tracker
+        function firePrecisionClockLoop() {
+            setInterval(() => {
+                const nowInstance = new Date();
+                const textTimeSegment = nowInstance.toTimeString().split(' ')[0];
+                const textMsSegment = String(nowInstance.getMilliseconds()).padStart(3, '0');
+                document.getElementById('masterPrecisionClock').innerText = `${textTimeSegment}.${textMsSegment}`;
+            }, 30);
+        }
+
+        // Fullscreen Phase Space Trajectory Tracker Background Render Canvas Loop
+        function renderProPhaseSpaceMatrix() {
+            const elCanvas = document.getElementById('proPhaseSpaceCanvas');
+            const drawCtx = elCanvas.getContext('2d');
+
+            function resizeFullscreenCanvas() {
+                elCanvas.width = window.innerWidth;
+                elCanvas.height = window.innerHeight;
+            }
+
+            resizeFullscreenCanvas();
+            window.addEventListener('resize', resizeFullscreenCanvas);
+
+            // Construct multi axis matrix coordinate tracers parameters
+            const dynamicTracers = [];
+            for (let i = 0; i < 90; i++) { // Scaled up tracer density for true fullscreen visual richness
+                dynamicTracers.push({
+                    phaseOffset: (i / 90) * Math.PI * 2,
+                    angularRate: 0.2 + Math.random() * 0.7,
+                    nodeWeight: 1 + Math.random() * 2.5,
+                    opacityLvl: 0.12 + Math.random() * 0.65
+                });
+            }
+
+            function processFrameStep() {
+                // Fullscreen background visual decay loop
+                drawCtx.fillStyle = 'rgba(1, 2, 6, 0.16)';
+                drawCtx.fillRect(0, 0, elCanvas.width, elCanvas.height);
+
+
+                const origCenterX = elCanvas.width / 2;
+                const origCenterY = elCanvas.height / 2;
+                
+                // Adaptive sizing matching viewport scale calculations
+                const baseScaler = Math.min(elCanvas.width, elCanvas.height) * 0.015;
+                const dynamicOrbitRadius = Math.abs(dynamicKineticState * baseScaler);
+
+                // Draw background vector blueprint grids lines helper markers
+                drawCtx.strokeStyle = 'rgba(0, 243, 255, 0.02)';
+                drawCtx.lineWidth = 0.5;
+                for (let x = 0; x < elCanvas.width; x += 40) {
+                    drawCtx.beginPath(); line(drawCtx, x, 0, x, elCanvas.height);
+                }
+                for (let y = 0; y < elCanvas.height; y += 40) {
+                    drawCtx.beginPath(); line(drawCtx, 0, y, elCanvas.width, y);
+                }
+
+                // Draw primary trajectory border boundaries rings
+                drawCtx.beginPath();
+
+                drawCtx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
+                drawCtx.lineWidth = 1;
+                drawCtx.arc(origCenterX, origCenterY, dynamicOrbitRadius, 0, Math.PI * 2);
+                drawCtx.stroke();
+
+                // Secondary conservation layer track
+                drawCtx.beginPath();
+                drawCtx.strokeStyle = 'rgba(244, 63, 94, 0.02)';
+                drawCtx.arc(origCenterX, origCenterY, dynamicOrbitRadius * 0.7, 0, Math.PI * 2);
+                drawCtx.stroke();
+
+                // Plot coordinate points vectors along multi dimensional paths
+                dynamicTracers.forEach((t) => {
+                    const computedAngle = (runningTimeTickCounter * 0.008 * t.angularRate) + t.phaseOffset;
+                    const shiftCoordinateX = Math.cos(computedAngle) * (dynamicOrbitRadius + Math.sin(runningTimeTickCounter * 0.03) * 12);
+                    const shiftCoordinateY = Math.sin(computedAngle) * (dynamicOrbitRadius * 0.85 + Math.cos(runningTimeTickCounter * 0.015) * 8);
+
+                    drawCtx.fillStyle = `rgba(0, 243, 255, ${t.opacityLvl})`;
+                    drawCtx.beginPath();
+
+                    drawCtx.arc(origCenterX + shiftCoordinateX, origCenterY + shiftCoordinateY, t.nodeWeight, 0, Math.PI * 2);
+                    drawCtx.fill();
+
+                    // Tiny vector interconnects simulation
+                    if (runningTimeTickCounter % 400 === 0 && Math.random() < 0.05) {
+                        drawCtx.strokeStyle = 'rgba(244, 63, 94, 0.2)';
+                        drawCtx.beginPath();
+                        drawCtx.moveTo(origCenterX, origCenterY);
+                        drawCtx.lineTo(origCenterX + shiftCoordinateX, origCenterY + shiftCoordinateY);
+                        drawCtx.stroke();
+                    }
+                });
+
+                runningTimeTickCounter++;
+                requestAnimationFrame(processFrameStep);
+            }
+            
+            function line(ctx, x1, y1, x2, y2) {
+                ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+            }
+            
+            processFrameStep();
+        }
+
+        // Terminal Message Logging Output Handler
+        function appendTerminalLog(elementId, textPayload) {
+            const logBoxNode = document.getElementById(elementId);
+            if (!logBoxNode) return;
+            const logLineDiv = document.createElement('div');
+            logLineDiv.innerText = `[${new Date().toLocaleTimeString()}] ${textPayload}`;
+            logBoxNode.appendChild(logLineDiv);
+            logBoxNode.scrollTop = logBoxNode.scrollHeight;
+        }
+
+        // Toggle Audio Oscillator Signal Pipelines Safe Flow Control
+        function toggleMasterAudioPipeline() {
+            const toggleButton = document.getElementById('masterAudioBtn');
+            const stateIndicatorText = document.getElementById('lblLiveAudioFreq');
+
+            const flagAudioElement = document.getElementById('flagAudio');
+
+            if (!isAudioPipelineActive) {
+                if (!localAudioContext) {
+                    localAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+
+                signalOscillatorNode = localAudioContext.createOscillator();
+                dynamicGainAttenuator = localAudioContext.createGain();
+
+                const selectWaveFormMode = document.getElementById('selWaveformType').value;
+                const calculatedToneHz = 200 + (dynamicKineticState * 5.5);
+
+                signalOscillatorNode.type = selectWaveFormMode;
+                signalOscillatorNode.frequency.setValueAtTime(calculatedToneHz, localAudioContext.currentTime);
+                
+                // Secure tight volume ceiling parameter to provide optimal developer listening comfort
+                dynamicGainAttenuator.gain.setValueAtTime(0.025, localAudioContext.currentTime);
+
+
+                signalOscillatorNode.connect(dynamicGainAttenuator);
+                dynamicGainAttenuator.connect(localAudioContext.destination);
+                signalOscillatorNode.start();
+
+                isAudioPipelineActive = true;
+                toggleButton.innerHTML = "Terminate Audio Engine Pipe";
+                toggleButton.className = "w-full bg-gradient-to-r from-emerald-950 to-emerald-900 hover:from-emerald-900 hover:to-emerald-800 text-emerald-300 font-bold py-2.5 px-6 rounded text-xs transition duration-150 border border-emerald-700 uppercase tracking-widest font-mono shadow-md";
+                stateIndicatorText.innerText = `${calculatedToneHz.toFixed(2)} Hz`;
+                if(flagAudioElement) flagAudioElement.innerText = "ONLINE";
+                appendTerminalLog('fileTerminalLog', '[AUDIO_CORE] Engine pipeline synchronized online.');
+            } else {
+                if (signalOscillatorNode) {
+                    signalOscillatorNode.stop();
+                    signalOscillatorNode.disconnect();
+                }
+                isAudioPipelineActive = false;
+                toggleButton.innerHTML = "Initialize Audio Core Engine";
+                toggleButton.className = "w-full bg-gradient-to-r from-amber-950 to-amber-900 hover:from-amber-900 hover:to-amber-800 text-amber-300 font-bold py-2.5 px-6 rounded text-xs transition duration-150 border border-amber-800 uppercase tracking-widest font-mono shadow-md";
+                stateIndicatorText.innerText = "0.00 Hz";
+
+                if(flagAudioElement) flagAudioElement.innerText = "STANDBY";
+                appendTerminalLog('fileTerminalLog', '[AUDIO_CORE] Output disconnected safely.');
+            }
+        }
+
+        // Bind Interface Interaction Event Listeners Cleanly
+        function bindUserInterfaceActions() {
+            // Master Floating Clock UI Mask Toggle Action Trigger
+            document.getElementById('cmdToggleUI').addEventListener('click', function() {
+                const workspaceEnvelope = document.getElementById('uiWorkspaceWrapper');
+                const stateLabel = document.getElementById('lblToggleStateIndicator');
+                
+                arePanelsVisible = !arePanelsVisible;
+                if (arePanelsVisible) {
+                    workspaceEnvelope.classList.remove('opacity-0', 'pointer-events-none');
+                    workspaceEnvelope.classList.add('opacity-100', 'pointer-events-auto');
+                    stateLabel.innerText = "PANELS_VISIBLE";
+                    stateLabel.className = "text-[9px] text-emerald-400 font-black tracking-wider uppercase";
+                    appendTerminalLog('fileTerminalLog', '[HUD_MASK] Control arrays unmasked cleanly.');
+
+                } else {
+                    workspaceEnvelope.classList.remove('opacity-100', 'pointer-events-auto');
+                    workspaceEnvelope.classList.add('opacity-0', 'pointer-events-none');
+                    stateLabel.innerText = "BACKGROUND_ONLY";
+                    stateLabel.className = "text-[9px] text-fuchsia-400 font-black tracking-wider uppercase animate-pulse";
+                }
+            });
+
+            // Master Audio Node Toggle Connection
+            document.getElementById('masterAudioBtn').addEventListener('click', toggleMasterAudioPipeline);
+
+            // Handle Telemetry mode selections to instantly toggle UI layout representations
+            document.getElementById('selTelemetryMode').addEventListener('change', function(e) {
+                const activeMode = e.target.value;
+                const mOverlay = document.getElementById('svgMusicOverlay');
+                const tOverlay = document.getElementById('svgTypingOverlay');
+                const subTitle = document.getElementById('lblTableSubMode');
+
+                if (activeMode === 'music') {
+
+                    mOverlay.classList.remove('hidden');
+                    tOverlay.classList.add('hidden');
+                    subTitle.innerText = "MUSIC RA_TRACKER JOINT PRECISION MATRIX MAP";
+                    document.getElementById('lblModeStatus').innerText = "NOTE_ALIGNMENT";
+                    
+                    document.getElementById('lblCrossMap1').innerText = "Key Radius Offset";
+                    document.getElementById('lblCrossMap2').innerText = "Chord Signature";
+                    document.getElementById('lblCrossMap3').innerText = "Strike Amplitude";
+                    document.getElementById('lblCrossMap4').innerText = "Pitch Frequency Match";
+                    document.getElementById('lblCrossMap5').innerText = "Lesson Progression";
+                    document.getElementById('lblCrossCoef').innerText = "99.4% Note Accuracy";
+                } else if (activeMode === 'typing') {
+                    mOverlay.classList.add('hidden');
+                    tOverlay.classList.remove('hidden');
+                    subTitle.innerText = "WPM TYPING INTENSITY VECTOR MAP";
+                    document.getElementById('lblModeStatus').innerText = "SPEED_DYNAMICS";
+                    
+                    document.getElementById('lblCrossMap1').innerText = "Strokes Per Second";
+                    document.getElementById('lblCrossMap2').innerText = "Raw WPM Velocity";
+
+                    document.getElementById('lblCrossMap3').innerText = "Finger Flight Impulse";
+                    document.getElementById('lblCrossMap4').innerText = "Key Bounce Latency";
+                    document.getElementById('lblCrossMap5').innerText = "Error Avoidance Scale";
+                    document.getElementById('lblCrossCoef').innerText = "142 Words/Min Equivalent";
+                } else {
+                    mOverlay.classList.add('hidden');
+                    tOverlay.classList.add('hidden');
+                    subTitle.innerText = "SIGN CORE METRICS REGISTER MAP";
+                    document.getElementById('lblModeStatus').innerText = "HIGH_PRECISION";
+                    
+                    document.getElementById('lblCrossMap1').innerText = "Sign Center X";
+                    document.getElementById('lblCrossMap2').innerText = "Sign Center Y";
+                    document.getElementById('lblCrossMap3').innerText = "Vector Speed";
+                    document.getElementById('lblCrossMap4').innerText = "Spatial Delta V";
+                    document.getElementById('lblCrossMap5').innerText = "Grammar Weight";
+                    document.getElementById('lblCrossCoef').innerText = "1.402x Sign Language Gain";
+                }
+                appendTerminalLog('fileTerminalLog', `[MODE_SWAP] Switched tracking layer matrix targets into domain: ${activeMode.toUpperCase()}`);
+            });
+
+
+            // Setup Google Drive Sound Bank picker options triggers
+            const soundBankButtons = document.querySelectorAll('.file-track-btn');
+            soundBankButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const audioFreqParameter = parseFloat(this.getAttribute('data-freq'));
+                    const selectedFileName = this.getAttribute('data-file');
+                    
+                    // Modify system constants momentarily to simulate target file data absorption
+                    dynamicKineticState = Math.max(5, Math.min(35, (audioFreqParameter / 15)));
+                    dynamicPotentialState = StructuralTotalEnergyInvariant - dynamicKineticState;
+
+                    // Sync parameters cleanly across tables and screens layout columns
+                    refreshTelemetryDashboardDisplays();
+
+                    if (isAudioPipelineActive && signalOscillatorNode) {
+                        signalOscillatorNode.frequency.setValueAtTime(audioFreqParameter, localAudioContext.currentTime);
+                        document.getElementById('lblLiveAudioFreq').innerText = `${audioFreqParameter.toFixed(2)} Hz`;
+                    }
+
+
+                    appendTerminalLog('fileTerminalLog', `[FETCH_SUCCESS] Streamed: ${selectedFileName}`);
+                    triggerVisualStatusToast();
+                });
+            });
+
+            // Master perturbation modifier commands trigger
+            document.getElementById('cmdPerturbSystem').addEventListener('click', function() {
+                const manualVarianceStep = (Math.random() - 0.5) * 9;
+                dynamicKineticState = Math.max(4, Math.min(38, dynamicKineticState + manualVarianceStep));
+                dynamicPotentialState = StructuralTotalEnergyInvariant - dynamicKineticState;
+
+                refreshTelemetryDashboardDisplays();
+                appendTerminalLog('fileTerminalLog', `[PERTURB_TRIGGERED] Matrix state transformed safely.`);
+                triggerVisualStatusToast();
+            });
+
+            // Recalibrate system state vectors to factory specifications boundaries
+            document.getElementById('cmdRecalibrateSystem').addEventListener('click', function() {
+                dynamicKineticState = 21.4053;
+
+                dynamicPotentialState = 20.5947;
+                refreshTelemetryDashboardDisplays();
+                appendTerminalLog('fileTerminalLog', `[RECALIBRATE] System fields reset to default constants.`);
+            });
+
+            // Handle waveform modifier picker changes safely
+            document.getElementById('selWaveformType').addEventListener('change', function(e) {
+                if (isAudioPipelineActive && signalOscillatorNode) {
+                    signalOscillatorNode.type = e.target.value;
+                    appendTerminalLog('fileTerminalLog', `[AUDIO_CORE] Signal oscillator wave shape set to: ${e.target.value.toUpperCase()}`);
+                }
+            });
+
+            // Chrome Extension Simulator Neural Speech Readout trigger handler
+            document.getElementById('cmdTriggerNeuralSpeak').addEventListener('click', function() {
+                const pickedVoiceProfile = document.getElementById('selHumanVoiceProfile').value;
+                const readingSpeedVal = document.getElementById('sliderReadingSpeed').value;
+                const simulatedSpeechText = neuralSpeechTelemetryLexicon[pickedVoiceProfile] || "Neural audio stream synchronization functional.";
+
+
+                if (!isAudioPipelineActive) {
+                    toggleMasterAudioPipeline();
+                }
+
+                appendTerminalLog('extensionTerminalLog', `[chrome.tts.speak] Dispatching text to ${pickedVoiceProfile} profile.`);
+                appendTerminalLog('extensionTerminalLog', `[Audio Synth]: "${simulatedSpeechText}" at speed ${readingSpeedVal}x.`);
+                
+                const telemetryFlagNode = document.getElementById('lblTelemetryState');
+                const previousText = telemetryFlagNode.innerText;
+                telemetryFlagNode.innerText = "TALKING_NEURAL";
+                setTimeout(() => {
+                    telemetryFlagNode.innerText = previousText;
+                }, 3000);
+            });
+
+            // Update multiplier slider reading feedback label text real-time
+            document.getElementById('sliderReadingSpeed').addEventListener('input', function(e) {
+                document.getElementById('lblSpeedMultiplier').innerText = `${parseFloat(e.target.value).toFixed(1)}x`;
+            });
+
+            document.getElementById('sliderNeuralStability').addEventListener('input', function(e) {
+                document.getElementById('lblNeuralStability').innerText = `${e.target.value}%`;
+            });
+        }
+
+        // Core Unified Component Value Synchronization Mapping Screen
+        function refreshTelemetryDashboardDisplays() {
+            // Update center phase space calculations values metrics layout
+            document.getElementById('hudKineticVal').innerText = dynamicKineticState.toFixed(3);
+            document.getElementById('hudPotentialVal').innerText = dynamicPotentialState.toFixed(3);
+
+            // Update master multi-axis array matrix registers values
+            document.getElementById('tblRegT').innerText = dynamicKineticState.toFixed(4);
+            document.getElementById('tblRegV').innerText = dynamicPotentialState.toFixed(4);
+            
+            // Map secondary computed variables values mathematically to prevent hallucinations
+            const derivedRegQValue = (0.320 + (dynamicKineticState / 28)).toFixed(4);
+            const derivedRegPValue = (0.450 + (dynamicPotentialState / 24)).toFixed(4);
+            document.getElementById('tblRegQ').innerText = derivedRegQValue;
+
+            document.getElementById('tblRegP').innerText = derivedRegPValue;
+
+            // Sync continuous sound wave parameter numbers tracking states
+            if (isAudioPipelineActive && signalOscillatorNode && localAudioContext) {
+                const recalculateHzTone = 200 + (dynamicKineticState * 5.5);
+                signalOscillatorNode.frequency.setValueAtTime(recalculateHzTone, localAudioContext.currentTime);
+                document.getElementById('lblLiveAudioFreq').innerText = `${recalculateHzTone.toFixed(2)} Hz`;
+            }
+        }
+
+        // Custom high stability notification toast banner logic handler
+        function triggerVisualStatusToast() {
+            const toastFrame = document.getElementById('elEnterpriseNotifier');
+            if(!toastFrame) return;
+            toastFrame.classList.remove('hidden');
+            setTimeout(() => {
+                toastFrame.classList.add('hidden');
+            }, 2200);
+        }
+
+
+        // Robust Kinetic Sign Language Telemetry Mesh Processing Algorithm
+        function processKineticTelemetryMeshLoop() {
+            const nodeThumb = document.getElementById('jntThumbTip');
+            const nodeIndex = document.getElementById('jntIndexTip');
+            const nodeMiddle = document.getElementById('jntMiddleTip');
+            const nodeRing = document.getElementById('jntRingTip');
+            const nodePinky = document.getElementById('jntPinkyTip');
+
+            const linkThumbPath = document.getElementById('lnkThumb');
+            const linkIndexPath = document.getElementById('lnkIndex');
+            const linkMiddlePath = document.getElementById('lnkMiddle');
+            const linkRingPath = document.getElementById('lnkRing');
+            const linkPinkyPath = document.getElementById('lnkPinky');
+
+            const selectedTelemetryMode = document.getElementById('selTelemetryMode').value;
+
+            // Speed up calculations if inside advanced typing WPM classes to capture rapid strike kinematics
+            let rateMultiplier = 0.06;
+            let rangeAmplifier = 1.0;
+
+            
+            if (selectedTelemetryMode === 'typing') {
+                rateMultiplier = 0.22; // High velocity cycling mimicking fluid keyboard inputs
+                rangeAmplifier = 0.6;  // Tighter bound home-row finger drift coordinates
+            } else if (selectedTelemetryMode === 'music') {
+                rateMultiplier = 0.03; // Deliberate structured movement tracking chord intervals
+                rangeAmplifier = 1.3;  // Wide placement stretching keys spans
+            }
+
+            // Form structural multi axis cyclical multipliers tracks
+            const primaryModulationOsc = Math.sin(runningTimeTickCounter * rateMultiplier);
+            const secondaryModulationOsc = Math.cos(runningTimeTickCounter * (rateMultiplier * 0.8));
+
+            // Compute custom joint matrix values dynamically based on chosen cross-domain variables
+            const targetThumbX = (10 + Math.abs(primaryModulationOsc) * 8 * rangeAmplifier).toFixed(2);
+            const targetThumbY = (55 + secondaryModulationOsc * 6).toFixed(2);
+            const targetIndexY = (12 + Math.abs(secondaryModulationOsc) * 25 * rangeAmplifier).toFixed(2);
+            const targetMiddleY = (8 + Math.abs(primaryModulationOsc) * 28 * rangeAmplifier).toFixed(2);
+            const targetRingY = (14 + Math.abs(secondaryModulationOsc) * 24 * rangeAmplifier).toFixed(2);
+
+            const targetPinkyX = (104 + primaryModulationOsc * 5 * rangeAmplifier).toFixed(2);
+            const targetPinkyY = (42 + secondaryModulationOsc * 7).toFixed(2);
+
+            if (nodeThumb && nodeIndex && nodeMiddle && nodeRing && nodePinky) {
+                // Apply dynamic spatial matrix node coordinates maps shifts
+                nodeThumb.setAttribute('cx', targetThumbX);
+                nodeThumb.setAttribute('cy', targetThumbY);
+                nodeIndex.setAttribute('cy', targetIndexY);
+                nodeMiddle.setAttribute('cy', targetMiddleY);
+                nodeRing.setAttribute('cy', targetRingY);
+                nodePinky.setAttribute('cx', targetPinkyX);
+                nodePinky.setAttribute('cy', targetPinkyY);
+
+                // Update linkage wireframe path descriptions elements safely
+                linkThumbPath.setAttribute('d', `M 60 105 L 40 85 L 20 70 L ${targetThumbX} ${targetThumbY}`);
+                linkIndexPath.setAttribute('d', `M 60 105 L 48 55 L 44 32 L 42 ${targetIndexY}`);
+                linkMiddlePath.setAttribute('d', `M 60 105 L 60 50 L 60 26 L 60 ${targetMiddleY}`);
+                linkRingPath.setAttribute('d', `M 60 105 L 72 55 L 76 34 L 78 ${targetRingY}`);
+                linkPinkyPath.setAttribute('d', `M 60 105 L 82 72 L 94 56 L ${targetPinkyX} ${targetPinkyY}`);
+
+            }
+
+            // Sync visual table calculations items and flexion values descriptors
+            const spatialMeshFlexCoefficient = (1.020 + (primaryModulationOsc * 0.085)).toFixed(4);
+            document.getElementById('lblMeshFlex').innerText = spatialMeshFlexCoefficient;
+            document.getElementById('tblRegFlex').innerText = spatialMeshFlexCoefficient;
+
+            // Rotate sign posture signatures list based on active structural domain targets
+            let postureSignaturesList = ["ALPHA_RESONANCE", "KINETIC_CONSERVATIVE_SIGN", "HAMILTON_INVARIANT_CORE"];
+            if (selectedTelemetryMode === 'typing') {
+                postureSignaturesList = ["WPM_STRIKE_FLOW", "HOME_ROW_REST", "BURST_SPEED_MAX", "OPTIMAL_TYPE_CADENCE"];
+            } else if (selectedTelemetryMode === 'music') {
+                postureSignaturesList = ["ARPEGGIO_SPAN", "C_MAJOR_TRIAD", "POLYSENSORY_ALIGNMENT", "PITCH_INTERVAL_FIT"];
+            }
+
+            const designatedSignatureIndex = Math.floor((runningTimeTickCounter / 45) % postureSignaturesList.length);
+            document.getElementById('lblMeshPosture').innerText = postureSignaturesList[designatedSignatureIndex];
+
+            // Real-time table updates depending on selected context mode
+
+            if (selectedTelemetryMode === 'typing') {
+                document.getElementById('lblPrecision1').innerText = (12.2 + primaryModulationOsc * 2).toFixed(1) + " sps";
+                document.getElementById('lblPrecision2').innerText = (135 + Math.floor(secondaryModulationOsc * 10)) + " WPM";
+                document.getElementById('lblPrecision3').innerText = "0.08ms Latency";
+                document.getElementById('lblPrecision4').innerText = "99.2% Accuracy";
+                document.getElementById('lblPrecision5').innerText = "0% Collision";
+            } else if (selectedTelemetryMode === 'music') {
+                document.getElementById('lblPrecision1').innerText = (0.24 + Math.abs(primaryModulationOsc) * 0.1).toFixed(2) + "mm Dev";
+                document.getElementById('lblPrecision2').innerText = "Polyphonic";
+                document.getElementById('lblPrecision3').innerText = (88 + Math.floor(secondaryModulationOsc * 8)) + " bpm";
+                document.getElementById('lblPrecision4').innerText = "Cent Match: 0";
+                document.getElementById('lblPrecision5').innerText = "Grade: Pro-Sub";
+            } else {
+                document.getElementById('lblPrecision1').innerText = "--";
+                document.getElementById('lblPrecision2').innerText = "--";
+                document.getElementById('lblPrecision3').innerText = "0.12mm Margin";
+                document.getElementById('lblPrecision4').innerText = "99.8% Perfect";
+                document.getElementById('lblPrecision5').innerText = "--";
+            }
+
+
+            // Rerun rendering engine processes systematically following frame speeds steps
+            setTimeout(processKineticTelemetryMeshLoop, 30);
+        }
+    </script>
+</body>
+</html>
+
+

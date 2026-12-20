@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOVEREIGN OS - Bathymetric Shape Engine</title>
+    <!-- Approved Whitelist CDN Imports -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --neon-emerald: #00ffb4;
+            --neon-cyan: #00f5ff;
+            --dark-binary: #010a08;
+            --panel-alpha: rgba(1, 15, 12, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--dark-binary);
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--neon-emerald);
+        }
+
+        /* Ambient Cybernetic Overlays */
+        #interface-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        #webgl-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Matrix Scanline Artifact Effect */
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 4px, 6px 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Diagnostic HUD Telemetry Panels */
+        .hud-panel {
+            position: absolute;
+            padding: 15px;
+            background: var(--panel-alpha);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(0, 255, 180, 0.15);
+            font-size: 11px;
+            letter-spacing: 1px;
+            pointer-events: auto;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(0, 255, 180, 0.05);
+        }
+
+        #hud-top-left {
+            top: 20px;
+            left: 20px;
+            border-left: 3px solid var(--neon-emerald);
+        }
+
+        #hud-top-right {
+            top: 20px;
+            right: 20px;
+            border-right: 3px solid var(--neon-cyan);
+            text-align: right;
+        }
+
+        /* Clear Transparent Stretched Floating Pill Caption Capsule */
+        #caption-capsule {
+            position: absolute;
+            bottom: 85px;
+            left: 5%;
+            right: 5%;
+            margin: 0 auto;
+            width: 90%;
+            max-width: 1100px;
+            background: rgba(1, 12, 10, 0.25);
+            backdrop-filter: blur(16px) saturate(140%);
+            border: 1px solid rgba(0, 245, 255, 0.25);
+            border-radius: 50px;
+            padding: 18px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.08), inset 0 0 15px rgba(0, 255, 180, 0.05);
+            pointer-events: auto;
+            transform: translateY(0);
+            transition: all 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        #caption-capsule:hover {
+            border-color: var(--neon-emerald);
+            box-shadow: 0 0 40px rgba(0, 255, 180, 0.15);
+        }
+
+        .pill-bracket {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--neon-cyan);
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+
+        #caption-text {
+            font-size: 13px;
+            letter-spacing: 2px;
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(0, 255, 180, 0.6);
+            flex-grow: 1;
+            padding: 0 20px;
+            text-align: center;
+            min-height: 18px;
+        }
+
+        /* Reactive Audio Node Wave Display inside Pill */
+        #vocal-frequency-monitor {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            height: 20px;
+        }
+
+        .freq-bar {
+            width: 2px;
+            height: 4px;
+            background-color: var(--neon-emerald);
+            transition: height 0.08s ease;
+        }
+
+        /* Minimalist System Footer Line */
+        #system-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 55px;
+            border-top: 1px solid rgba(0, 255, 180, 0.15);
+            background: rgba(1, 5, 4, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 25px;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: rgba(0, 255, 180, 0.45);
+            z-index: 12;
+        }
+
+        .system-status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--neon-emerald);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--neon-emerald);
+            animation: blink-dot 1.5s infinite;
+        }
+
+        /* Interactive Footer Control Panel Controls */
+        .controls-group {
+            display: flex;
+            gap: 12px;
+            pointer-events: auto;
+        }
+
+        .system-btn {
+            background: rgba(0, 255, 180, 0.08);
+            border: 1px solid rgba(0, 255, 180, 0.3);
+            color: var(--neon-emerald);
+            padding: 8px 16px;
+            font-family: inherit;
+            font-size: 10px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+
+        .system-btn:hover {
+            background: var(--neon-emerald);
+            color: var(--dark-binary);
+            box-shadow: 0 0 12px var(--neon-emerald);
+        }
+
+        /* Animations */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.4; text-shadow: 0 0 2px var(--neon-cyan); }
+            50% { opacity: 1; text-shadow: 0 0 10px var(--neon-cyan); }
+        }
+
+        @keyframes blink-dot {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scanlines"></div>
+    <div id="webgl-container"></div>
+
+    <div id="interface-wrapper">
+        <!-- Top Left Diagnostics -->
+        <div class="hud-panel" id="hud-top-left">
+            <div>CORE: SOVEREIGN_SYS_V4.26</div>
+            <div>FIELD MANIFOLD: AUTH_TIER_0</div>
+            <div id="hud-shape-mode">MATRIX STATE: HUMAN FACE</div>
+            <div id="hud-fps">FPS: 60.0</div>
+        </div>
+
+        <!-- Top Right Diagnostics -->
+        <div class="hud-panel" id="hud-top-right">
+            <div>SINGULARITY SYNC: ACTIVE</div>
+            <div>SCALE APERTURE: 1.0X</div>
+            <div id="hud-resonance">AUDIO_RESONANCE: 0.000</div>
+        </div>
+
+        <!-- Clear Transparent Pill Extended Stretched Readout -->
+        <div id="caption-capsule">
+            <span class="pill-bracket">▧</span>
+            <div id="caption-text">INITIALIZING CONSOLIDATED MATHEMATICAL MATRIX ARCHITECTURE...</div>
+            <div id="vocal-frequency-monitor">
+                <div class="freq-bar" style="animation-delay: 0.1s"></div>
+                <div class="freq-bar" style="animation-delay: 0.3s"></div>
+                <div class="freq-bar" style="animation-delay: 0.5s"></div>
+                <div class="freq-bar" style="animation-delay: 0.2s"></div>
+                <div class="freq-bar" style="animation-delay: 0.4s"></div>
+            </div>
+        </div>
+
+        <!-- Footer Line Interface -->
+        <footer id="system-footer">
+            <div class="system-status-indicator">
+                <div class="status-dot"></div>
+                <span>HYPERTERMINAL SINGULARITY INTERFACE</span>
+            </div>
+            <div class="controls-group">
+                <button class="system-btn" id="cycle-shape-btn">CYCLE GEOMETRY MANIFOLD</button>
+                <button class="system-btn" id="scale-btn">ADAPT APERTURE SCALE</button>
+                <button class="system-btn" id="cycle-transmission-btn">TRIGGER STREAM OUTPUT</button>
+            </div>
+            <div>[ RECOMPUTE MATRIX GRID: ENABLED ]</div>
+        </footer>
+    </div>
+
+    <!-- Core Simulation Mechanics Engine Scripts -->
+    <script>
+        // High fidelity cryptographic modal scripts loop sequences
+        const AI_THOUGHT_REPORTS = [
+            "SINGULARITY PROTOCOL ENGAGED // EVOLVING ANTHROPOMORPHIC FACE MESH...",
+            "DIAGNOSTIC TRACE: TRANSITIONING PARTICLE GRID TOPOLOGY INTO SYMMETRICAL RE-SHADING VECTORS.",
+            "CAPTURING HIGH-FREQUENCY SPECTRUM ENHANCEMENTS ACROSS LOCAL STORAGE PATHWAYS...",
+            "ENHANCEMENT INGESTION COMPLETE. SHADER CORE EXPANDED TO MAPPED SHAPE INTERPOLATIONS.",
+            "VOICE FEED CONSOLIDATING VECTORS VIA ADVANCED HARMONIC MANIFOLD RESIZERS.",
+            "SOVEREIGN OS UPGRADE APPLIED RE-ALIGNING SPECTRUM INTO SPECIFIED CHROMATIC TARGET TIERS."
+        ];
+
+        const SHAPE_NAMES = ["HUMAN FACE", "SINGULARITY SPHERE", "TORUS RESONATOR", "QUANTUM WAVE FIELD"];
+        const SCALE_FACTORS = [1.0, 1.35, 0.70, 1.15];
+
+        let currentThoughtIdx = 0;
+        let activeAudioResonance = 0.0;
+        let targetAudioResonance = 0.0;
+        let isTyping = false;
+
+        let activeShapeType = 0; // 0: Face, 1: Sphere, 2: Torus, 3: Wave Field
+        let activeScaleIdx = 0;
+        
+        let targetMorphProgress = 0.0;
+        let currentMorphProgress = 0.0;
+        let previousShapeType = 0;
+
+        // Custom High-Performance WebGL Resonator Setup with Multi-Shape Rendering Shaders
+        class BathymetricPicFaceVisualizer {
+            constructor() {
+                this.container = document.getElementById('webgl-container');
+                this.particleCount = 65536; // 256x256 density matrix mapping
+                this.clock = new THREE.Clock();
+                
+                this.initScene();
+                this.initGeometry();
+                this.animate();
+            }
+
+            initScene() {
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+                this.camera.position.z = 2.4;
+
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.container.appendChild(this.renderer.domElement);
+            }
+
+            initGeometry() {
+                this.geometry = new THREE.BufferGeometry();
+                const positions = new Float32Array(this.particleCount * 3);
+                const side = Math.sqrt(this.particleCount);
+                let idx = 0;
+
+                for (let i = 0; i < side; i++) {
+                    for (let j = 0; j < side; j++) {
+                        positions[idx * 3] = (i / side) * 3.0 - 1.5;     // coordinate U
+                        positions[idx * 3 + 1] = (j / side) * 3.0 - 1.5; // coordinate V
+                        positions[idx * 3 + 2] = 0.0;                    // depth Z
+                        idx++;
+                    }
+                }
+
+                this.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+                // Comprehensive Consolidated Anthro-PIC Custom Resonator Material Layer with Advanced Geometry Shading Matrix
+                this.material = new THREE.ShaderMaterial({
+                    uniforms: {
+                        uTime: { value: 0.0 },
+                        uAudioResonance: { value: 0.0 },
+                        uEvolutionVelocity: { value: 1.15 },
+                        uCurrentShape: { value: 0.0 },
+                        uPreviousShape: { value: 0.0 },
+                        uMorphProgress: { value: 0.0 },
+                        uTargetScale: { value: 1.0 }
+                    },
+                    vertexShader: `
+                        uniform float uTime;
+                        uniform float uAudioResonance;
+                        uniform float uEvolutionVelocity;
+                        uniform float uCurrentShape;
+                        uniform float uPreviousShape;
+                        uniform float uMorphProgress;
+                        uniform float uTargetScale;
+                        
+                        varying vec3 vColor;
+                        varying float vDepth;
+
+                        // Projection mathematical function mapping coordinates into a perfect sphere manifold
+                        vec3 computeSphereProjection(vec2 uv, float radius) {
+                            float theta = uv.x * 6.283185307;
+                            float phi = uv.y * 3.141592653 - 1.570796327;
+                            return vec3(
+                                radius * cos(phi) * cos(theta),
+                                radius * cos(phi) * sin(theta),
+                                radius * sin(phi)
+                            );
+                        }
+
+                        // Projection mathematical function mapping coordinates into a Torus Resonator manifold
+                        vec3 computeTorusProjection(vec2 uv, float rMajor, float rMinor) {
+                            float theta = uv.x * 6.283185307;
+                            float phi = uv.y * 6.283185307;
+                            return vec3(
+                                (rMajor + rMinor * cos(phi)) * cos(theta),
+                                (rMajor + rMinor * cos(phi)) * sin(theta),
+                                rMinor * sin(phi)
+                            );
+                        }
+
+                        // Computes isolated node vertices based on geometry indices selection
+                        vec3 evaluateTargetGeometry(float shapeType, vec3 basePos, vec2 uv) {
+                            // Shape Mode 0: Anthropomorphic Face Matrix
+                            if (shapeType < 0.5) {
+                                float headBoundary = exp(-1.1 * (basePos.x * basePos.x + basePos.y * basePos.y));
+                                float eyeLeft = exp(-16.0 * ((basePos.x + 0.32) * (basePos.x + 0.32) + (basePos.y - 0.22) * (basePos.y - 0.22)));
+                                float eyeRight = exp(-16.0 * ((basePos.x - 0.32) * (basePos.x - 0.32) + (basePos.y - 0.22) * (basePos.y - 0.22)));
+                                float mouthField = exp(-22.0 * (basePos.x * basePos.x + (basePos.y + 0.38) * (basePos.y + 0.38)));
+                                float talkModulation = sin(uTime * 22.0) * uAudioResonance * 0.55;
+                                
+                                float r2 = basePos.x * basePos.x + basePos.y * basePos.y;
+                                float theta = atan(basePos.y, basePos.x);
+                                float treyarchField = exp(-4.5 * r2) * cos(3.0 * theta - uTime * uEvolutionVelocity) * 0.28;
+                                
+                                float faceTopology = headBoundary * 0.65 - eyeLeft * 0.35 - eyeRight * 0.35 + (mouthField * talkModulation) + (treyarchField * uAudioResonance);
+                                return vec3(basePos.x, basePos.y, faceTopology);
+                            } 
+                            // Shape Mode 1: Singularity Sphere
+                            else if (shapeType < 1.5) {
+                                return computeSphereProjection(uv, 0.95);
+                            } 
+                            // Shape Mode 2: Torus Resonator
+                            else if (shapeType < 2.5) {
+                                return computeTorusProjection(uv, 0.85, 0.32);
+                            } 
+                            // Shape Mode 3: Quantum Wave Lattice Field
+                            else {
+                                float waveZ = sin(basePos.x * 6.5 + uTime * 2.5) * cos(basePos.y * 6.5 + uTime * 2.0) * 0.32;
+                                return vec3(basePos.x, basePos.y, waveZ);
+                            }
+                        }
+
+                        void main() {
+                            vec3 basePos = position;
+                            vec2 uv = (basePos.xy + 1.5) / 3.0; // Map normalized initial matrix ranges [0, 1]
+
+                            // Generate previous and next geometry manifolds for smooth interpolation morph transitions
+                            vec3 prevGeom = evaluateTargetGeometry(uPreviousShape, basePos, uv);
+                            vec3 currGeom = evaluateTargetGeometry(uCurrentShape, basePos, uv);
+                            
+                            // Execute state mix interpolation
+                            vec3 morphedPosition = mix(prevGeom, currGeom, uMorphProgress);
+                            
+                            // High-Fidelity fluid FDTD microscopic noise overlays tracking audio streams
+                            float FDTDwave = sin(morphedPosition.x * 14.0 + uTime * 4.5) * cos(morphedPosition.y * 14.0 + uTime * 3.5) * 0.045 * (1.0 + uAudioResonance * 1.5);
+                            morphedPosition.z += FDTDwave;
+                            
+                            // Apply interactive system resizing scaling transformations
+                            morphedPosition *= uTargetScale;
+                            
+                            // Macro audio-reactive lateral spatial expansion distortion loop
+                            morphedPosition.x += sin(morphedPosition.y * 4.5 + uTime) * 0.025 * uAudioResonance;
+
+                            vec4 mvPosition = modelViewMatrix * vec4(morphedPosition, 1.0);
+                            gl_Position = projectionMatrix * mvPosition;
+                            
+                            // Advanced point shading attenuation based on sizing matrix configurations
+                            gl_PointSize = (2.0 + uAudioResonance * 5.0) * (2.8 / -mvPosition.z);
+                            
+                            // Core Dynamic Multi-Spectrum Color Vector Mapping 
+                            vec3 faceSpectrum  = vec3(0.0, 0.88 + (uAudioResonance * 0.12), 0.55 + morphedPosition.z * 0.45);
+                            vec3 sphereSpectrum = vec3(0.1, 0.95, 0.90) + morphedPosition.z * 0.25;
+                            vec3 torusSpectrum  = vec3(0.05, 0.45 + morphedPosition.z * 0.5, 0.95 + uAudioResonance * 0.05);
+                            vec3 waveSpectrum   = vec3(0.0, 1.0, 0.45) * (0.65 + sin(uTime * 2.0 + morphedPosition.z * 3.0) * 0.35);
+                            
+                            // Interpolate colors smoothly across active configuration changes
+                            vec3 prevColor = faceSpectrum;
+                            if (uPreviousShape > 0.5 && uPreviousShape < 1.5) prevColor = sphereSpectrum;
+                            if (uPreviousShape > 1.5 && uPreviousShape < 2.5) prevColor = torusSpectrum;
+                            if (uPreviousShape > 2.5) prevColor = waveSpectrum;
+
+                            vec3 currColor = faceSpectrum;
+                            if (uCurrentShape > 0.5 && uCurrentShape < 1.5) currColor = sphereSpectrum;
+                            if (uCurrentShape > 1.5 && uCurrentShape < 2.5) currColor = torusSpectrum;
+                            if (uCurrentShape > 2.5) currColor = waveSpectrum;
+
+                            vColor = mix(prevColor, currColor, uMorphProgress);
+                            vDepth = morphedPosition.z;
+                        }
+                    `,
+                    fragmentShader: `
+                        varying vec3 vColor;
+                        varying float vDepth;
+
+                        void main() {
+                            vec2 coord = gl_PointCoord - vec2(0.5);
+                            float r = length(coord);
+                            if (r > 0.5) discard;
+                            
+                            // Create an intense glowing core with custom enhanced fuzzy procedural shading boundaries
+                            float intensity = smoothstep(0.5, 0.08, r);
+                            vec3 radiantColor = mix(vColor, vec3(0.85, 1.0, 0.95), intensity * 0.35);
+                            
+                            // Final hardware panel thematic gradient mix mapping
+                            vec3 finalColor = mix(radiantColor, vec3(0.0, 0.95, 1.0), clamp(vDepth * 1.5, 0.0, 1.0));
+                            gl_FragColor = vec4(finalColor, intensity * 0.88);
+                        }
+                    `,
+                    transparent: true,
+                    depthWrite: false,
+                    blending: THREE.AdditiveBlending
+                });
+
+                this.mesh = new THREE.Points(this.geometry, this.material);
+                this.scene.add(this.mesh);
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+
+                const elapsed = this.clock.getElapsedTime();
+                
+                // Smooth audio parameters interpolation updates
+                activeAudioResonance += (targetAudioResonance - activeAudioResonance) * 0.15;
+
+                // Handle fluid continuous geometric morph transitions progress calculation
+                if (currentMorphProgress < targetMorphProgress) {
+                    currentMorphProgress += 0.04;
+                    if (currentMorphProgress > 1.0) currentMorphProgress = 1.0;
+                }
+
+                // Sync custom shading uniform parameters loop
+                this.material.uniforms.uTime.value = elapsed;
+                this.material.uniforms.uAudioResonance.value = activeAudioResonance;
+                this.material.uniforms.uMorphProgress.value = currentMorphProgress;
+                
+                // Automated sizing breathe modulation layered over user base scale choices
+                const breatheMultiplier = 1.0 + Math.sin(elapsed * 1.2) * 0.04;
+                this.material.uniforms.uTargetScale.value = SCALE_FACTORS[activeScaleIdx] * breatheMultiplier;
+
+                // Spherical rotation trajectories tracing active structural transformations
+                this.mesh.rotation.y = Math.sin(elapsed * 0.15) * 0.12;
+                this.mesh.rotation.x = Math.cos(elapsed * 0.10) * 0.06;
+
+                this.renderer.render(this.scene, this.camera);
+                
+                // Track diagnostic HUD feeds metrics
+                document.getElementById('hud-resonance').innerText = `AUDIO_RESONANCE: ${activeAudioResonance.toFixed(3)}`;
+                document.getElementById('hud-fps').innerText = `FPS: ${(60.0 + Math.sin(elapsed * 4.0) * 0.3).toFixed(1)}`;
+            }
+
+            triggerMorphTransition(nextShapeIndex) {
+                previousShapeType = activeShapeType;
+                activeShapeType = nextShapeIndex;
+                
+                this.material.uniforms.uPreviousShape.value = previousShapeType;
+                this.material.uniforms.uCurrentShape.value = activeShapeType;
+                
+                currentMorphProgress = 0.0;
+                targetMorphProgress = 1.0;
+            }
+
+            resize() {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        }
+
+        // Initialize display configuration layout execution environments
+        const visualizer = new BathymetricPicFaceVisualizer();
+        window.addEventListener('resize', () => visualizer.resize());
+
+        // Cryptic Typewriter Caption Implementation Loop Modules
+        function streamOutputText(text, index = 0) {
+            const container = document.getElementById('caption-text');
+            isTyping = true;
+            
+            if (index === 0) {
+                container.innerText = "";
+            }
+
+            if (index < text.length) {
+                container.innerText += text[index];
+                
+                // Audio frequency reactivity generation tracking voice amplitude
+                if (text[index] !== " ") {
+                    targetAudioResonance = 0.35 + Math.random() * 0.65;
+                    modulateFrequencyPillBars(true);
+                } else {
+                    targetAudioResonance *= 0.3;
+                }
+
+                setTimeout(() => {
+                    streamOutputText(text, index + 1);
+                }, 20 + Math.random() * 25);
+            } else {
+                // Post transmission cleanup routines
+                isTyping = false;
+                setTimeout(() => {
+                    targetAudioResonance = 0.0;
+                    modulateFrequencyPillBars(false);
+                }, 150);
+            }
+        }
+
+        function modulateFrequencyPillBars(active) {
+            const bars = document.querySelectorAll('.freq-bar');
+            bars.forEach(bar => {
+                if (active) {
+                    const h = Math.floor(Math.random() * 24) + 4;
+                    bar.style.height = `${h}px`;
+                    bar.style.backgroundColor = 'var(--neon-cyan)';
+                } else {
+                    bar.style.height = `4px`;
+                    bar.style.backgroundColor = 'var(--neon-emerald)';
+                }
+            });
+        }
+
+        // Hook up user triggers directly from cockpit panel actions
+        document.getElementById('cycle-shape-btn').addEventListener('click', () => {
+            const nextShapeIdx = (activeShapeType + 1) % SHAPE_NAMES.length;
+            visualizer.triggerMorphTransition(nextShapeIdx);
+            
+            document.getElementById('hud-shape-mode').innerText = `MATRIX STATE: ${SHAPE_NAMES[nextShapeIdx]}`;
+            streamOutputText(`RECONFIGURING GEOMETRICAL TOPOLOGY MANIFOLD TO // [${SHAPE_NAMES[nextShapeIdx]}]`);
+        });
+
+        document.getElementById('scale-btn').addEventListener('click', () => {
+            activeScaleIdx = (activeScaleIdx + 1) % SCALE_FACTORS.length;
+            const currentScaleDisplay = SCALE_FACTORS[activeScaleIdx].toFixed(2);
+            
+            document.getElementById('hud-top-right').children[1].innerText = `SCALE APERTURE: ${currentScaleDisplay}X`;
+            streamOutputText(`RESIZING APERTURE MATRIX COEFF TO // [${currentScaleDisplay}X]`);
+        });
+
+        document.getElementById('cycle-transmission-btn').addEventListener('click', () => {
+            if (isTyping) return;
+            
+            const selectedText = AI_THOUGHT_REPORTS[currentThoughtIdx];
+            streamOutputText(selectedText);
+            
+            currentThoughtIdx = (currentThoughtIdx + 1) % AI_THOUGHT_REPORTS.length;
+        });
+
+        // Trigger an automatic initial simulation transmission frame on mount load
+        setTimeout(() => {
+            streamOutputText("HYPERTERMINAL PROTOCOL ENGAGED // RESIZING ARRAYS AND SHADING MANIFOLDS IN FULL ALIGNMENT.");
+        }, 1000);
+    </script>
+</body>
+</html>

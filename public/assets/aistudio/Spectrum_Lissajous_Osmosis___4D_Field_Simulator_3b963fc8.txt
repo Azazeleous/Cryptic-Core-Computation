@@ -1,0 +1,1927 @@
+# Spectrum Lissajous Osmosis & 4D Field Simulator
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spectrum Lissajous Osmosis &amp; 4D Field Simulator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-primary: #0b0f17;
+      --bg-panel: #131a26;
+      --bg-control: #1b2436;
+      --border-color: #28354d;
+      --text-main: #e6edf7;
+      --text-muted: #8b9bb4;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --reverse: #f59e0b;
+      --purple: #a78bfa;
+      --gold: #fbbf24;
+      --success: #10b981;
+      --teal: #2dd4bf;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      padding: 12px 20px;
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-group h1 {
+      font-size: 1.02rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .solver-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-weight: 600;
+    }
+
+    .equation-badge {
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 0.88rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 4px 10px;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .equation-badge.backward {
+      color: var(--reverse);
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      min-height: 0;
+    }
+
+    .viewport-wrapper {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, #111827 0%, #070a10 100%);
+      min-height: 380px;
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      max-width: 680px;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      background: #05080f;
+    }
+
+    #fieldCanvas2D,
+    #fieldCanvas3D {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    #fieldCanvas2D {
+      cursor: crosshair;
+    }
+
+    #fieldCanvas3D {
+      cursor: grab;
+      display: none;
+    }
+
+    #fieldCanvas3D:active {
+      cursor: grabbing;
+    }
+
+    #lissajousScope {
+      position: absolute;
+      top: 46px;
+      right: 12px;
+      width: 132px;
+      height: 132px;
+      border-radius: 10px;
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      background: rgba(7, 11, 19, 0.84);
+      backdrop-filter: blur(6px);
+      z-index: 6;
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      font-size: 0.74rem;
+      z-index: 5;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-overlay {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      font-size: 0.74rem;
+      color: rgba(230, 237, 247, 0.9);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      z-index: 5;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(11, 15, 23, 0.82);
+      backdrop-filter: blur(6px);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .hud-pill.reverse-pill {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+    }
+
+    .split-labels {
+      position: absolute;
+      top: 46px;
+      left: 12px;
+      right: 154px;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 5;
+      font-size: 0.7rem;
+      font-weight: 600;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .split-labels span {
+      background: rgba(19, 26, 38, 0.86);
+      border: 1px solid var(--border-color);
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: var(--accent);
+    }
+
+    .split-labels span.cn-tag {
+      color: var(--purple);
+    }
+
+    aside.controls {
+      width: 392px;
+      max-width: 100%;
+      background-color: var(--bg-panel);
+      border-left: 1px solid var(--border-color);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    button {
+      background-color: var(--bg-control);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      background-color: #222e44;
+    }
+
+    button.primary {
+      background-color: var(--accent);
+      color: #06121e;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    button.reverse-active {
+      background-color: var(--reverse);
+      color: #1c1002;
+      border-color: var(--reverse);
+      font-weight: 700;
+    }
+
+    button.gold-active {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+    }
+
+    button.teal-active {
+      border-color: var(--teal);
+      background: rgba(45, 212, 191, 0.18);
+      color: #99f6e4;
+    }
+
+    button.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(11, 15, 23, 0.45);
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(40, 53, 77, 0.6);
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+    }
+
+    .slider-header span.val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 5px;
+      background: var(--bg-control);
+      border-radius: 4px;
+    }
+
+    .metrics-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: rgba(11, 15, 23, 0.55);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      font-size: 0.74rem;
+    }
+
+    .metric-item span.label {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.66rem;
+    }
+
+    .metric-item span.num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .status-toast {
+      font-size: 0.74rem;
+      line-height: 1.4;
+      color: var(--text-muted);
+      background: var(--bg-control);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+
+    @media (max-width: 880px) {
+      main {
+        flex-direction: column;
+      }
+
+      aside.controls {
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border-color);
+      }
+
+      .canvas-frame {
+        max-width: 480px;
+      }
+
+      #lissajousScope {
+        width: 104px;
+        height: 104px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>Spectrum Lissajous Osmosis &amp; 4D Field Solver</h1>
+      <span class="solver-tag" id="solverBadge">Split-Step FFT</span>
+    </div>
+    <div class="equation-badge" id="eqBadge">
+      Forward (−t → +t): ∂ψ/∂t = +[α·ψ + β·∇²ψ + γ·|ψ|²·ψ]
+    </div>
+  </header>
+
+  <main>
+    <div class="viewport-wrapper">
+      <div class="canvas-frame" id="canvasContainer">
+        <canvas id="fieldCanvas2D"></canvas>
+        <div id="fieldCanvas3D"></div>
+        <canvas id="lissajousScope" width="132" height="132"></canvas>
+
+        <div class="hud-top">
+          <span class="hud-pill" id="timeHud">t = 0.00 (dt = +0.04)</span>
+          <span class="hud-pill" id="dirHud">Direction: Forward (+t)</span>
+        </div>
+
+        <div class="split-labels" id="splitLabels">
+          <span>Left: Split-Step Fourier</span>
+          <span class="cn-tag">Right: Crank-Nicolson ADI</span>
+        </div>
+
+        <div class="hud-overlay">
+          <span class="hud-pill" id="interactionHint">Click/drag to inject packet</span>
+          <span class="hud-pill" id="errorHud">‖ψ_SSF − ψ_CN‖₂: 0.0000</span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="controls">
+      <div>
+        <div class="section-title">Integrator, Osmosis Merger &amp; ADI Parity</div>
+        <div class="btn-row" id="solverGroup" style="margin-bottom: 6px;">
+          <button data-solver="ssf" class="active">Split-Step FFT</button>
+          <button data-solver="cn">Crank-Nicolson</button>
+          <button data-solver="compare">Compare Both</button>
+        </div>
+        <div class="btn-row-2">
+          <button id="osmosisToggleBtn" class="teal-active">Metric Osmosis: ON</button>
+          <button id="swapAdiBtn">ADI Sweep: X→Y / Y→X</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Time Integration &amp; Reversal</div>
+        <div class="btn-row">
+          <button id="togglePlayBtn" class="primary">Pause</button>
+          <button id="stepBtn">Step</button>
+          <button id="resetBtn">Reset</button>
+        </div>
+        <div class="btn-row-2" style="margin-top: 6px;">
+          <button id="reverseTimeBtn">Invert Time (t → −t)</button>
+          <button id="snapshotBtn">Capture ψ₀ Target</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">View Domain &amp; Color Map</div>
+        <div class="btn-row-2" id="renderDimGroup" style="margin-bottom: 6px;">
+          <button data-dim="2d" class="active">2D Space (x,y)</button>
+          <button data-dim="spectrum">Spectrum (kₓ,kᵧ)</button>
+          <button data-dim="3d">3D Surface</button>
+          <button data-dim="4d">4D Golden Morph</button>
+        </div>
+        <div class="btn-row" id="viewModeGroup">
+          <button data-mode="phaseAmp" class="active">Phase + |ψ|</button>
+          <button data-mode="amplitude">Magnitude |ψ|</button>
+          <button data-mode="real">Real Re(ψ)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Field Equation &amp; Spectral Lissajous Osmosis</div>
+        <div class="control-group">
+          <div class="slider-item">
+            <div class="slider-header">
+              <label for="osmosisSlider">Spectral Osmosis Permeability (κ)</label>
+              <span class="val" id="osmosisVal">0.18</span>
+            </div>
+            <input type="range" id="osmosisSlider" min="0.0" max="0.85" step="0.01" value="0.18" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-header">
+              <label for="lissajousSlider">Spectrum Lissajous Drive (Ω_L)</label>
+              <span class="val" id="lissajousVal">0.35</span>
+            </div>
+            <input type="range" id="lissajousSlider" min="0.0" max="1.0" step="0.02" value="0.35" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-header">
+              <label for="alphaSlider">Linear Growth / Scale Re(α)</label>
+              <span class="val" id="alphaVal">0.100</span>
+            </div>
+            <input type="range" id="alphaSlider" min="-0.2" max="0.6" step="0.005" value="0.1" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-header">
+              <label for="betaSlider">Diffusion Re(β)</label>
+              <span class="val" id="betaVal">0.010</span>
+            </div>
+            <input type="range" id="betaSlider" min="0.0" max="0.12" step="0.001" value="0.01" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-header">
+              <label for="dispSlider">Dispersion Im(β)</label>
+              <span class="val" id="dispVal">0.150</span>
+            </div>
+            <input type="range" id="dispSlider" min="-0.4" max="0.4" step="0.005" value="0.15" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-header">
+              <label for="gammaSlider">Nonlinear Saturation Re(γ)</label>
+              <span class="val" id="gammaVal">-0.015</span>
+            </div>
+            <input type="range" id="gammaSlider" min="-0.15" max="0.05" step="0.001" value="-0.015" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-header">
+              <label for="imagCouplingSlider">Kerr Orientation Twist Im(γ)</label>
+              <span class="val" id="imagCouplingVal">0.120</span>
+            </div>
+            <input type="range" id="imagCouplingSlider" min="-0.4" max="0.4" step="0.005" value="0.12" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-header">
+              <label for="gravitySlider">4D Spatial Gravity Coupling (G)</label>
+              <span class="val" id="gravityVal">0.45</span>
+            </div>
+            <input type="range" id="gravitySlider" min="0.0" max="1.5" step="0.05" value="0.45" />
+          </div>
+
+          <div class="slider-item">
+            <div class="slider-header">
+              <label for="filterSlider">Backward Spectral Cutoff</label>
+              <span class="val" id="filterVal">0.65</span>
+            </div>
+            <input type="range" id="filterSlider" min="0.25" max="1.0" step="0.05" value="0.65" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Presets &amp; Polymorphic Runtimes</div>
+        <div class="preset-grid">
+          <button id="presetOsmosisBtn">Spectrum Lissajous Osmosis</button>
+          <button id="presetMorphicBtn">4D Flubber Runtime</button>
+          <button id="presetReversibleBtn">Reversible NLS (Re(β)=0)</button>
+          <button id="presetSnippetBtn">Snippet Defaults</button>
+        </div>
+      </div>
+
+      <div class="metrics-box">
+        <div class="metric-item">
+          <span class="label">Total L² Norm ∫|ψ|²dx</span>
+          <span class="num" id="normVal">0.000</span>
+        </div>
+        <div class="metric-item">
+          <span class="label" id="secondMetricLabel">Inter-Solver ‖ψ_SSF − ψ_CN‖₂</span>
+          <span class="num" id="peakVal">0.000</span>
+        </div>
+      </div>
+
+      <div class="status-toast" id="statusMsg">
+        Spectrum Lissajous Osmosis couples SSF and CN fields across k-space while tracing live (Re, Im) Lissajous orbits in the top-right phase scope.
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * Exact parameter initializer from user prompt:
+     * ∂ψ/∂t = α * ψ + β * ∇²ψ + γ * |ψ|² * ψ
+     */
+    function initFieldEquation() {
+      // ∂ψ/∂t = α * ψ + β * ∇²ψ + γ * |ψ|² * ψ
+      return {
+        alpha: 0.1,
+        beta: 0.01,
+        gamma: 0.001
+      };
+    }
+
+    (function () {
+      const N = 128;
+      const TOTAL = N * N;
+      const L = 16.0;
+      const DX = L / N;
+      const INV_DX2 = 1.0 / (DX * DX);
+      const GOLDEN_ANGLE = Math.PI * (3.0 - Math.sqrt(5.0));
+
+      // Field 1: Split-Step Fourier (SSF) buffers
+      const ssfRe = new Float64Array(TOTAL);
+      const ssfIm = new Float64Array(TOTAL);
+
+      // Field 2: Crank-Nicolson ADI (CN) buffers
+      const cnRe = new Float64Array(TOTAL);
+      const cnIm = new Float64Array(TOTAL);
+      const cnMidRe = new Float64Array(TOTAL);
+      const cnMidIm = new Float64Array(TOTAL);
+
+      // Reference initial state ψ₀
+      const initRe = new Float64Array(TOTAL);
+      const initIm = new Float64Array(TOTAL);
+
+      // Spectral buffers for visualization & osmosis
+      const specRe = new Float64Array(TOTAL);
+      const specIm = new Float64Array(TOTAL);
+      const cnSpecRe = new Float64Array(TOTAL);
+      const cnSpecIm = new Float64Array(TOTAL);
+
+      // Scratch buffers for 1D FFT & Cyclic Thomas Tridiagonal Solver
+      const rowRe = new Float64Array(N);
+      const rowIm = new Float64Array(N);
+      const rhsRe = new Float64Array(N);
+      const rhsIm = new Float64Array(N);
+      const solRe = new Float64Array(N);
+      const solIm = new Float64Array(N);
+      const uVecRe = new Float64Array(N);
+      const uVecIm = new Float64Array(N);
+      const zVecRe = new Float64Array(N);
+      const zVecIm = new Float64Array(N);
+      const cPrimeRe = new Float64Array(N);
+      const cPrimeIm = new Float64Array(N);
+      const dPrimeRe = new Float64Array(N);
+      const dPrimeIm = new Float64Array(N);
+
+      const kSq = new Float64Array(TOTAL);
+      const kNorm = new Float64Array(TOTAL);
+      const kxArr = new Float64Array(TOTAL);
+      const kyArr = new Float64Array(TOTAL);
+      (function buildSpectralGrid() {
+        const dk = (2 * Math.PI) / L;
+        const kMax = (N / 2) * dk;
+        for (let y = 0; y < N; y++) {
+          const kyIdx = y <= N / 2 ? y : y - N;
+          const ky = kyIdx * dk;
+          for (let x = 0; x < N; x++) {
+            const kxIdx = x <= N / 2 ? x : x - N;
+            const kx = kxIdx * dk;
+            const k2 = kx * kx + ky * ky;
+            const idx = y * N + x;
+            kxArr[idx] = kx;
+            kyArr[idx] = ky;
+            kSq[idx] = k2;
+            kNorm[idx] = Math.sqrt(k2) / (Math.SQRT2 * kMax);
+          }
+        }
+      })();
+
+      const bitRev = new Uint32Array(N);
+      const cosTable = new Float64Array(N / 2);
+      const sinTable = new Float64Array(N / 2);
+      (function initFFTTable() {
+        const bits = Math.log2(N);
+        for (let i = 0; i < N; i++) {
+          let r = 0;
+          for (let b = 0; b < bits; b++) {
+            r = (r << 1) | ((i >> b) & 1);
+          }
+          bitRev[i] = r;
+        }
+        for (let i = 0; i < N / 2; i++) {
+          const angle = (-2 * Math.PI * i) / N;
+          cosTable[i] = Math.cos(angle);
+          sinTable[i] = Math.sin(angle);
+        }
+      })();
+
+      function fft1D(re, im, dir) {
+        for (let i = 0; i < N; i++) {
+          const j = bitRev[i];
+          if (i < j) {
+            let tmp = re[i]; re[i] = re[j]; re[j] = tmp;
+            tmp = im[i]; im[i] = im[j]; im[j] = tmp;
+          }
+        }
+        for (let size = 2; size <= N; size <<= 1) {
+          const half = size >> 1;
+          const step = N / size;
+          for (let i = 0; i < N; i += size) {
+            for (let k = 0; k < half; k++) {
+              const tIdx = k * step;
+              const wr = cosTable[tIdx];
+              const wi = dir === 1 ? sinTable[tIdx] : -sinTable[tIdx];
+              const even = i + k;
+              const odd = even + half;
+              const tr = wr * re[odd] - wi * im[odd];
+              const ti = wr * im[odd] + wi * re[odd];
+              re[odd] = re[even] - tr;
+              im[odd] = im[even] - ti;
+              re[even] += tr;
+              im[even] += ti;
+            }
+          }
+        }
+        if (dir === -1) {
+          const invN = 1 / N;
+          for (let i = 0; i < N; i++) {
+            re[i] *= invN;
+            im[i] *= invN;
+          }
+        }
+      }
+
+      function fft2D(re, im, dir) {
+        for (let y = 0; y < N; y++) {
+          const offset = y * N;
+          for (let x = 0; x < N; x++) {
+            rowRe[x] = re[offset + x];
+            rowIm[x] = im[offset + x];
+          }
+          fft1D(rowRe, rowIm, dir);
+          for (let x = 0; x < N; x++) {
+            re[offset + x] = rowRe[x];
+            im[offset + x] = rowIm[x];
+          }
+        }
+        for (let x = 0; x < N; x++) {
+          for (let y = 0; y < N; y++) {
+            rowRe[y] = re[y * N + x];
+            rowIm[y] = im[y * N + x];
+          }
+          fft1D(rowRe, rowIm, dir);
+          for (let y = 0; y < N; y++) {
+            re[y * N + x] = rowRe[y];
+            im[y * N + x] = rowIm[y];
+          }
+        }
+      }
+
+      const baseParams = initFieldEquation();
+      const state = {
+        alphaRe: baseParams.alpha,
+        alphaIm: 0.0,
+        betaRe: baseParams.beta,
+        betaIm: 0.15,
+        gammaRe: -0.015,
+        gammaIm: 0.12,
+        gravity: 0.45,
+        osmosisEnabled: true,
+        osmosisKappa: 0.18,    // Spectral & spatial osmotic permeability between SSF and CN
+        lissajousDrive: 0.35,  // Spectrum Lissajous phase-harmonic modulation amplitude
+        dtMag: 0.04,
+        direction: 1,
+        adiSwapDir: false,
+        autoAdiAlternate: true,
+        filterCutoff: 0.65,
+        stepsPerFrame: 3,
+        simTime: 0,
+        stepCount: 0,
+        running: true,
+        solverMode: "ssf",     // "ssf" | "cn" | "compare"
+        renderDim: "2d",       // "2d" | "spectrum" | "3d" | "4d"
+        viewMode: "phaseAmp"   // "phaseAmp" | "amplitude" | "real"
+      };
+
+      // Trail buffer for live Lissajous phase-space oscilloscope
+      const TRAIL_LEN = 96;
+      const trailX = new Float32Array(TRAIL_LEN);
+      const trailY = new Float32Array(TRAIL_LEN);
+      let trailHead = 0;
+
+      function applyLocalHalfStep(reArr, imArr, halfDt) {
+        const { alphaRe, alphaIm, gammaRe, gammaIm } = state;
+        for (let i = 0; i < TOTAL; i++) {
+          let r = reArr[i];
+          let im = imArr[i];
+          const m2 = r * r + im * im;
+
+          let newM2 = m2;
+          if (Math.abs(alphaRe) < 1e-9) {
+            const denom = 1 - 2 * gammaRe * m2 * halfDt;
+            newM2 = denom > 0.05 ? m2 / denom : m2 * Math.exp(2 * gammaRe * m2 * halfDt);
+          } else {
+            const exp2a = Math.exp(2 * alphaRe * halfDt);
+            const denom = alphaRe + gammaRe * m2 * (1 - exp2a);
+            if (Math.abs(denom) > 1e-9 && denom * alphaRe > 0) {
+              newM2 = (alphaRe * m2 * exp2a) / denom;
+            } else {
+              newM2 = m2 * Math.exp(2 * (alphaRe + gammaRe * m2) * halfDt);
+            }
+          }
+
+          newM2 = Math.max(0, Math.min(16.0, newM2));
+          const ampScale = m2 > 1e-18 ? Math.sqrt(newM2 / m2) : 1.0;
+
+          const avgM2 = 0.5 * (m2 + newM2);
+          const dTheta = (alphaIm + gammaIm * avgM2) * halfDt;
+          const c = Math.cos(dTheta);
+          const s = Math.sin(dTheta);
+
+          r *= ampScale;
+          im *= ampScale;
+
+          reArr[i] = r * c - im * s;
+          imArr[i] = r * s + im * c;
+        }
+      }
+
+      // 1. Strang Split-Step Fourier Step with Spectrum Lissajous Phase Modulation
+      function stepSplitStepFourier(dt) {
+        const halfDt = 0.5 * dt;
+        const { betaRe, betaIm, filterCutoff, lissajousDrive, simTime } = state;
+
+        applyLocalHalfStep(ssfRe, ssfIm, halfDt);
+
+        fft2D(ssfRe, ssfIm, 1);
+
+        // Lissajous frequency ratio driven by Dispersion Im(β) and Kerr Twist Im(γ)
+        const freqA = 2.0 + Math.abs(betaIm) * 6.0;
+        const freqB = 3.0 + Math.abs(state.gammaIm) * 5.0;
+
+        for (let i = 0; i < TOTAL; i++) {
+          const k2 = kSq[i];
+          let filter = 1.0;
+          if (state.direction === -1 && betaRe > 0 && kNorm[i] > filterCutoff) {
+            const excess = (kNorm[i] - filterCutoff) / (1.0 - filterCutoff + 1e-6);
+            filter = Math.exp(-12.0 * excess * excess);
+          }
+
+          let decay = -betaRe * k2 * dt;
+          if (decay > 3.5) decay = 3.5;
+          const mag = Math.exp(decay) * filter;
+
+          // Spectrum Lissajous phase modulation couples (kx, ky) harmonics along golden angle
+          const lissPhase =
+            lissajousDrive *
+            0.12 *
+            dt *
+            Math.sin(freqA * kxArr[i] + simTime * GOLDEN_ANGLE) *
+            Math.cos(freqB * kyArr[i] - simTime);
+
+          const phase = -betaIm * k2 * dt + lissPhase;
+          const c = Math.cos(phase);
+          const s = Math.sin(phase);
+          const re = ssfRe[i];
+          const im = ssfIm[i];
+          ssfRe[i] = mag * (re * c - im * s);
+          ssfIm[i] = mag * (re * s + im * c);
+        }
+        fft2D(ssfRe, ssfIm, -1);
+
+        applyLocalHalfStep(ssfRe, ssfIm, halfDt);
+      }
+
+      function solveTridiagonalComplex(a0Re, a0Im, aMidRe, aMidIm, aLastRe, aLastIm, bRe, bIm, dRe, dIm, outRe, outIm) {
+        let invDen = 1.0 / (a0Re * a0Re + a0Im * a0Im + 1e-30);
+        cPrimeRe[0] = (bRe * a0Re + bIm * a0Im) * invDen;
+        cPrimeIm[0] = (bIm * a0Re - bRe * a0Im) * invDen;
+        dPrimeRe[0] = (dRe[0] * a0Re + dIm[0] * a0Im) * invDen;
+        dPrimeIm[0] = (dIm[0] * a0Re - dRe[0] * a0Im) * invDen;
+
+        for (let i = 1; i < N; i++) {
+          const diagRe = i === N - 1 ? aLastRe : aMidRe;
+          const diagIm = i === N - 1 ? aLastIm : aMidIm;
+
+          const bcRe = bRe * cPrimeRe[i - 1] - bIm * cPrimeIm[i - 1];
+          const bcIm = bRe * cPrimeIm[i - 1] + bIm * cPrimeRe[i - 1];
+          const denRe = diagRe - bcRe;
+          const denIm = diagIm - bcIm;
+          invDen = 1.0 / (denRe * denRe + denIm * denIm + 1e-30);
+
+          if (i < N - 1) {
+            cPrimeRe[i] = (bRe * denRe + bIm * denIm) * invDen;
+            cPrimeIm[i] = (bIm * denRe - bRe * denIm) * invDen;
+          }
+
+          const bdRe = bRe * dPrimeRe[i - 1] - bIm * dPrimeIm[i - 1];
+          const bdIm = bRe * dPrimeIm[i - 1] + bIm * dPrimeRe[i - 1];
+          const numRe = dRe[i] - bdRe;
+          const numIm = dIm[i] - bdIm;
+
+          dPrimeRe[i] = (numRe * denRe + numIm * denIm) * invDen;
+          dPrimeIm[i] = (numIm * denRe - numRe * denIm) * invDen;
+        }
+
+        outRe[N - 1] = dPrimeRe[N - 1];
+        outIm[N - 1] = dPrimeIm[N - 1];
+        for (let i = N - 2; i >= 0; i--) {
+          const cxRe = cPrimeRe[i] * outRe[i + 1] - cPrimeIm[i] * outIm[i + 1];
+          const cxIm = cPrimeRe[i] * outIm[i + 1] + cPrimeIm[i] * outRe[i + 1];
+          outRe[i] = dPrimeRe[i] - cxRe;
+          outIm[i] = dPrimeIm[i] - cxIm;
+        }
+      }
+
+      function solveCyclicTridiagonal(diagRe, diagIm, offRe, offIm, dRe, dIm, outRe, outIm) {
+        const gammaRe = -diagRe;
+        const gammaIm = -diagIm;
+
+        const a0Re = diagRe - gammaRe;
+        const a0Im = diagIm - gammaIm;
+        const offSqRe = offRe * offRe - offIm * offIm;
+        const offSqIm = 2 * offRe * offIm;
+        const gDen = gammaRe * gammaRe + gammaIm * gammaIm + 1e-30;
+        const ratioRe = (offSqRe * gammaRe + offSqIm * gammaIm) / gDen;
+        const ratioIm = (offSqIm * gammaRe - offSqRe * gammaIm) / gDen;
+        const aLastRe = diagRe - ratioRe;
+        const aLastIm = diagIm - ratioIm;
+
+        solveTridiagonalComplex(a0Re, a0Im, diagRe, diagIm, aLastRe, aLastIm, offRe, offIm, dRe, dIm, outRe, outIm);
+
+        uVecRe.fill(0);
+        uVecIm.fill(0);
+        uVecRe[0] = gammaRe;
+        uVecIm[0] = gammaIm;
+        uVecRe[N - 1] = offRe;
+        uVecIm[N - 1] = offIm;
+        solveTridiagonalComplex(a0Re, a0Im, diagRe, diagIm, aLastRe, aLastIm, offRe, offIm, uVecRe, uVecIm, zVecRe, zVecIm);
+
+        const ogRe = (offRe * gammaRe + offIm * gammaIm) / gDen;
+        const ogIm = (offIm * gammaRe - offRe * gammaIm) / gDen;
+
+        const vyRe = outRe[0] + (ogRe * outRe[N - 1] - ogIm * outIm[N - 1]);
+        const vyIm = outIm[0] + (ogRe * outIm[N - 1] + ogIm * outRe[N - 1]);
+
+        const vzRe = 1.0 + zVecRe[0] + (ogRe * zVecRe[N - 1] - ogIm * zVecIm[N - 1]);
+        const vzIm = zVecIm[0] + (ogRe * zVecIm[N - 1] + ogIm * zVecRe[N - 1]);
+
+        const vzDen = vzRe * vzRe + vzIm * vzIm + 1e-30;
+        const facRe = (vyRe * vzRe + vyIm * vzIm) / vzDen;
+        const facIm = (vyIm * vzRe - vyRe * vzIm) / vzDen;
+
+        for (let i = 0; i < N; i++) {
+          outRe[i] -= facRe * zVecRe[i] - facIm * zVecIm[i];
+          outIm[i] -= facRe * zVecIm[i] + facIm * zVecRe[i];
+        }
+      }
+
+      function adiSweepX(inRe, inIm, outRe, outIm, rRe, rIm, diagRe, diagIm, offRe, offIm) {
+        for (let y = 0; y < N; y++) {
+          const yUp = (y - 1 + N) % N;
+          const yDn = (y + 1) % N;
+          const row = y * N;
+          const rowUp = yUp * N;
+          const rowDn = yDn * N;
+
+          for (let x = 0; x < N; x++) {
+            const lapYRe = inRe[rowUp + x] - 2.0 * inRe[row + x] + inRe[rowDn + x];
+            const lapYIm = inIm[rowUp + x] - 2.0 * inIm[row + x] + inIm[rowDn + x];
+            rhsRe[x] = inRe[row + x] + (rRe * lapYRe - rIm * lapYIm);
+            rhsIm[x] = inIm[row + x] + (rRe * lapYIm + rIm * lapYRe);
+          }
+
+          solveCyclicTridiagonal(diagRe, diagIm, offRe, offIm, rhsRe, rhsIm, solRe, solIm);
+          for (let x = 0; x < N; x++) {
+            outRe[row + x] = solRe[x];
+            outIm[row + x] = solIm[x];
+          }
+        }
+      }
+
+      function adiSweepY(inRe, inIm, outRe, outIm, rRe, rIm, diagRe, diagIm, offRe, offIm) {
+        for (let x = 0; x < N; x++) {
+          const xLt = (x - 1 + N) % N;
+          const xRt = (x + 1) % N;
+
+          for (let y = 0; y < N; y++) {
+            const row = y * N;
+            const lapXRe = inRe[row + xLt] - 2.0 * inRe[row + x] + inRe[row + xRt];
+            const lapXIm = inIm[row + xLt] - 2.0 * inIm[row + x] + inIm[row + xRt];
+            rhsRe[y] = inRe[row + x] + (rRe * lapXRe - rIm * lapXIm);
+            rhsIm[y] = inIm[row + x] + (rRe * lapXIm + rIm * lapXRe);
+          }
+
+          solveCyclicTridiagonal(diagRe, diagIm, offRe, offIm, rhsRe, rhsIm, solRe, solIm);
+          for (let y = 0; y < N; y++) {
+            const idx = y * N + x;
+            const m2 = solRe[y] * solRe[y] + solIm[y] * solIm[y];
+            if (m2 > 25.0) {
+              const sc = 5.0 / Math.sqrt(m2);
+              outRe[idx] = solRe[y] * sc;
+              outIm[idx] = solIm[y] * sc;
+            } else {
+              outRe[idx] = solRe[y];
+              outIm[idx] = solIm[y];
+            }
+          }
+        }
+      }
+
+      function stepCrankNicolsonADI(dt) {
+        const halfDt = 0.5 * dt;
+        const rRe = 0.5 * dt * state.betaRe * INV_DX2;
+        const rIm = 0.5 * dt * state.betaIm * INV_DX2;
+
+        applyLocalHalfStep(cnRe, cnIm, halfDt);
+
+        const diagRe = 1.0 + 2.0 * rRe;
+        const diagIm = 2.0 * rIm;
+        const offRe = -rRe;
+        const offIm = -rIm;
+
+        const sweepYFirst = state.autoAdiAlternate
+          ? (state.stepCount % 2 === 1) !== state.adiSwapDir
+          : state.adiSwapDir;
+
+        if (!sweepYFirst) {
+          adiSweepX(cnRe, cnIm, cnMidRe, cnMidIm, rRe, rIm, diagRe, diagIm, offRe, offIm);
+          adiSweepY(cnMidRe, cnMidIm, cnRe, cnIm, rRe, rIm, diagRe, diagIm, offRe, offIm);
+        } else {
+          adiSweepY(cnRe, cnIm, cnMidRe, cnMidIm, rRe, rIm, diagRe, diagIm, offRe, offIm);
+          adiSweepX(cnMidRe, cnMidIm, cnRe, cnIm, rRe, rIm, diagRe, diagIm, offRe, offIm);
+        }
+
+        applyLocalHalfStep(cnRe, cnIm, halfDt);
+      }
+
+      // Spectral & Spatial Metric Osmosis Merger between SSF and CN solvers
+      // Exchanges spectral features across a semi-permeable wavenumber membrane weighted by Lissajous phase
+      function applyMetricOsmosis(dt) {
+        if (!state.osmosisEnabled || state.osmosisKappa <= 0) return;
+
+        const fluxRate = Math.min(0.45, state.osmosisKappa * Math.abs(dt) * 2.5);
+        const lissFreq = 2.0 + Math.abs(state.betaIm) * 8.0;
+        const t = state.simTime;
+
+        specRe.set(ssfRe);
+        specIm.set(ssfIm);
+        cnSpecRe.set(cnRe);
+        cnSpecIm.set(cnIm);
+
+        fft2D(specRe, specIm, 1);
+        fft2D(cnSpecRe, cnSpecIm, 1);
+
+        for (let i = 0; i < TOTAL; i++) {
+          // Semi-permeable spectral membrane: low/mid wavenumbers diffuse across solvers while high-k retains dispersion contrast
+          const permeability = Math.exp(-3.2 * kNorm[i] * kNorm[i]);
+          const lissGate =
+            1.0 +
+            state.lissajousDrive *
+              0.5 *
+              Math.sin(lissFreq * kxArr[i] + t * GOLDEN_ANGLE) *
+              Math.cos(lissFreq * kyArr[i] - t);
+
+          const alphaOs = Math.min(0.48, fluxRate * permeability * Math.max(0.1, lissGate));
+
+          const dRe = cnSpecRe[i] - specRe[i];
+          const dIm = cnSpecIm[i] - specIm[i];
+
+          // Bidirectional osmotic exchange: SSF absorbs CN's local tridiagonal features, CN absorbs SSF's exact spectral phase
+          specRe[i] += alphaOs * dRe;
+          specIm[i] += alphaOs * dIm;
+          cnSpecRe[i] -= alphaOs * dRe;
+          cnSpecIm[i] -= alphaOs * dIm;
+        }
+
+        fft2D(specRe, specIm, -1);
+        fft2D(cnSpecRe, cnSpecIm, -1);
+
+        ssfRe.set(specRe);
+        ssfIm.set(specIm);
+        cnRe.set(cnSpecRe);
+        cnIm.set(cnSpecIm);
+      }
+
+      function stepSimulation() {
+        const dt = state.dtMag * state.direction;
+        const needBoth =
+          state.osmosisEnabled || state.solverMode === "compare" || state.renderDim === "4d";
+
+        if (needBoth) {
+          stepSplitStepFourier(dt);
+          stepCrankNicolsonADI(dt);
+          applyMetricOsmosis(dt);
+        } else if (state.solverMode === "ssf") {
+          stepSplitStepFourier(dt);
+        } else {
+          stepCrankNicolsonADI(dt);
+        }
+
+        state.simTime += dt;
+        state.stepCount += 1;
+
+        // Record center-of-mass complex Lissajous phase coordinates for the live oscilloscope
+        const cIdx = (N >> 1) * N + (N >> 1);
+        const qIdx = (N >> 2) * N + (N >> 2);
+        trailX[trailHead] = 0.65 * ssfRe[cIdx] + 0.35 * cnIm[qIdx];
+        trailY[trailHead] = 0.65 * ssfIm[cIdx] + 0.35 * cnRe[qIdx];
+        trailHead = (trailHead + 1) % TRAIL_LEN;
+      }
+
+      function captureSnapshot() {
+        const srcRe = state.solverMode === "cn" ? cnRe : ssfRe;
+        const srcIm = state.solverMode === "cn" ? cnIm : ssfIm;
+        initRe.set(srcRe);
+        initIm.set(srcIm);
+        ssfRe.set(srcRe);
+        ssfIm.set(srcIm);
+        cnRe.set(srcRe);
+        cnIm.set(srcIm);
+        state.simTime = 0;
+        state.stepCount = 0;
+        trailX.fill(0);
+        trailY.fill(0);
+      }
+
+      function seedWavePackets() {
+        const packets = [
+          { x: -2.4, y: -1.2, kx: 1.4, ky: 0.7, amp: 1.35, sigma: 1.5 },
+          { x: 2.3, y: 1.3, kx: -1.3, ky: -0.8, amp: 1.35, sigma: 1.5 }
+        ];
+        for (let y = 0; y < N; y++) {
+          const py = (y - N / 2) * DX;
+          for (let x = 0; x < N; x++) {
+            const px = (x - N / 2) * DX;
+            let re = 0;
+            let im = 0;
+            for (const p of packets) {
+              const r2 = (px - p.x) ** 2 + (py - p.y) ** 2;
+              const env = p.amp * Math.exp(-r2 / (2 * p.sigma * p.sigma));
+              const ph = p.kx * px + p.ky * py;
+              re += env * Math.cos(ph);
+              im += env * Math.sin(ph);
+            }
+            const idx = y * N + x;
+            ssfRe[idx] = re;
+            ssfIm[idx] = im;
+          }
+        }
+        cnRe.set(ssfRe);
+        cnIm.set(ssfIm);
+        initRe.set(ssfRe);
+        initIm.set(ssfIm);
+        state.simTime = 0;
+        state.stepCount = 0;
+        trailX.fill(0);
+        trailY.fill(0);
+      }
+
+      function seedSpiralVortex() {
+        for (let y = 0; y < N; y++) {
+          const py = (y - N / 2) * DX;
+          for (let x = 0; x < N; x++) {
+            const px = (x - N / 2) * DX;
+            const r = Math.hypot(px, py);
+            const theta = Math.atan2(py, px) + 0.65 * r;
+            const amp = 1.4 * Math.tanh(r / 1.4) * Math.exp(-r * r / 38.0);
+            const idx = y * N + x;
+            ssfRe[idx] = amp * Math.cos(theta);
+            ssfIm[idx] = amp * Math.sin(theta);
+          }
+        }
+        cnRe.set(ssfRe);
+        cnIm.set(ssfIm);
+        initRe.set(ssfRe);
+        initIm.set(ssfIm);
+        state.simTime = 0;
+        state.stepCount = 0;
+        trailX.fill(0);
+        trailY.fill(0);
+      }
+
+      // 2D Canvas & Lissajous Oscilloscope Setup
+      const canvas2D = document.getElementById("fieldCanvas2D");
+      const ctx2D = canvas2D.getContext("2d");
+      canvas2D.width = N;
+      canvas2D.height = N;
+      const imgData = ctx2D.createImageData(N, N);
+      const pixels = imgData.data;
+
+      const scopeCanvas = document.getElementById("lissajousScope");
+      const scopeCtx = scopeCanvas.getContext("2d");
+
+      function renderLissajousScope() {
+        const w = scopeCanvas.width;
+        const h = scopeCanvas.height;
+        scopeCtx.clearRect(0, 0, w, h);
+
+        // Subtle polar grid
+        scopeCtx.strokeStyle = "rgba(45, 212, 191, 0.16)";
+        scopeCtx.lineWidth = 1;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(w / 2, 0);
+        scopeCtx.lineTo(w / 2, h);
+        scopeCtx.moveTo(0, h / 2);
+        scopeCtx.lineTo(w, h / 2);
+        scopeCtx.arc(w / 2, h / 2, w * 0.36, 0, Math.PI * 2);
+        scopeCtx.stroke();
+
+        // Draw Lissajous orbit trail
+        scopeCtx.beginPath();
+        for (let k = 0; k < TRAIL_LEN; k++) {
+          const idx = (trailHead + k) % TRAIL_LEN;
+          const px = w * 0.5 + trailX[idx] * (w * 0.28);
+          const py = h * 0.5 + trailY[idx] * (h * 0.28);
+          if (k === 0) scopeCtx.moveTo(px, py);
+          else scopeCtx.lineTo(px, py);
+        }
+        scopeCtx.strokeStyle = "#2dd4bf";
+        scopeCtx.lineWidth = 1.6;
+        scopeCtx.stroke();
+
+        // Label
+        scopeCtx.fillStyle = "rgba(230, 237, 247, 0.8)";
+        scopeCtx.font = "9px monospace";
+        scopeCtx.fillText("Lissajous (Re,Im)", 6, 11);
+      }
+
+      // 3D / 4D Three.js Scene Setup
+      const container3D = document.getElementById("fieldCanvas3D");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060911);
+
+      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+      let camTheta = 0.72;
+      let camPhi = 0.92;
+      let camRadius = 18.5;
+
+      function updateCameraPosition() {
+        camera.position.x = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+        camera.position.y = camRadius * Math.cos(camPhi);
+        camera.position.z = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+        camera.lookAt(0, 0.2, 0);
+      }
+      updateCameraPosition();
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container3D.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.68));
+      const dirLight = new THREE.DirectionalLight(0x93c5fd, 0.95);
+      dirLight.position.set(8, 16, 10);
+      scene.add(dirLight);
+      const rimLight = new THREE.DirectionalLight(0xfbbf24, 0.45);
+      rimLight.position.set(-10, -8, -10);
+      scene.add(rimLight);
+
+      const gridHelper = new THREE.GridHelper(12, 16, 0x28354d, 0x162033);
+      gridHelper.position.y = -0.02;
+      scene.add(gridHelper);
+
+      const planeGeo = new THREE.PlaneGeometry(12, 12, N - 1, N - 1);
+      planeGeo.rotateX(-Math.PI / 2);
+      const planePosAttr = planeGeo.attributes.position;
+      const planeColorArr = new Float32Array(TOTAL * 3);
+      planeGeo.setAttribute("color", new THREE.BufferAttribute(planeColorArr, 3));
+
+      const surfaceMesh = new THREE.Mesh(
+        planeGeo,
+        new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.35,
+          metalness: 0.15,
+          side: THREE.DoubleSide
+        })
+      );
+      scene.add(surfaceMesh);
+
+      const morphGeo = new THREE.SphereGeometry(3.4, N - 1, N - 1);
+      const morphBasePos = new Float32Array(morphGeo.attributes.position.array);
+      const morphPosAttr = morphGeo.attributes.position;
+      const morphVertCount = morphPosAttr.count;
+      const morphColorArr = new Float32Array(morphVertCount * 3);
+      morphGeo.setAttribute("color", new THREE.BufferAttribute(morphColorArr, 3));
+
+      const morphMesh = new THREE.Mesh(
+        morphGeo,
+        new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.22,
+          metalness: 0.25,
+          side: THREE.DoubleSide
+        })
+      );
+      morphMesh.visible = false;
+      scene.add(morphMesh);
+
+      function resize3D() {
+        const w = container3D.clientWidth || 500;
+        const h = container3D.clientHeight || 500;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      window.addEventListener("resize", resize3D);
+
+      let isOrbiting = false;
+      let prevMouseX = 0;
+      let prevMouseY = 0;
+
+      container3D.addEventListener("mousedown", (e) => {
+        isOrbiting = true;
+        prevMouseX = e.clientX;
+        prevMouseY = e.clientY;
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!isOrbiting) return;
+        const dx = e.clientX - prevMouseX;
+        const dy = e.clientY - prevMouseY;
+        prevMouseX = e.clientX;
+        prevMouseY = e.clientY;
+        camTheta += dx * 0.008;
+        camPhi = Math.max(-Math.PI / 2 + 0.12, Math.min(Math.PI / 2 - 0.05, camPhi - dy * 0.008));
+        updateCameraPosition();
+        if (!state.running) renderScene();
+      });
+      window.addEventListener("mouseup", () => { isOrbiting = false; });
+
+      container3D.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) {
+          isOrbiting = true;
+          prevMouseX = e.touches[0].clientX;
+          prevMouseY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      container3D.addEventListener("touchmove", (e) => {
+        if (!isOrbiting || e.touches.length !== 1) return;
+        e.preventDefault();
+        const dx = e.touches[0].clientX - prevMouseX;
+        const dy = e.touches[0].clientY - prevMouseY;
+        prevMouseX = e.touches[0].clientX;
+        prevMouseY = e.touches[0].clientY;
+        camTheta += dx * 0.009;
+        camPhi = Math.max(-Math.PI / 2 + 0.12, Math.min(Math.PI / 2 - 0.05, camPhi - dy * 0.009));
+        updateCameraPosition();
+        if (!state.running) renderScene();
+      }, { passive: false });
+      container3D.addEventListener("touchend", () => { isOrbiting = false; });
+
+      function hslToRgbNorm(h, s, l) {
+        const c = (1 - Math.abs(2 * l - 1)) * s;
+        const x = c * (1 - Math.abs(((h * 6) % 2) - 1));
+        const m = l - c / 2;
+        let r = 0, g = 0, b = 0;
+        if (h < 1 / 6) { r = c; g = x; b = 0; }
+        else if (h < 2 / 6) { r = x; g = c; b = 0; }
+        else if (h < 3 / 6) { r = 0; g = c; b = x; }
+        else if (h < 4 / 6) { r = 0; g = x; b = c; }
+        else if (h < 5 / 6) { r = x; g = 0; b = c; }
+        else { r = c; g = 0; b = x; }
+        return [r + m, g + m, b + m];
+      }
+
+      function mapComplexToColor(re, im, isSpectrum) {
+        const TWO_PI = Math.PI * 2;
+        const mode = state.viewMode;
+        if (isSpectrum) {
+          const mag = Math.hypot(re, im);
+          const logNorm = Math.min(1.0, Math.log1p(mag * 0.35) / 3.8);
+          if (mode === "phaseAmp") {
+            let phase = Math.atan2(im, re) / TWO_PI;
+            if (phase < 0) phase += 1;
+            return hslToRgbNorm(phase, 0.9, 0.06 + 0.56 * logNorm);
+          } else {
+            return [
+              Math.pow(logNorm, 1.4),
+              Math.pow(logNorm, 0.85) * 0.92,
+              Math.min(1.0, logNorm * 1.4)
+            ];
+          }
+        }
+
+        const amp = Math.hypot(re, im);
+        if (mode === "phaseAmp") {
+          let phase = Math.atan2(im, re) / TWO_PI;
+          if (phase < 0) phase += 1;
+          const light = Math.min(0.65, 0.1 + 0.28 * amp);
+          return hslToRgbNorm(phase, 0.9, light);
+        } else if (mode === "amplitude") {
+          const norm = Math.min(1.0, amp / 2.2);
+          return [
+            Math.pow(norm, 1.5),
+            Math.pow(norm, 0.85) * 0.9,
+            Math.min(1.0, norm * 1.35)
+          ];
+        } else {
+          const norm = Math.max(-1, Math.min(1, re / 1.8));
+          if (norm >= 0) {
+            return [norm, norm * 0.68, norm * 0.18];
+          } else {
+            const v = -norm;
+            return [v * 0.12, v * 0.62, v];
+          }
+        }
+      }
+
+      const timeHud = document.getElementById("timeHud");
+      const errorHud = document.getElementById("errorHud");
+      const normVal = document.getElementById("normVal");
+      const peakVal = document.getElementById("peakVal");
+      const secondMetricLabel = document.getElementById("secondMetricLabel");
+
+      function renderScene() {
+        const isSpectrum = state.renderDim === "spectrum";
+        const activeRe = state.solverMode === "cn" ? cnRe : ssfRe;
+        const activeIm = state.solverMode === "cn" ? cnIm : ssfIm;
+
+        let l2DiffSq = 0;
+        let totalNormSq = 0;
+        let peakAmp = 0;
+        let solverDiffSq = 0;
+
+        for (let i = 0; i < TOTAL; i++) {
+          const re = activeRe[i];
+          const im = activeIm[i];
+          const amp = Math.hypot(re, im);
+
+          const dRe = re - initRe[i];
+          const dIm = im - initIm[i];
+          l2DiffSq += dRe * dRe + dIm * dIm;
+          totalNormSq += amp * amp;
+          if (amp > peakAmp) peakAmp = amp;
+
+          const sRe = ssfRe[i] - cnRe[i];
+          const sIm = ssfIm[i] - cnIm[i];
+          solverDiffSq += sRe * sRe + sIm * sIm;
+        }
+
+        const cellArea = DX * DX;
+        const l2Err = Math.sqrt(l2DiffSq * cellArea);
+        const l2Norm = totalNormSq * cellArea;
+        const solverErr = Math.sqrt(solverDiffSq * cellArea);
+
+        if (isSpectrum || state.renderDim === "4d") {
+          specRe.set(activeRe);
+          specIm.set(activeIm);
+          fft2D(specRe, specIm, 1);
+        }
+
+        if (state.renderDim === "2d" || isSpectrum) {
+          const halfN = N >> 1;
+          for (let y = 0; y < N; y++) {
+            for (let x = 0; x < N; x++) {
+              const pIdx = (y * N + x) * 4;
+              let re = 0;
+              let im = 0;
+
+              if (isSpectrum) {
+                const sx = (x + halfN) % N;
+                const sy = (y + halfN) % N;
+                const sIdx = sy * N + sx;
+                re = specRe[sIdx];
+                im = specIm[sIdx];
+              } else if (state.solverMode === "compare") {
+                if (x < halfN) {
+                  const idx = y * N + x;
+                  re = ssfRe[idx];
+                  im = ssfIm[idx];
+                } else if (x === halfN) {
+                  pixels[pIdx] = 56;
+                  pixels[pIdx + 1] = 189;
+                  pixels[pIdx + 2] = 248;
+                  pixels[pIdx + 3] = 255;
+                  continue;
+                } else {
+                  const idx = y * N + x;
+                  re = cnRe[idx];
+                  im = cnIm[idx];
+                }
+              } else {
+                const idx = y * N + x;
+                re = activeRe[idx];
+                im = activeIm[idx];
+              }
+
+              const [r, g, b] = mapComplexToColor(re, im, isSpectrum);
+              pixels[pIdx] = (r * 255) | 0;
+              pixels[pIdx + 1] = (g * 255) | 0;
+              pixels[pIdx + 2] = (b * 255) | 0;
+              pixels[pIdx + 3] = 255;
+            }
+          }
+          ctx2D.putImageData(imgData, 0, 0);
+        } else if (state.renderDim === "3d") {
+          surfaceMesh.visible = true;
+          morphMesh.visible = false;
+          gridHelper.visible = true;
+
+          for (let i = 0; i < TOTAL; i++) {
+            const re = activeRe[i];
+            const im = activeIm[i];
+            const amp = Math.hypot(re, im);
+            const [r, g, b] = mapComplexToColor(re, im, false);
+            const height = state.viewMode === "real" ? re * 1.4 : amp * 1.8;
+            planePosAttr.setY(i, height);
+            const cIdx = i * 3;
+            planeColorArr[cIdx] = r;
+            planeColorArr[cIdx + 1] = g;
+            planeColorArr[cIdx + 2] = b;
+          }
+          planePosAttr.needsUpdate = true;
+          planeGeo.attributes.color.needsUpdate = true;
+          planeGeo.computeVertexNormals();
+          renderer.render(scene, camera);
+        } else if (state.renderDim === "4d") {
+          surfaceMesh.visible = false;
+          morphMesh.visible = true;
+          gridHelper.visible = false;
+
+          const t = state.simTime;
+          const goldenPhase = t * GOLDEN_ANGLE;
+          const cosG = Math.cos(goldenPhase);
+          const sinG = Math.sin(goldenPhase);
+
+          const eqScale = Math.max(
+            0.55,
+            Math.min(1.85, 1.0 + 1.4 * state.alphaRe + 2.2 * state.gammaRe)
+          );
+
+          const l2Mod = Math.min(0.85, 0.14 + (solverErr * 2.4 + state.lissajousDrive * 0.45));
+          const kerrTwist = state.gammaIm * 2.5;
+          const lissajousA = 3.0 + Math.round(Math.abs(state.betaIm) * 8.0);
+          const lissajousB = 2.0 + Math.round(state.filterCutoff * 3.0);
+
+          for (let v = 0; v < morphVertCount; v++) {
+            const v3 = v * 3;
+            const bx = morphBasePos[v3];
+            const by = morphBasePos[v3 + 1];
+            const bz = morphBasePos[v3 + 2];
+            const baseR = Math.hypot(bx, by, bz) || 1.0;
+
+            const nx = bx / baseR;
+            const ny = by / baseR;
+            const nz = bz / baseR;
+            const u = 0.5 + Math.atan2(nz, nx) / (2 * Math.PI);
+            const vCoord = 0.5 - Math.asin(Math.max(-1, Math.min(1, ny))) / Math.PI;
+
+            const gx = Math.min(N - 1, Math.max(0, (u * N) | 0));
+            const gy = Math.min(N - 1, Math.max(0, (vCoord * N) | 0));
+            const idx = gy * N + gx;
+
+            const re = activeRe[idx];
+            const im = activeIm[idx];
+            const amp = Math.hypot(re, im);
+            const specMag = Math.log1p(Math.hypot(specRe[idx], specIm[idx]) * 0.25) * 0.25;
+
+            const w4 = (re * cosG - im * sinG) * 0.85 + specMag * sinG;
+
+            const theta = u * Math.PI * 2 + kerrTwist * amp;
+            const phi = vCoord * Math.PI;
+            const lissajousDisp =
+              l2Mod *
+              Math.sin(lissajousA * theta + goldenPhase) *
+              Math.cos(lissajousB * phi - goldenPhase * 0.5);
+
+            const spatialR2 = bx * bx + by * by + bz * bz;
+            const gravPull = (state.gravity * 1.6) / (spatialR2 * 0.18 + 1.0);
+
+            const proj4D = 1.0 / Math.max(0.55, 1.0 - Math.max(-0.6, Math.min(0.6, w4 * 0.24)));
+
+            const radialDisp =
+              eqScale * proj4D * (1.0 + 0.34 * amp + lissajousDisp - 0.18 * gravPull);
+
+            const rotAngle = 0.25 * Math.sin(goldenPhase * 0.5) + state.gammaIm * 0.6 * amp;
+            const cR = Math.cos(rotAngle);
+            const sR = Math.sin(rotAngle);
+            const rx = bx * cR - bz * sR;
+            const rz = bx * sR + bz * cR;
+
+            morphPosAttr.setXYZ(v, rx * radialDisp, by * radialDisp, rz * radialDisp);
+
+            const [r, g, b] = mapComplexToColor(re, im, false);
+            morphColorArr[v3] = r;
+            morphColorArr[v3 + 1] = g;
+            morphColorArr[v3 + 2] = b;
+          }
+
+          morphPosAttr.needsUpdate = true;
+          morphGeo.attributes.color.needsUpdate = true;
+          morphGeo.computeVertexNormals();
+          renderer.render(scene, camera);
+        }
+
+        renderLissajousScope();
+
+        const signedDt = (state.dtMag * state.direction).toFixed(2);
+        timeHud.textContent = `t = ${state.simTime.toFixed(2)} (dt = ${state.direction > 0 ? "+" : ""}${signedDt})`;
+        normVal.textContent = l2Norm.toFixed(3);
+
+        if (state.osmosisEnabled || state.solverMode === "compare" || state.renderDim === "4d") {
+          errorHud.textContent = `‖ψ_SSF − ψ_CN‖₂: ${solverErr.toFixed(4)}`;
+          secondMetricLabel.textContent = "Inter-Solver ‖ψ_SSF − ψ_CN‖₂";
+          peakVal.textContent = solverErr.toFixed(4);
+        } else {
+          errorHud.textContent = `‖ψ(t) − ψ₀‖₂: ${l2Err.toFixed(3)}`;
+          secondMetricLabel.textContent = "Peak Amplitude max|ψ|";
+          peakVal.textContent = peakAmp.toFixed(3);
+        }
+      }
+
+      function animate() {
+        if (state.running) {
+          for (let s = 0; s < state.stepsPerFrame; s++) {
+            stepSimulation();
+          }
+          renderScene();
+        }
+        requestAnimationFrame(animate);
+      }
+
+      let isDrawing2D = false;
+      function injectAtPointer(e) {
+        if (state.renderDim !== "2d") return;
+        const rect = canvas2D.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        const gx = ((cx - rect.left) / rect.width) * N;
+        const gy = ((cy - rect.top) / rect.height) * N;
+
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const d2 = (x - gx) ** 2 + (y - gy) ** 2;
+            if (d2 < 140) {
+              const w = 0.65 * Math.exp(-d2 / 35);
+              const idx = y * N + x;
+              ssfRe[idx] += w;
+              cnRe[idx] += w;
+            }
+          }
+        }
+        if (!state.running) renderScene();
+      }
+
+      canvas2D.addEventListener("mousedown", (e) => { isDrawing2D = true; injectAtPointer(e); });
+      window.addEventListener("mousemove", (e) => { if (isDrawing2D) injectAtPointer(e); });
+      window.addEventListener("mouseup", () => { isDrawing2D = false; });
+
+      // UI Controls
+      const togglePlayBtn = document.getElementById("togglePlayBtn");
+      const reverseTimeBtn = document.getElementById("reverseTimeBtn");
+      const osmosisToggleBtn = document.getElementById("osmosisToggleBtn");
+      const swapAdiBtn = document.getElementById("swapAdiBtn");
+      const eqBadge = document.getElementById("eqBadge");
+      const dirHud = document.getElementById("dirHud");
+      const solverBadge = document.getElementById("solverBadge");
+      const splitLabels = document.getElementById("splitLabels");
+      const statusMsg = document.getElementById("statusMsg");
+
+      function updateDirectionUI() {
+        const isRev = state.direction === -1;
+        reverseTimeBtn.classList.toggle("reverse-active", isRev);
+        reverseTimeBtn.textContent = isRev
+          ? "Return to Forward (−t → +t)"
+          : "Invert Time (t → −t)";
+        eqBadge.classList.toggle("backward", isRev);
+        eqBadge.textContent = isRev
+          ? "Backward (t → −t): ∂ψ/∂(−t) = −[α·ψ + β·∇²ψ + γ·|ψ|²·ψ]"
+          : "Forward (−t → +t): ∂ψ/∂t = +[α·ψ + β·∇²ψ + γ·|ψ|²·ψ]";
+        dirHud.classList.toggle("reverse-pill", isRev);
+        dirHud.textContent = isRev ? "Direction: Backward (−t)" : "Direction: Forward (+t)";
+      }
+
+      function updateSolverUI() {
+        const labels = {
+          ssf: state.osmosisEnabled ? "SSF + Osmosis" : "Split-Step FFT",
+          cn: state.osmosisEnabled ? "CN + Osmosis" : "Crank-Nicolson ADI",
+          compare: "SSF vs. CN Dual"
+        };
+        solverBadge.textContent =
+          state.renderDim === "4d" ? "4D Golden Morph" : labels[state.solverMode];
+        splitLabels.style.display =
+          state.solverMode === "compare" && state.renderDim === "2d" ? "flex" : "none";
+      }
+
+      function setRenderDimension(dim) {
+        state.renderDim = dim;
+        document.querySelectorAll("#renderDimGroup button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.dim === dim);
+        });
+
+        const hint = document.getElementById("interactionHint");
+        if (dim === "3d" || dim === "4d") {
+          canvas2D.style.display = "none";
+          container3D.style.display = "block";
+          hint.textContent =
+            dim === "4d"
+              ? "4D Golden-Angle Manifold (Drag to orbit)"
+              : "Drag to orbit 3D surface";
+          resize3D();
+        } else if (dim === "spectrum") {
+          container3D.style.display = "none";
+          canvas2D.style.display = "block";
+          hint.textContent = "2D FFT Spectrum: DC (k=0) at center";
+        } else {
+          container3D.style.display = "none";
+          canvas2D.style.display = "block";
+          hint.textContent = "Click/drag to inject packet";
+        }
+        updateSolverUI();
+        renderScene();
+      }
+
+      document.getElementById("solverGroup").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-solver]");
+        if (!btn) return;
+        document.querySelectorAll("#solverGroup button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        const prevMode = state.solverMode;
+        state.solverMode = btn.dataset.solver;
+
+        if (!state.osmosisEnabled) {
+          if (state.solverMode === "compare") {
+            if (prevMode === "cn") { ssfRe.set(cnRe); ssfIm.set(cnIm); }
+            else { cnRe.set(ssfRe); cnIm.set(ssfIm); }
+          } else if (state.solverMode === "cn" && prevMode === "ssf") {
+            cnRe.set(ssfRe); cnIm.set(ssfIm);
+          } else if (state.solverMode === "ssf" && prevMode === "cn") {
+            ssfRe.set(cnRe); ssfIm.set(cnIm);
+          }
+        }
+
+        updateSolverUI();
+        renderScene();
+      });
+
+      osmosisToggleBtn.addEventListener("click", () => {
+        state.osmosisEnabled = !state.osmosisEnabled;
+        osmosisToggleBtn.classList.toggle("teal-active", state.osmosisEnabled);
+        osmosisToggleBtn.textContent = state.osmosisEnabled
+          ? "Metric Osmosis: ON"
+          : "Metric Osmosis: OFF";
+        updateSolverUI();
+        statusMsg.textContent = state.osmosisEnabled
+          ? "Metric Osmosis enabled: SSF and CN exchange spectral modes across a Lissajous-gated wavenumber membrane."
+          : "Metric Osmosis disabled: SSF and CN evolve independently.";
+      });
+
+      swapAdiBtn.addEventListener("click", () => {
+        state.adiSwapDir = !state.adiSwapDir;
+        swapAdiBtn.classList.toggle("gold-active", state.adiSwapDir);
+        statusMsg.textContent = state.adiSwapDir
+          ? "Inverted ADI sweep parity (Y→X phase lead) while preserving identical PDE coefficients."
+          : "Restored standard ADI sweep parity (X→Y phase lead).";
+      });
+
+      togglePlayBtn.addEventListener("click", () => {
+        state.running = !state.running;
+        togglePlayBtn.textContent = state.running ? "Pause" : "Resume";
+        togglePlayBtn.classList.toggle("primary", state.running);
+      });
+
+      document.getElementById("stepBtn").addEventListener("click", () => {
+        state.running = false;
+        togglePlayBtn.textContent = "Resume";
+        togglePlayBtn.classList.remove("primary");
+        stepSimulation();
+        renderScene();
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        state.direction = 1;
+        updateDirectionUI();
+        seedWavePackets();
+        renderScene();
+        statusMsg.textContent = "Reset both solvers to identical wave packets ψ₀ at t = 0.00.";
+      });
+
+      reverseTimeBtn.addEventListener("click", () => {
+        state.direction *= -1;
+        updateDirectionUI();
+        if (state.direction === -1) {
+          statusMsg.textContent = state.betaRe === 0 && state.alphaRe === 0 && state.gammaRe === 0
+            ? "Backward mode (t → −t): Unitary evolution reconstructs ψ₀ with near-zero ‖ψ(t) − ψ₀‖₂."
+            : "Backward mode (t → −t): Anti-diffusion (−Re(β)·∇²ψ) active; watch high-k modes in Spectrum or 4D Morph.";
+        } else {
+          statusMsg.textContent = "Returned to Forward mode (−t → +t).";
+        }
+        if (!state.running) renderScene();
+      });
+
+      document.getElementById("snapshotBtn").addEventListener("click", () => {
+        captureSnapshot();
+        renderScene();
+        statusMsg.textContent = "Captured current state as ψ₀ target (t reset to 0.00).";
+      });
+
+      document.getElementById("renderDimGroup").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-dim]");
+        if (!btn) return;
+        setRenderDimension(btn.dataset.dim);
+      });
+
+      document.getElementById("viewModeGroup").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-mode]");
+        if (!btn) return;
+        document.querySelectorAll("#viewModeGroup button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.viewMode = btn.dataset.mode;
+        renderScene();
+      });
+
+      const sliders = [
+        ["osmosisSlider", "osmosisVal", "osmosisKappa", 2],
+        ["lissajousSlider", "lissajousVal", "lissajousDrive", 2],
+        ["alphaSlider", "alphaVal", "alphaRe", 3],
+        ["betaSlider", "betaVal", "betaRe", 3],
+        ["dispSlider", "dispVal", "betaIm", 3],
+        ["gammaSlider", "gammaVal", "gammaRe", 3],
+        ["imagCouplingSlider", "imagCouplingVal", "gammaIm", 3],
+        ["gravitySlider", "gravityVal", "gravity", 2],
+        ["filterSlider", "filterVal", "filterCutoff", 2]
+      ];
+
+      function syncSliders() {
+        for (const [sId, vId, prop, dec] of sliders) {
+          document.getElementById(sId).value = state[prop];
+          document.getElementById(vId).textContent = state[prop].toFixed(dec);
+        }
+      }
+
+      for (const [sId, vId, prop, dec] of sliders) {
+        document.getElementById(sId).addEventListener("input", (e) => {
+          state[prop] = parseFloat(e.target.value);
+          document.getElementById(vId).textContent = state[prop].toFixed(dec);
+          if (!state.running) renderScene();
+        });
+      }
+
+      // Presets
+      document.getElementById("presetOsmosisBtn").addEventListener("click", () => {
+        state.osmosisEnabled = true;
+        state.osmosisKappa = 0.28;
+        state.lissajousDrive = 0.62;
+        state.alphaRe = 0.14;
+        state.betaRe = 0.012;
+        state.betaIm = 0.22;
+        state.gammaRe = -0.02;
+        state.gammaIm = 0.24;
+        state.direction = 1;
+        osmosisToggleBtn.classList.add("teal-active");
+        osmosisToggleBtn.textContent = "Metric Osmosis: ON";
+        syncSliders();
+        updateDirectionUI();
+        seedWavePackets();
+        setRenderDimension("spectrum");
+        statusMsg.textContent = "Spectrum Lissajous Osmosis active: Spectral harmonics couple across SSF & CN while tracing Lissajous orbits.";
+      });
+
+      document.getElementById("presetMorphicBtn").addEventListener("click", () => {
+        state.osmosisEnabled = true;
+        state.osmosisKappa = 0.22;
+        state.lissajousDrive = 0.55;
+        state.alphaRe = 0.18;
+        state.alphaIm = 0.04;
+        state.betaRe = 0.008;
+        state.betaIm = 0.24;
+        state.gammaRe = -0.025;
+        state.gammaIm = 0.28;
+        state.gravity = 0.65;
+        state.direction = 1;
+        osmosisToggleBtn.classList.add("teal-active");
+        osmosisToggleBtn.textContent = "Metric Osmosis: ON";
+        syncSliders();
+        updateDirectionUI();
+        seedSpiralVortex();
+        setRenderDimension("4d");
+        statusMsg.textContent = "4D Flubber Runtime active: Golden-angle manifold driven by Spectrum Lissajous Osmosis & spatial gravity.";
+      });
+
+      document.getElementById("presetReversibleBtn").addEventListener("click", () => {
+        state.alphaRe = 0.0;
+        state.alphaIm = 0.0;
+        state.betaRe = 0.0;
+        state.betaIm = 0.25;
+        state.gammaRe = 0.0;
+        state.gammaIm = 0.35;
+        state.direction = 1;
+        syncSliders();
+        updateDirectionUI();
+        seedWavePackets();
+        renderScene();
+        statusMsg.textContent = "Reversible NLS (Re(β)=0): Invert time (t → −t) to watch packets un-collide back to ψ₀.";
+      });
+
+      document.getElementById("presetSnippetBtn").addEventListener("click", () => {
+        const p = initFieldEquation();
+        state.alphaRe = p.alpha;
+        state.alphaIm = 0.0;
+        state.betaRe = p.beta;
+        state.betaIm = 0.0;
+        state.gammaRe = p.gamma;
+        state.gammaIm = 0.0;
+        state.direction = 1;
+        syncSliders();
+        updateDirectionUI();
+        seedWavePackets();
+        renderScene();
+        statusMsg.textContent = "Loaded exact initFieldEquation() defaults: α = 0.1, β = 0.01, γ = 0.001.";
+      });
+
+      // Initialize
+      syncSliders();
+      updateDirectionUI();
+      updateSolverUI();
+      seedWavePackets();
+      renderScene();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
+
+

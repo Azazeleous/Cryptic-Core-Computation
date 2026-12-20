@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOVEREIGN OS // Canonical 4D Bathymetric & WebGPU Resonator Cockpit</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --neon-emerald: #00ffb4;
+            --neon-cyan: #00f5ff;
+            --neon-pink: #ff2a85;
+            --neon-amber: #ffb800;
+            --dark-binary: #010a08;
+            --panel-alpha: rgba(1, 15, 12, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--dark-binary);
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--neon-emerald);
+        }
+
+        #webgl-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #webgl-container:active {
+            cursor: grabbing;
+        }
+
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 4px, 6px 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        #interface-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Diagnostic HUD Telemetry Panels */
+        .hud-panel {
+            position: absolute;
+            padding: 14px 16px;
+            background: var(--panel-alpha);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 180, 0.18);
+            font-size: 10.5px;
+            letter-spacing: 0.9px;
+            pointer-events: auto;
+            text-transform: uppercase;
+            box-shadow: 0 0 18px rgba(0, 255, 180, 0.06);
+            line-height: 1.55;
+            max-width: 430px;
+        }
+
+        #hud-top-left {
+            top: 18px;
+            left: 18px;
+            border-left: 3px solid var(--neon-emerald);
+        }
+
+        #hud-top-right {
+            top: 18px;
+            right: 18px;
+            border-right: 3px solid var(--neon-cyan);
+            text-align: right;
+        }
+
+        .charter-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            margin-top: 4px;
+            font-size: 9px;
+            border: 1px solid rgba(255, 184, 0, 0.45);
+            background: rgba(255, 184, 0, 0.1);
+            color: var(--neon-amber);
+        }
+
+        /* Collapsible Governance, Dataset Registry & Creator Drawer */
+        #governance-drawer {
+            position: absolute;
+            top: 196px;
+            left: 18px;
+            width: 430px;
+            max-width: calc(100vw - 36px);
+            max-height: calc(100vh - 335px);
+            overflow-y: auto;
+            background: rgba(1, 14, 11, 0.94);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 245, 255, 0.28);
+            border-left: 3px solid var(--neon-cyan);
+            padding: 14px;
+            font-size: 10px;
+            letter-spacing: 0.8px;
+            pointer-events: auto;
+            display: none;
+            z-index: 20;
+            box-shadow: 0 0 25px rgba(0, 245, 255, 0.12);
+        }
+
+        #governance-drawer.open {
+            display: block;
+        }
+
+        #governance-drawer::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        #governance-drawer::-webkit-scrollbar-thumb {
+            background: rgba(0, 255, 180, 0.35);
+        }
+
+        .drawer-section {
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(0, 255, 180, 0.12);
+        }
+
+        .drawer-section:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .drawer-title {
+            color: var(--neon-cyan);
+            font-weight: bold;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .gate-pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+        }
+
+        .gate-step {
+            padding: 2px 5px;
+            font-size: 8.5px;
+            border: 1px solid rgba(0, 255, 180, 0.25);
+            color: rgba(0, 255, 180, 0.55);
+        }
+
+        .gate-step.active {
+            border-color: var(--neon-emerald);
+            background: rgba(0, 255, 180, 0.18);
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        .solfeggio-deck {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            margin-top: 5px;
+        }
+
+        .solfeggio-pad {
+            background: rgba(0, 245, 255, 0.06);
+            border: 1px solid rgba(0, 245, 255, 0.25);
+            color: var(--neon-cyan);
+            padding: 5px 4px;
+            font-family: inherit;
+            font-size: 8.5px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.18s ease;
+        }
+
+        .solfeggio-pad:hover, .solfeggio-pad.active {
+            background: rgba(0, 255, 180, 0.22);
+            border-color: var(--neon-emerald);
+            color: #ffffff;
+            box-shadow: 0 0 8px rgba(0, 255, 180, 0.25);
+        }
+
+        .dataset-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 4px;
+            margin-top: 5px;
+        }
+
+        .dataset-card {
+            padding: 5px 7px;
+            border: 1px solid rgba(0, 245, 255, 0.2);
+            background: rgba(0, 255, 180, 0.04);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .dataset-card:hover, .dataset-card.selected {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 245, 255, 0.14);
+        }
+
+        .dataset-card-header {
+            display: flex;
+            justify-content: space-between;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 9px;
+        }
+
+        .dataset-card-meta {
+            color: #94a3b8;
+            font-size: 8px;
+            margin-top: 2px;
+            line-height: 1.3;
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .slider-row input[type="range"] {
+            flex: 1;
+            accent-color: var(--neon-cyan);
+            cursor: pointer;
+        }
+
+        .dimension-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .dim-control-box {
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(0, 245, 255, 0.22);
+            padding: 5px 7px;
+        }
+
+        .dim-control-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 8.5px;
+            color: #cbd5e1;
+            margin-bottom: 3px;
+        }
+
+        .dim-control-box input[type="range"] {
+            width: 100%;
+            accent-color: var(--neon-emerald);
+            cursor: pointer;
+        }
+
+        #spectral-caustic-canvas {
+            width: 100%;
+            height: 82px;
+            display: block;
+            margin-top: 6px;
+            background: rgba(0, 6, 5, 0.85);
+            border: 1px solid rgba(0, 245, 255, 0.28);
+        }
+
+        .creator-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(0, 245, 255, 0.32);
+            color: #ffffff;
+            padding: 5px 7px;
+            font-family: inherit;
+            font-size: 9.5px;
+            margin-top: 4px;
+            outline: none;
+        }
+
+        .creator-input:focus {
+            border-color: var(--neon-emerald);
+        }
+
+        .creator-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 6px;
+        }
+
+        .vault-archive-box {
+            margin-top: 6px;
+            padding: 6px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 184, 0, 0.28);
+            font-size: 8.5px;
+            color: #fde68a;
+            line-height: 1.4;
+        }
+
+        #tdoc-receipt-box {
+            margin-top: 6px;
+            padding: 6px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px dashed rgba(0, 255, 180, 0.3);
+            font-size: 8.5px;
+            color: #a7f3d0;
+            word-break: break-all;
+            line-height: 1.35;
+        }
+
+        #tdoc-history-list {
+            margin-top: 5px;
+            max-height: 92px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(0, 245, 255, 0.18);
+            padding: 5px;
+            font-size: 8px;
+            color: #94a3b8;
+            line-height: 1.35;
+        }
+
+        /* Clear Transparent Pill Extended Stretched Readout */
+        #caption-capsule {
+            position: absolute;
+            bottom: 72px;
+            left: 4%;
+            right: 4%;
+            margin: 0 auto;
+            width: 92%;
+            max-width: 1200px;
+            background: rgba(1, 12, 10, 0.28);
+            backdrop-filter: blur(16px) saturate(140%);
+            border: 1px solid rgba(0, 245, 255, 0.28);
+            border-radius: 50px;
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.08), inset 0 0 15px rgba(0, 255, 180, 0.05);
+            pointer-events: auto;
+            transition: all 0.35s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        #caption-capsule:hover {
+            border-color: var(--neon-emerald);
+            box-shadow: 0 0 40px rgba(0, 255, 180, 0.16);
+        }
+
+        .pill-bracket {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--neon-cyan);
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+
+        #caption-text {
+            font-size: 11.5px;
+            letter-spacing: 1.8px;
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(0, 255, 180, 0.6);
+            flex-grow: 1;
+            padding: 0 18px;
+            text-align: center;
+            min-height: 16px;
+        }
+
+        #vocal-frequency-monitor {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            height: 22px;
+        }
+
+        .freq-bar {
+            width: 2.5px;
+            height: 4px;
+            background-color: var(--neon-emerald);
+            transition: height 0.06s ease;
+        }
+
+        /* Minimalist System Footer Line */
+        #system-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 54px;
+            border-top: 1px solid rgba(0, 255, 180, 0.16);
+            background: rgba(1, 5, 4, 0.92);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 10px;
+            letter-spacing: 1.6px;
+            color: rgba(0, 255, 180, 0.55);
+            z-index: 12;
+        }
+
+        .system-status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--neon-emerald);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--neon-emerald);
+            animation: blink-dot 1.5s infinite;
+        }
+
+        .controls-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            pointer-events: auto;
+            justify-content: center;
+        }
+
+        .system-btn {
+            background: rgba(0, 255, 180, 0.08);
+            border: 1px solid rgba(0, 255, 180, 0.3);
+            color: var(--neon-emerald);
+            padding: 6px 10px;
+            font-family: inherit;
+            font-size: 9.5px;
+            cursor: pointer;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+
+        .system-btn:hover {
+            background: var(--neon-emerald);
+            color: var(--dark-binary);
+            box-shadow: 0 0 12px var(--neon-emerald);
+        }
+
+        .system-btn.active-mic {
+            background: rgba(255, 42, 133, 0.22);
+            border-color: var(--neon-pink);
+            color: #ff85b8;
+            box-shadow: 0 0 14px rgba(255, 42, 133, 0.35);
+        }
+
+        .system-btn.active-spatial {
+            background: rgba(255, 184, 0, 0.22);
+            border-color: var(--neon-amber);
+            color: #fde68a;
+            box-shadow: 0 0 14px rgba(255, 184, 0, 0.35);
+        }
+
+        .system-btn.active-drawer {
+            background: rgba(0, 245, 255, 0.22);
+            border-color: var(--neon-cyan);
+            color: #ffffff;
+        }
+
+        #system-toast {
+            position: absolute;
+            top: 95px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(1, 15, 12, 0.9);
+            border: 1px solid var(--neon-pink);
+            color: #ff85b8;
+            padding: 9px 20px;
+            font-size: 10.5px;
+            letter-spacing: 1.4px;
+            border-radius: 4px;
+            z-index: 30;
+            display: none;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 20px rgba(255, 42, 133, 0.25);
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.4; text-shadow: 0 0 2px var(--neon-cyan); }
+            50% { opacity: 1; text-shadow: 0 0 10px var(--neon-cyan); }
+        }
+
+        @keyframes blink-dot {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        @media (max-width: 1080px) {
+            #system-footer {
+                height: auto;
+                padding: 8px 10px;
+                flex-direction: column;
+                gap: 6px;
+            }
+            #caption-capsule {
+                bottom: 118px;
+                padding: 10px 16px;
+            }
+            .hud-panel {
+                font-size: 8.5px;
+                padding: 8px 10px;
+                max-width: 48%;
+            }
+            #governance-drawer {
+                top: 150px;
+                width: calc(100vw - 36px);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scanlines"></div>
+    <div id="webgl-container"></div>
+    <div id="system-toast"></div>
+
+    <div id="interface-wrapper">
+        <!-- Top Left Diagnostics -->
+        <div class="hud-panel" id="hud-top-left">
+            <div>CORE: SPHYNXCHIMERA // SOVEREIGN_OS</div>
+            <div id="hud-compute-backend">BACKEND: PROBING WEBGPU FDTD...</div>
+            <div id="hud-shape-mode">TOPOLOGY: HUMAN FACE (1/8)</div>
+            <div id="hud-dataset-ref">SCHEMA: MHR-72 FACS // COLLECTION ZIP</div>
+            <div id="hud-hamiltonian">H: 42.000 J | T: 21.405 J | V: 20.595 J</div>
+            <div id="hud-quantum-caustic">PROPAGATOR K(x,t): |ψ|²=0.84 | CAUSTIC: 0.42</div>
+            <div id="hud-seismic-gyro">GYRO [P,R,Y]: 0.00, 0.00, 0.00 | SEISMIC: 0.00</div>
+            <div class="charter-badge">CHARTER: LOCAL SIMULATION // NO WEIGHTS STORED</div>
+        </div>
+
+        <!-- Top Right Diagnostics -->
+        <div class="hud-panel" id="hud-top-right">
+            <div id="hud-audio-source">AUDIO PIPE: SYNTHETIC | SONIFY: OFF</div>
+            <div id="hud-scale-display">DIM [X,Y,Z,W]: 1.00, 1.00, 1.00, 0.00</div>
+            <div id="hud-solfeggio-qos">SOLFEGGIO: 528 Hz | QOS: 1.00 | INERTIA: 0.88</div>
+            <div id="hud-resonance">RESONANCE: 0.000 | SW→NE: 0.00</div>
+            <div id="hud-fps">FPS: 60.0 | GATE: ORCHBENCH</div>
+        </div>
+
+        <!-- Collapsible Project X Governance, Creator Studio & All-Dimensions Matrix Drawer -->
+        <div id="governance-drawer">
+            <!-- 2D SPECTRAL EIGENMODE & CAUSTIC INDEX MINI-MONITOR -->
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>2D SPECTRAL EIGENMODE &amp; CAUSTIC MONITOR</span>
+                    <span id="spectral-peak-hz" style="font-size:8px;color:var(--neon-cyan);">PEAK: 528 Hz</span>
+                </div>
+                <canvas id="spectral-caustic-canvas" width="390" height="82"></canvas>
+                <div style="display:flex;justify-content:space-between;font-size:8px;color:#94a3b8;margin-top:4px;">
+                    <span style="color:var(--neon-cyan);">■ EIGENMODE SPECTRUM (dB)</span>
+                    <span style="color:var(--neon-pink);">■ SEISMIC / CAUSTIC</span>
+                    <span style="color:var(--neon-amber);">■ |ψ|² DENSITY</span>
+                </div>
+            </div>
+
+            <!-- SOLFEGGIO STREAM DECK & QOS SONIFICATION CONTROLLER -->
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>SOLFEGGIO STREAM DECK &amp; SPATIAL QOS</span>
+                    <span id="solfeggio-active-hz" style="font-size:8px;color:var(--neon-amber);">528 Hz [MI]</span>
+                </div>
+                <div class="solfeggio-deck" id="solfeggio-deck">
+                    <button class="solfeggio-pad" data-hz="174">174 Hz<br>FOUNDATION</button>
+                    <button class="solfeggio-pad" data-hz="285">285 Hz<br>QUANTUM</button>
+                    <button class="solfeggio-pad" data-hz="396">396 Hz<br>UT LIBERATE</button>
+                    <button class="solfeggio-pad" data-hz="417">417 Hz<br>RE FACILITATE</button>
+                    <button class="solfeggio-pad active" data-hz="528">528 Hz<br>MI COHERENCE</button>
+                    <button class="solfeggio-pad" data-hz="639">639 Hz<br>FA HARMONIC</button>
+                    <button class="solfeggio-pad" data-hz="741">741 Hz<br>SOL EXPRESSION</button>
+                    <button class="solfeggio-pad" data-hz="852">852 Hz<br>LA INTUITION</button>
+                    <button class="solfeggio-pad" data-hz="963">963 Hz<br>SI UNITY</button>
+                </div>
+                <div class="dimension-grid" style="margin-top:6px;">
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>QOS BANDWIDTH</span><span id="qos-bandwidth-val">1.00</span></div>
+                        <input type="range" id="qos-bandwidth-slider" min="20" max="200" step="5" value="100">
+                    </div>
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>VERTEX INERTIA</span><span id="vertex-inertia-val">0.88</span></div>
+                        <input type="range" id="vertex-inertia-slider" min="10" max="99" step="1" value="88">
+                    </div>
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>APERTURE FLASH</span><span id="aperture-flash-val">0.35</span></div>
+                        <input type="range" id="aperture-flash-slider" min="0" max="100" step="5" value="35">
+                    </div>
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>SINE ATTENUATION</span><span id="sine-atten-val">-6.0 dB</span></div>
+                        <input type="range" id="sine-atten-slider" min="-36" max="0" step="1" value="-6">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ALL-DIMENSIONS SPATIAL & TESSERACT HYPERCUBE MODULATOR -->
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>ALL-DIMENSIONS &amp; TESSERACT HYPERCUBE (4D)</span>
+                    <button class="system-btn" id="reset-dimensions-btn" style="padding:2px 6px;font-size:8px;">RESET 4D</button>
+                </div>
+                <div class="dimension-grid">
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>X-AXIS SPAN</span><span id="dim-x-val">1.00x</span></div>
+                        <input type="range" id="dim-x-slider" min="25" max="250" step="5" value="100">
+                    </div>
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>Y-AXIS SPAN</span><span id="dim-y-val">1.00x</span></div>
+                        <input type="range" id="dim-y-slider" min="25" max="250" step="5" value="100">
+                    </div>
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>Z-DEPTH AMP</span><span id="dim-z-val">1.00x</span></div>
+                        <input type="range" id="dim-z-slider" min="10" max="300" step="5" value="100">
+                    </div>
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>W-HYPERSPACE ROT</span><span id="dim-w-val">0.00 rad</span></div>
+                        <input type="range" id="dim-w-slider" min="-314" max="314" step="5" value="0">
+                    </div>
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>ROTOR VELOCITY</span><span id="dim-vel-val">1.15x</span></div>
+                        <input type="range" id="dim-vel-slider" min="0" max="400" step="5" value="115">
+                    </div>
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>ROTOR ACCEL</span><span id="dim-accel-val">0.10 rad/s²</span></div>
+                        <input type="range" id="dim-accel-slider" min="-100" max="100" step="5" value="10">
+                    </div>
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>TESSERACT FRACTAL</span><span id="tesseract-fractal-val">3.0x</span></div>
+                        <input type="range" id="tesseract-fractal-slider" min="1" max="12" step="1" value="3">
+                    </div>
+                    <div class="dim-control-box">
+                        <div class="dim-control-header"><span>TESSERACT HUE</span><span id="tesseract-hue-val">180°</span></div>
+                        <input type="range" id="tesseract-hue-slider" min="0" max="360" step="5" value="180">
+                    </div>
+                </div>
+            </div>
+
+            <!-- CREATOR & COLLECTION METADATA ARCHIVE SYNTHESIZER -->
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>CREATOR // COLLECTION ARCHIVE ENGINE</span>
+                    <span style="font-size:8px;color:var(--neon-emerald);">HAMK-100</span>
+                </div>
+                <div class="vault-archive-box" id="collection-manifest-status">
+                    ARCHIVE: Collection Metadata.zip (2,391,864 B | 0 Entries | Container Shell) — Persistent Storage Active
+                </div>
+                <input type="text" id="creator-manifest-name" class="creator-input" value="SphynxChimera_Canonical_Manifold" placeholder="Artifact / Topology Preset Name...">
+                <div class="creator-actions">
+                    <button class="system-btn" id="creator-synthesize-btn" style="padding:4px 8px;font-size:8.5px;">CREATE MANIFEST</button>
+                    <button class="system-btn" id="creator-export-btn" style="padding:4px 8px;font-size:8.5px;">EXPORT ALL TDOC</button>
+                    <label class="system-btn" style="padding:4px 8px;font-size:8.5px;display:inline-block;">
+                        INGEST ZIP/JSON
+                        <input type="file" id="creator-file-input" accept=".zip,.json,.txt,.md" style="display:none;">
+                    </label>
+                </div>
+            </div>
+
+            <!-- QUANTUM RESONANCE PROPAGATOR & CAUSTIC BATHYMETRY CONTROLS -->
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>QUANTUM PROPAGATOR K(x,t) &amp; CAUSTIC MATRIX</span>
+                    <span id="caustic-index-badge" style="font-size:8px;color:var(--neon-pink);">|ψ|² ACTIVE</span>
+                </div>
+                <div class="slider-row">
+                    <span>BATHYMETRY COMPLEXITY</span>
+                    <input type="range" id="bathymetry-complexity-slider" min="10" max="200" step="5" value="150">
+                    <span id="bathymetry-complexity-val">150</span>
+                </div>
+                <div class="slider-row">
+                    <span>POTENTIAL SCATTERING</span>
+                    <input type="range" id="potential-scattering-slider" min="1" max="50" step="1" value="10">
+                    <span id="potential-scattering-val">10</span>
+                </div>
+            </div>
+
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>META HUMAN &amp; FACIAL SCHEMA REGISTRY</span>
+                    <span style="font-size:8px;color:var(--neon-amber);">REF ONLY</span>
+                </div>
+                <div class="dataset-grid" id="meta-dataset-list">
+                    <div class="dataset-card selected" data-repo="MHR-72" data-browse="0.25" data-jaw="0.65" data-smile="0.35">
+                        <div class="dataset-card-header">
+                            <span>1. MOMENTUM HUMAN RIG (MHR)</span>
+                            <span>72 FACS COEFFS</span>
+                        </div>
+                        <div class="dataset-card-meta">facebookresearch/MHR • Skeletal + 72 face_expr_coeffs [-1..1]</div>
+                    </div>
+                    <div class="dataset-card" data-repo="SAM-3D-BODY" data-browse="-0.15" data-jaw="0.45" data-smile="0.15">
+                        <div class="dataset-card-header">
+                            <span>2. SAM 3D BODY (DINOV3)</span>
+                            <span>HMR MESH + RIG</span>
+                        </div>
+                        <div class="dataset-card-meta">facebook/sam-3d-body-dinov3 • pred_vertices, body/hand/shape params</div>
+                    </div>
+                    <div class="dataset-card" data-repo="AVA-256" data-browse="0.40" data-jaw="0.55" data-smile="0.60">
+                        <div class="dataset-card-header">
+                            <span>3. AVA-256 CODEC AVATARS</span>
+                            <span>256 SUBJECTS</span>
+                        </div>
+                        <div class="dataset-card-meta">facebookresearch/ava-256 • Multi-view expression latent space</div>
+                    </div>
+                    <div class="dataset-card" data-repo="MULTIFACE" data-browse="-0.30" data-jaw="0.80" data-smile="0.20">
+                        <div class="dataset-card-header">
+                            <span>4. MULTIFACE PERFORMANCE</span>
+                            <span>1024x1024 UV</span>
+                        </div>
+                        <div class="dataset-card-meta">facebookresearch/multiface • Tracked 3D facial geometry + audio</div>
+                    </div>
+                    <div class="dataset-card" data-repo="FACET-SA1B" data-browse="0.10" data-jaw="0.35" data-smile="0.50">
+                        <div class="dataset-card-header">
+                            <span>5. FACET BENCHMARK (SA-1B)</span>
+                            <span>32K IMG / 69K MASKS</span>
+                        </div>
+                        <div class="dataset-card-meta">ai.meta.com/datasets/facet • 16 person attributes, 52 classes</div>
+                    </div>
+                </div>
+
+                <!-- Interactive FACS Blendshape Vector Sliders (MHR-72 Compatible) -->
+                <div class="slider-row" style="margin-top:8px;">
+                    <span>FACS JAW OPEN</span>
+                    <input type="range" id="facs-jaw-slider" min="0" max="100" value="65">
+                    <span id="facs-jaw-val">0.65</span>
+                </div>
+                <div class="slider-row">
+                    <span>FACS BROW / ZYGOMA</span>
+                    <input type="range" id="facs-brow-slider" min="-100" max="100" value="25">
+                    <span id="facs-brow-val">+0.25</span>
+                </div>
+            </div>
+
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>PROMOTION &amp; REMEDY GATES</span>
+                    <button class="system-btn" id="advance-gate-btn" style="padding:2px 6px;font-size:8.5px;">STEP GATE</button>
+                </div>
+                <div class="gate-pill-row" id="promotion-gates">
+                    <span class="gate-step active">ORCHBENCH</span>
+                    <span class="gate-step">LIVE_EXEC</span>
+                    <span class="gate-step">ADAM_GATES</span>
+                    <span class="gate-step">PROD_VERIFIED</span>
+                    <span class="gate-step">ARCHBENCH</span>
+                </div>
+                <div style="margin-top:5px;color:#94a3b8;font-size:8.5px;" id="remedy-stage-label">
+                    REMEDY: DISCOVER → OBSERVE → NORMALIZE [CAIN/ABEL: ENFORCED]
+                </div>
+            </div>
+
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>4D ACOUSTIC &amp; DAMPING PARAMETERS</span>
+                    <span id="hf-attenuation-label">24 dB/oct</span>
+                </div>
+                <div class="slider-row">
+                    <span>HF DAMPING</span>
+                    <input type="range" id="hf-slider" min="0" max="48" step="6" value="24">
+                </div>
+                <div class="slider-row">
+                    <span>NOISE FLOOR</span>
+                    <input type="range" id="noise-slider" min="-120" max="-40" step="5" value="-96">
+                    <span id="noise-floor-label">-96 dB</span>
+                </div>
+            </div>
+
+            <div class="drawer-section">
+                <div class="drawer-title">
+                    <span>TDOC BIDIRECTIONAL LEDGER (BEFORE &amp; BESIDE)</span>
+                    <button class="system-btn" id="mint-receipt-btn" style="padding:2px 6px;font-size:8.5px;">HASH STATE</button>
+                </div>
+                <div id="tdoc-receipt-box">AWAITING STATE HASH GENERATION...</div>
+                <div id="tdoc-history-list">NO PRIOR TDOC RECEIPTS RECORDED YET.</div>
+            </div>
+        </div>
+
+        <!-- Clear Transparent Pill Extended Stretched Readout -->
+        <div id="caption-capsule">
+            <span class="pill-bracket">▧</span>
+            <div id="caption-text">INITIALIZING CONSOLIDATED 4D MATHEMATICAL MATRIX ARCHITECTURE...</div>
+            <div id="vocal-frequency-monitor">
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+                <div class="freq-bar"></div>
+            </div>
+        </div>
+
+        <!-- Footer Line Interface -->
+        <footer id="system-footer">
+            <div class="system-status-indicator">
+                <div class="status-dot"></div>
+                <span>HYPERTERMINAL SINGULARITY</span>
+            </div>
+            <div class="controls-group">
+                <button class="system-btn" id="mic-toggle-btn">ENABLE LIVE MIC</button>
+                <button class="system-btn" id="spatial-audio-btn">3D SPATIAL SONIFY: OFF</button>
+                <button class="system-btn" id="cycle-shape-btn">GEOMETRY (1/8)</button>
+                <button class="system-btn" id="scale-btn">APERTURE SCALE</button>
+                <button class="system-btn" id="drawer-toggle-btn">4D CREATOR &amp; TDOC</button>
+                <button class="system-btn" id="cycle-transmission-btn">STREAM OUTPUT</button>
+            </div>
+            <div>[ MIDSTATE: CANONICAL ]</div>
+        </footer>
+    </div>
+
+    <script>
+        // Canonical Mathematical & Physics Constants
+        const PI = Math.PI;
+        const PHI = (1.0 + Math.sqrt(5.0)) / 2.0; // Golden Ratio (~1.618034)
+        const GOLDEN_ANGLE = PI * (3.0 - Math.sqrt(5.0)); // ~2.399963 rad (137.508 deg)
+        const HAMILTONIAN_INVARIANT_H = 42.000;
+        const PERSISTENT_STORAGE_KEY = "SOVEREIGN_OS_CANONICAL_MANIFEST_V8";
+
+        const AI_THOUGHT_REPORTS = [
+            "3D SPATIAL SONIFICATION & SOLFEGGIO STREAM DECK QOS LOCKED TO ALL 8 MANIFOLD TOPOLOGIES...",
+            "TESSERACT 4D HYPERCUBE [EDGE, FACE, POINT VECTORS] & FRACTAL HUE MODULATION PERSISTED TO TDOC...",
+            "INERTIAL GIMBAL ENVELOPES [PREVIOUS, CURRENT, FORWARD] CLAMPING VERTEX SHADERS & MIC DSP...",
+            "BATHYMETRIC, SEISMIC & GYROSCOPIC TELEMETRY COUPLED ACROSS dB SPECTRUM & SINE ATTENUATION...",
+            "HAMK-100 STAGE 2 MERKLE-CRYSTALLINE LATTICE (100x100 -> 10 STAGES) SYNCHRONIZED.",
+            "HAMILTONIAN CONSERVATION (H = T + V = 42.000 J) VERIFIED ACROSS 65,536 NODES."
+        ];
+
+        const SHAPE_NAMES = [
+            "HUMAN FACE",
+            "ABSTRACT DISSOLVING SPHERE",
+            "3D LISSAJOUS HARMONIC KNOT",
+            "4D TORUS RESONATOR",
+            "GOLDEN FIBONACCI VORTEX",
+            "QUANTUM WAVE FIELD",
+            "QUANTUM CAUSTIC BATHYMETRY h(x,t)",
+            "4D TESSERACT HYPERCUBE FRACTAL"
+        ];
+        const SCALE_FACTORS = [1.0, 1.35, 0.72, 1.18];
+
+        const PROMOTION_STAGES = [
+            "ORCHBENCH",
+            "LIVE_EXECUTION",
+            "ADAM_PROOF_GATES",
+            "PRODUCTION_VERIFIED",
+            "ARCHBENCHSHOP"
+        ];
+
+        const REMEDY_STAGES = [
+            "DISCOVER", "OBSERVE", "NORMALIZE", "CLASSIFY",
+            "VERIFY", "FINGERPRINT", "LOOKUP_REMEDY", "APPLY_REMEDY", "REVERIFY"
+        ];
+
+        let currentThoughtIdx = 0;
+        let activeAudioResonance = 0.0;
+        let targetAudioResonance = 0.0;
+        let lowFreqEnergy = 0.0;
+        let highFreqEnergy = 0.0;
+        let isTyping = false;
+
+        let activeShapeType = 0;
+        let activeScaleIdx = 0;
+        let targetMorphProgress = 1.0;
+        let currentMorphProgress = 1.0;
+        let previousShapeType = 0;
+
+        let activeSchemaProfile = "MHR-72";
+        let facsJawCoeff = 0.65;
+        let facsBrowCoeff = 0.25;
+
+        // All-Dimensions Spatial Manifold & Tesseract Hypercube Parameters
+        let dimScaleX = 1.00;
+        let dimScaleY = 1.00;
+        let dimScaleZ = 1.00;
+        let dimRotationW = 0.00;
+        let dimPhaseVelocity = 1.15;
+        let dimRotorAccel = 0.10;
+        let dimApertureGain = 1.00;
+        let tesseractFractalOrder = 3.0;
+        let tesseractHueDeg = 180.0;
+
+        // Solfeggio Stream Deck QoS, Inertial Vertex Clamping & Sine Attenuation
+        let solfeggioBaseHz = 528;
+        let qosBandwidth = 1.00;
+        let vertexInertia = 0.88;
+        let apertureFlash = 0.35;
+        let sineAttenuationDb = -6.0;
+
+        // Quantum Resonance Propagator & Caustic Bathymetry State
+        let bathymetryComplexity = 150;
+        let potentialScattering = 10;
+        let livePsiSquared = 0.840;
+        let liveCausticIndex = 0.420;
+
+        // Collection Metadata Archive State
+        let collectionArchiveMeta = {
+            filename: "Collection Metadata.zip",
+            mimeType: "application/zip",
+            compressedBytes: 2391864,
+            entries: 0,
+            uncompressedBytes: 0,
+            status: "CONTAINER_SHELL_INDEXED"
+        };
+
+        let createdArtifactsList = [];
+        let tdocLedgerChain = []; // Bidirectional ledger (before & beside, hidden & unhidden)
+
+        let currentPromotionIdx = 0;
+        let currentRemedyIdx = 0;
+        let prevReceiptHash = "0000000000000000000000000000000000000000000000000000000000000000";
+        let hfDampingDb = 24;
+        let noiseFloorDb = -96;
+
+        // Real-Time Web Audio API Microphone & 3D Spatial Audio Sonification State
+        let audioCtx = null;
+        let analyserNode = null;
+        let micStream = null;
+        let freqDataArray = null;
+        let isMicActive = false;
+
+        let isSpatialAudioActive = false;
+        let spatialOscCarrier = null;
+        let spatialOscHarmonic = null;
+        let spatialPannerNode = null;
+        let spatialMasterGain = null;
+
+        // Inertial Gimbal Envelopes (Previous, Current, Forward) & Gyro/Seismic Sensors
+        let gimbalEnvelope = {
+            prev: { pitch: 0, roll: 0, yaw: 0, w: 0 },
+            curr: { pitch: 0, roll: 0, yaw: 0, w: 0 },
+            next: { pitch: 0, roll: 0, yaw: 0, w: 0 }
+        };
+        let gyroTelemetry = { alpha: 0, beta: 0, gamma: 0, active: false };
+        let seismicMagnitude = 0.0;
+
+        // Interactive Orbit Rotation State
+        let isDragging = false;
+        let prevMouse = { x: 0, y: 0 };
+        let userRotation = { x: 0, y: 0 };
+
+        function showToast(msg) {
+            const toast = document.getElementById('system-toast');
+            toast.innerText = msg;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 4000);
+        }
+
+        // Bind Device Orientation (Gyroscope) & Motion (Seismic) Telemetry if available
+        if (window.DeviceOrientationEvent) {
+            window.addEventListener('deviceorientation', (e) => {
+                if (e.alpha !== null || e.beta !== null || e.gamma !== null) {
+                    gyroTelemetry.alpha = e.alpha || 0;
+                    gyroTelemetry.beta = e.beta || 0;
+                    gyroTelemetry.gamma = e.gamma || 0;
+                    gyroTelemetry.active = true;
+                }
+            }, true);
+        }
+
+        // SHA-256 Cryptographic Hash Generator for TDOC Append-Only Receipts
+        async function computeSha256Hex(message) {
+            const msgUint8 = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function buildCanonicalManifestObject(triggerSource = "AUTO_STATE_INDEX") {
+            const manifestTitle = document.getElementById('creator-manifest-name').value.trim() || "SphynxChimera_Canonical_Manifold";
+            return {
+                charter: "GOD's Sphynxchimera - Project X",
+                kernel: "HAMK-100 // Sovereign OS",
+                trigger_source: triggerSource,
+                manifest_name: manifestTitle,
+                timestamp: new Date().toISOString(),
+                collection_archive: collectionArchiveMeta,
+                solfeggio_qos_sonification: {
+                    spatial_audio_enabled: isSpatialAudioActive,
+                    solfeggio_hz: solfeggioBaseHz,
+                    qos_bandwidth: Number(qosBandwidth.toFixed(2)),
+                    vertex_inertia: Number(vertexInertia.toFixed(2)),
+                    aperture_flash: Number(apertureFlash.toFixed(2)),
+                    sine_attenuation_db: sineAttenuationDb
+                },
+                spatial_dimensions_4d: {
+                    x_span: Number(dimScaleX.toFixed(3)),
+                    y_span: Number(dimScaleY.toFixed(3)),
+                    z_depth_amp: Number(dimScaleZ.toFixed(3)),
+                    w_hyperspace_rad: Number(dimRotationW.toFixed(3)),
+                    rotor_velocity: Number(dimPhaseVelocity.toFixed(3)),
+                    rotor_acceleration: Number(dimRotorAccel.toFixed(3)),
+                    aperture_gain: Number((SCALE_FACTORS[activeScaleIdx] * dimApertureGain).toFixed(3)),
+                    tesseract_fractal_order: tesseractFractalOrder,
+                    tesseract_hue_deg: tesseractHueDeg
+                },
+                gimbal_envelopes: {
+                    previous: gimbalEnvelope.prev,
+                    current: gimbalEnvelope.curr,
+                    forward: gimbalEnvelope.next
+                },
+                quantum_propagator_state: {
+                    equation: "Feynman-Kac Variable Depth Propagator K(x,t)",
+                    bathymetry_complexity: bathymetryComplexity,
+                    potential_scattering: potentialScattering,
+                    psi_squared_density: Number(livePsiSquared.toFixed(4)),
+                    caustic_index: Number(liveCausticIndex.toFixed(4)),
+                    seismic_index: Number(seismicMagnitude.toFixed(4))
+                },
+                schema_profile: activeSchemaProfile,
+                facs_coeffs: { jaw: facsJawCoeff, brow: facsBrowCoeff },
+                promotion_gate: PROMOTION_STAGES[currentPromotionIdx],
+                remedy_step: REMEDY_STAGES[currentRemedyIdx],
+                topology: SHAPE_NAMES[activeShapeType],
+                hamiltonian_invariant_j: HAMILTONIAN_INVARIANT_H,
+                resonance: Number(activeAudioResonance.toFixed(4)),
+                created_artifacts_count: createdArtifactsList.length,
+                attestation: "LOCAL_SCHEMA_STUB_ONLY",
+                prev_hash: prevReceiptHash
+            };
+        }
+
+        function persistStateToLocalStorage(latestManifest, latestDigest) {
+            try {
+                const stateBlob = {
+                    manifest: latestManifest,
+                    latest_sha256: latestDigest,
+                    tdoc_ledger: tdocLedgerChain.slice(-40),
+                    created_artifacts: createdArtifactsList
+                };
+                localStorage.setItem(PERSISTENT_STORAGE_KEY, JSON.stringify(stateBlob));
+            } catch (_) {}
+        }
+
+        function restoreStateFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(PERSISTENT_STORAGE_KEY);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+                if (Array.isArray(saved.tdoc_ledger)) {
+                    tdocLedgerChain = saved.tdoc_ledger;
+                }
+                if (Array.isArray(saved.created_artifacts)) {
+                    createdArtifactsList = saved.created_artifacts;
+                }
+                if (saved.latest_sha256) {
+                    prevReceiptHash = saved.latest_sha256;
+                }
+                if (saved.manifest && saved.manifest.spatial_dimensions_4d) {
+                    const d = saved.manifest.spatial_dimensions_4d;
+                    dimScaleX = Number(d.x_span) || dimScaleX;
+                    dimScaleY = Number(d.y_span) || dimScaleY;
+                    dimScaleZ = Number(d.z_depth_amp) || dimScaleZ;
+                    dimRotationW = Number(d.w_hyperspace_rad) || dimRotationW;
+                    dimPhaseVelocity = Number(d.rotor_velocity) || dimPhaseVelocity;
+                    dimRotorAccel = Number(d.rotor_acceleration) ?? dimRotorAccel;
+                    tesseractFractalOrder = Number(d.tesseract_fractal_order) || tesseractFractalOrder;
+                    tesseractHueDeg = Number(d.tesseract_hue_deg) ?? tesseractHueDeg;
+                }
+                if (saved.manifest && saved.manifest.solfeggio_qos_sonification) {
+                    const s = saved.manifest.solfeggio_qos_sonification;
+                    solfeggioBaseHz = Number(s.solfeggio_hz) || solfeggioBaseHz;
+                    qosBandwidth = Number(s.qos_bandwidth) || qosBandwidth;
+                    vertexInertia = Number(s.vertex_inertia) || vertexInertia;
+                    apertureFlash = Number(s.aperture_flash) ?? apertureFlash;
+                    sineAttenuationDb = Number(s.sine_attenuation_db) ?? sineAttenuationDb;
+                }
+                syncAllSlidersToState();
+                renderTdocHistoryList();
+            } catch (_) {}
+        }
+
+        function renderTdocHistoryList() {
+            const listEl = document.getElementById('tdoc-history-list');
+            if (!listEl) return;
+            if (tdocLedgerChain.length === 0) {
+                listEl.innerText = "NO PRIOR TDOC RECEIPTS RECORDED YET.";
+                return;
+            }
+            listEl.innerHTML = tdocLedgerChain.slice(-6).reverse().map((entry) => {
+                return `<div>[#${entry.seq} | ${entry.trigger}] ${entry.topology} • ${entry.solfeggio_hz}Hz • 4D=[${entry.dim_4d}]<br><span style="color:#00ffb4;">PREV:${entry.prev_hash.slice(0, 12)}… → HASH:${entry.hash.slice(0, 16)}…</span></div>`;
+            }).join('<hr style="border:0;border-top:1px solid rgba(0,255,180,0.12);margin:3px 0;">');
+        }
+
+        async function mintTdocReceipt(triggerSource = "AUTO_STATE_INDEX") {
+            const manifestObj = buildCanonicalManifestObject(triggerSource);
+            const digest = await computeSha256Hex(JSON.stringify(manifestObj));
+
+            // Link backward (prev_hash) and forward (next_hash pointer on preceding entry)
+            if (tdocLedgerChain.length > 0) {
+                tdocLedgerChain[tdocLedgerChain.length - 1].next_hash = digest;
+            }
+
+            const record = {
+                seq: tdocLedgerChain.length + 1,
+                trigger: triggerSource,
+                timestamp: manifestObj.timestamp,
+                topology: manifestObj.topology,
+                solfeggio_hz: solfeggioBaseHz,
+                dim_4d: `${dimScaleX.toFixed(1)},${dimScaleY.toFixed(1)},${dimScaleZ.toFixed(1)},${dimRotationW.toFixed(1)}`,
+                prev_hash: prevReceiptHash,
+                hash: digest,
+                next_hash: "HEAD_PENDING",
+                manifest: manifestObj
+            };
+
+            tdocLedgerChain.push(record);
+            if (tdocLedgerChain.length > 100) {
+                tdocLedgerChain.shift();
+            }
+            prevReceiptHash = digest;
+
+            document.getElementById('tdoc-receipt-box').innerText =
+                `SEQ #${record.seq} [${triggerSource}] | ${solfeggioBaseHz}Hz | 4D=[${record.dim_4d}]\nSHA256: ${digest}`;
+            renderTdocHistoryList();
+            persistStateToLocalStorage(manifestObj, digest);
+            return { manifestObj, digest };
+        }
+
+        // 3D Spatial Audio Sonification Engine (Web Audio API Stereo/HRTF Panner + Solfeggio Harmonics)
+        async function toggleSpatialAudioSonification() {
+            const btn = document.getElementById('spatial-audio-btn');
+
+            if (isSpatialAudioActive) {
+                if (spatialOscCarrier) {
+                    try { spatialOscCarrier.stop(); spatialOscCarrier.disconnect(); } catch (_) {}
+                    spatialOscCarrier = null;
+                }
+                if (spatialOscHarmonic) {
+                    try { spatialOscHarmonic.stop(); spatialOscHarmonic.disconnect(); } catch (_) {}
+                    spatialOscHarmonic = null;
+                }
+                isSpatialAudioActive = false;
+                btn.classList.remove('active-spatial');
+                btn.innerText = "3D SPATIAL SONIFY: OFF";
+                updateAudioSourceHud();
+                await mintTdocReceipt("SPATIAL_SONIFY_OFF");
+                streamOutputText("3D SPATIAL AUDIO SONIFICATION DECOUPLED // STATE INDEXED TO TDOC.");
+                return;
+            }
+
+            try {
+                if (!audioCtx || audioCtx.state === 'closed') {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    await audioCtx.resume();
+                }
+
+                spatialOscCarrier = audioCtx.createOscillator();
+                spatialOscHarmonic = audioCtx.createOscillator();
+                spatialPannerNode = audioCtx.createPanner();
+                spatialMasterGain = audioCtx.createGain();
+
+                spatialPannerNode.panningModel = 'HRTF';
+                spatialPannerNode.distanceModel = 'inverse';
+                spatialPannerNode.refDistance = 1;
+                spatialPannerNode.maxDistance = 10000;
+                spatialPannerNode.rolloffFactor = 1;
+
+                spatialOscCarrier.type = 'sine';
+                spatialOscCarrier.frequency.setValueAtTime(solfeggioBaseHz, audioCtx.currentTime);
+
+                spatialOscHarmonic.type = 'triangle';
+                spatialOscHarmonic.frequency.setValueAtTime(solfeggioBaseHz * PHI, audioCtx.currentTime);
+
+                const linearGain = Math.pow(10, sineAttenuationDb / 20) * 0.08;
+                spatialMasterGain.gain.setValueAtTime(linearGain, audioCtx.currentTime);
+
+                spatialOscCarrier.connect(spatialPannerNode);
+                spatialOscHarmonic.connect(spatialPannerNode);
+                spatialPannerNode.connect(spatialMasterGain);
+                spatialMasterGain.connect(audioCtx.destination);
+
+                spatialOscCarrier.start();
+                spatialOscHarmonic.start();
+
+                isSpatialAudioActive = true;
+                btn.classList.add('active-spatial');
+                btn.innerText = "3D SPATIAL SONIFY: ON";
+                updateAudioSourceHud();
+                await mintTdocReceipt("SPATIAL_SONIFY_ON");
+                streamOutputText(`3D SPATIAL SONIFICATION ACTIVE // SOLFEGGIO ${solfeggioBaseHz} Hz + HRTF 4D POSITIONING.`);
+            } catch (err) {
+                showToast("AUDIO CONTEXT BLOCKED // CLICK INTERACT TO UNLOCK");
+            }
+        }
+
+        function updateAudioSourceHud() {
+            const micLabel = isMicActive ? "LIVE MIC FFT" : "SYNTHETIC";
+            const sonifyLabel = isSpatialAudioActive ? `3D HRTF [${solfeggioBaseHz}Hz]` : "OFF";
+            document.getElementById('hud-audio-source').innerText = `AUDIO: ${micLabel} | SONIFY: ${sonifyLabel}`;
+        }
+
+        function updateSpatialAudioNodes(elapsed) {
+            if (!isSpatialAudioActive || !audioCtx || !spatialOscCarrier || !spatialOscHarmonic || !spatialPannerNode || !spatialMasterGain) {
+                return;
+            }
+            const now = audioCtx.currentTime;
+            // Modulate carrier & golden-ratio harmonic with topology index, |psi|^2, and resonance
+            const topologyOffset = activeShapeType * 18.0;
+            const liveFreq = (solfeggioBaseHz + topologyOffset) * (1.0 + 0.04 * Math.sin(elapsed * dimPhaseVelocity) + activeAudioResonance * 0.06);
+            const harmonicFreq = liveFreq * (1.0 + (PHI - 1.0) * qosBandwidth);
+
+            spatialOscCarrier.frequency.setTargetAtTime(liveFreq, now, 0.05);
+            spatialOscHarmonic.frequency.setTargetAtTime(harmonicFreq, now, 0.05);
+
+            // Map 4D [X, Y, Z, W] coordinates into 3D HRTF Panner space
+            const panX = Math.sin(elapsed * 0.6 + dimRotationW) * dimScaleX * 2.2;
+            const panY = Math.cos(elapsed * 0.45) * dimScaleY * 1.5;
+            const panZ = Math.cos(elapsed * 0.6 + dimRotationW) * dimScaleZ * 2.2;
+
+            if (spatialPannerNode.positionX) {
+                spatialPannerNode.positionX.setTargetAtTime(panX, now, 0.05);
+                spatialPannerNode.positionY.setTargetAtTime(panY, now, 0.05);
+                spatialPannerNode.positionZ.setTargetAtTime(panZ, now, 0.05);
+            } else {
+                spatialPannerNode.setPosition(panX, panY, panZ);
+            }
+
+            // Sine wave attenuation + QoS peak scaling
+            const attenFactor = Math.pow(10, sineAttenuationDb / 20);
+            const targetGain = Math.min(0.16, attenFactor * 0.07 * (0.65 + livePsiSquared * 0.5 + activeAudioResonance * 0.35));
+            spatialMasterGain.gain.setTargetAtTime(targetGain, now, 0.05);
+        }
+
+        // Creator Synthesis & Export Handlers
+        async function synthesizeCreatorArtifact() {
+            const { manifestObj, digest } = await mintTdocReceipt("CREATOR_SYNTHESIZE");
+            const record = {
+                id: `ART-${String(createdArtifactsList.length + 1).padStart(3, '0')}`,
+                name: manifestObj.manifest_name,
+                topology: manifestObj.topology,
+                schema: manifestObj.schema_profile,
+                solfeggio_qos_sonification: manifestObj.solfeggio_qos_sonification,
+                spatial_dimensions_4d: manifestObj.spatial_dimensions_4d,
+                quantum_propagator_state: manifestObj.quantum_propagator_state,
+                sha256: digest,
+                created_at: manifestObj.timestamp
+            };
+            createdArtifactsList.push(record);
+            persistStateToLocalStorage(manifestObj, digest);
+            document.getElementById('collection-manifest-status').innerText =
+                `CREATOR ACTIVE: ${record.id} [${record.name}] | ${solfeggioBaseHz}Hz | TOTAL ARTIFACTS: ${createdArtifactsList.length}`;
+            streamOutputText(`CREATOR SYNTHESIZED // [${record.id}: ${record.name}] & ALL TDOC RECEIPTS PERSISTED.`);
+        }
+
+        async function exportCreatorBundle() {
+            const { manifestObj, digest } = await mintTdocReceipt("EXPORT_ALL_TDOC");
+            const bundle = {
+                ...manifestObj,
+                receipt_sha256: digest,
+                created_artifacts: createdArtifactsList,
+                bidirectional_tdoc_ledger: tdocLedgerChain
+            };
+            const jsonStr = JSON.stringify(bundle, null, 2);
+            const blob = new Blob([jsonStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${manifestObj.manifest_name.replace(/[^a-zA-Z0-9_-]/g, '_')}_tdoc_bundle.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            streamOutputText(`EXPORTED CANONICAL MANIFEST & ALL TDOC RECEIPTS // [${a.download}]`);
+        }
+
+        // Render 2D Spectral Eigenmode & Caustic Index Mini-Monitor
+        function drawSpectralCausticMonitor(elapsed) {
+            const canvas = document.getElementById('spectral-caustic-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.fillStyle = 'rgba(1, 10, 8, 0.35)';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = 'rgba(0, 245, 255, 0.08)';
+            ctx.lineWidth = 1;
+            for (let gx = 0; gx < w; gx += 39) {
+                ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+            }
+            for (let gy = 0; gy < h; gy += 20) {
+                ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+            }
+
+            const bins = 64;
+            let peakBin = 0;
+            let peakVal = 0;
+            const attenScale = Math.pow(10, sineAttenuationDb / 40);
+
+            // 1. Spectral Eigenmode Curve (Cyan)
+            ctx.beginPath();
+            ctx.strokeStyle = '#00f5ff';
+            ctx.lineWidth = 1.6;
+            for (let i = 0; i < bins; i++) {
+                const x = (i / (bins - 1)) * w;
+                let mag = 0;
+                if (isMicActive && freqDataArray) {
+                    mag = ((freqDataArray[i] || 0) / 255.0) * qosBandwidth;
+                } else {
+                    const targetBin = Math.min(58, Math.max(4, Math.round((solfeggioBaseHz / 1000.0) * 52)));
+                    const eigen1 = Math.exp(-Math.pow((i - targetBin) / (4.5 * qosBandwidth), 2)) * (0.65 + 0.3 * activeAudioResonance);
+                    const eigen2 = Math.exp(-Math.pow((i - ((targetBin + 18) % 60)) / 6.0, 2)) * (0.35 + 0.4 * Math.abs(Math.sin(elapsed * dimPhaseVelocity)));
+                    const ripple = 0.07 * Math.sin(i * 0.6 + elapsed * 4.0 * dimPhaseVelocity);
+                    mag = Math.max(0.04, Math.min(0.98, (eigen1 + eigen2 + ripple) * attenScale));
+                }
+                if (mag > peakVal) {
+                    peakVal = mag;
+                    peakBin = i;
+                }
+                const y = h - mag * (h - 10) - 4;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // 2. Seismic & Caustic Index Waveform (Pink)
+            ctx.beginPath();
+            ctx.strokeStyle = '#ff2a85';
+            ctx.lineWidth = 1.3;
+            for (let i = 0; i < bins; i++) {
+                const x = (i / (bins - 1)) * w;
+                const freqScale = (bathymetryComplexity / 80.0);
+                const scatPhase = (potentialScattering / 15.0);
+                const causticVal = 0.5 + 0.38 * Math.sin(i * 0.25 * freqScale + elapsed * 2.5 + scatPhase) * Math.cos(i * 0.12 - elapsed);
+                const y = h - causticVal * (h - 12) - 5;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // 3. |psi|^2 Probability Envelope (Amber)
+            ctx.beginPath();
+            ctx.strokeStyle = '#ffb800';
+            ctx.lineWidth = 1.2;
+            for (let i = 0; i < bins; i++) {
+                const x = (i / (bins - 1)) * w;
+                const normX = (i / bins) * 2.0 - 1.0;
+                const psiEnv = livePsiSquared * Math.exp(-3.2 * normX * normX);
+                const y = h - psiEnv * (h - 10) - 4;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            const displayHz = isMicActive ? Math.round(40 + peakBin * 32) : solfeggioBaseHz;
+            document.getElementById('spectral-peak-hz').innerText = `PEAK: ${displayHz} Hz (${sineAttenuationDb}dB)`;
+        }
+
+        // Toggle Real-Time Microphone Input via Web Audio API
+        async function toggleMicrophone() {
+            const micBtn = document.getElementById('mic-toggle-btn');
+
+            if (isMicActive) {
+                if (micStream) {
+                    micStream.getTracks().forEach(track => track.stop());
+                }
+                isMicActive = false;
+                micBtn.classList.remove('active-mic');
+                micBtn.innerText = "ENABLE LIVE MIC";
+                updateAudioSourceHud();
+                targetAudioResonance = 0.0;
+                lowFreqEnergy = 0.0;
+                highFreqEnergy = 0.0;
+                modulateFrequencyPillBars(false);
+                await mintTdocReceipt("MIC_DECOUPLED");
+                streamOutputText("LIVE MICROPHONE DECOUPLED // REVERTING TO SYNTHETIC TELEMETRY.");
+                return;
+            }
+
+            try {
+                micStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    },
+                    video: false
+                });
+                if (!audioCtx || audioCtx.state === 'closed') {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    await audioCtx.resume();
+                }
+                const source = audioCtx.createMediaStreamSource(micStream);
+                analyserNode = audioCtx.createAnalyser();
+                analyserNode.fftSize = 256;
+                analyserNode.smoothingTimeConstant = vertexInertia;
+                source.connect(analyserNode);
+
+                freqDataArray = new Uint8Array(analyserNode.frequencyBinCount);
+                isMicActive = true;
+
+                micBtn.classList.add('active-mic');
+                micBtn.innerText = "DISABLE LIVE MIC";
+                updateAudioSourceHud();
+                await mintTdocReceipt("MIC_LOCKED_INERTIAL_DSP");
+                streamOutputText("INERTIAL MIC TRANSDUCER LOCKED // VERTEX CLAMPING & LIVE FFT ACTIVE.");
+            } catch (err) {
+                showToast("MIC ACCESS DENIED OR SANDBOXED // USING SYNTHETIC TELEMETRY");
+            }
+        }
+
+        /**
+         * Hybrid WebGPU FDTD Compute + WebGL Zero-Overhead Render Visualizer
+         */
+        class BathymetricPicFaceVisualizer {
+            constructor() {
+                this.container = document.getElementById('webgl-container');
+                this.particleCount = 65536; // 256x256 density matrix
+                this.gridSide = 256;
+                this.clock = new THREE.Clock();
+
+                this.gpuDevice = null;
+                this.computePipeline = null;
+                this.uniformBuffer = null;
+                this.wavefieldBuffers = [];
+                this.stagingBuffer = null;
+                this.bindGroups = [];
+                this.pingPongIndex = 0;
+                this.isMappingStaging = false;
+
+                this.initScene();
+                this.initGeometry();
+                this.initWebGPUFDTD();
+                this.bindPointerEvents();
+                this.animate();
+            }
+
+            initScene() {
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+                this.camera.position.z = 2.55;
+
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.container.appendChild(this.renderer.domElement);
+            }
+
+            async initWebGPUFDTD() {
+                const backendHud = document.getElementById('hud-compute-backend');
+                if (!navigator.gpu) {
+                    backendHud.innerText = "BACKEND: WEBGL2 SHADER (65,536 NODES)";
+                    return;
+                }
+
+                try {
+                    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+                    if (!adapter) {
+                        backendHud.innerText = "BACKEND: WEBGL2 SHADER (65,536 NODES)";
+                        return;
+                    }
+                    this.gpuDevice = await adapter.requestDevice();
+
+                    const wgslCode = `
+                        struct SimUniforms {
+                            elapsedTime: f32,
+                            audioResonance: f32,
+                            activeMultiplier: f32,
+                            particleCount: u32,
+                            gridSide: u32,
+                            pad0: u32,
+                            pad1: u32,
+                            pad2: u32,
+                        };
+                        struct WaveCell {
+                            velocity: f32,
+                            displacement: f32,
+                        };
+                        @group(0) @binding(0) var<uniform> uniforms: SimUniforms;
+                        @group(0) @binding(1) var<storage, read> waveIn: array<WaveCell>;
+                        @group(0) @binding(2) var<storage, read_write> waveOut: array<WaveCell>;
+
+                        @compute @workgroup_size(256)
+                        fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
+                            let idx = global_id.x;
+                            if (idx >= uniforms.particleCount) { return; }
+
+                            let side = uniforms.gridSide;
+                            let x = idx % side;
+                            let y = idx / side;
+
+                            let current = waveIn[idx];
+                            var vel = current.velocity;
+                            var disp = current.displacement;
+
+                            var laplacian: f32 = 0.0;
+                            if (x > 0u && x < side - 1u && y > 0u && y < side - 1u) {
+                                let left = waveIn[idx - 1u].displacement;
+                                let right = waveIn[idx + 1u].displacement;
+                                let up = waveIn[idx - side].displacement;
+                                let down = waveIn[idx + side].displacement;
+                                laplacian = (left + right + up + down - 4.0 * disp) * 0.14;
+                            }
+
+                            let forceInput = sin(f32(idx) * 0.04 + uniforms.elapsedTime) * (uniforms.audioResonance * 0.25);
+                            vel += (forceInput + laplacian - disp * 0.16) * uniforms.activeMultiplier;
+                            disp += vel * 0.82;
+                            vel *= 0.93;
+
+                            waveOut[idx] = WaveCell(vel, disp);
+                        }
+                    `;
+
+                    const byteSize = this.particleCount * 2 * 4;
+                    const zeroData = new Float32Array(this.particleCount * 2);
+
+                    this.uniformBuffer = this.gpuDevice.createBuffer({
+                        size: 32,
+                        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+                    });
+
+                    for (let i = 0; i < 2; i++) {
+                        const buf = this.gpuDevice.createBuffer({
+                            size: byteSize,
+                            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST
+                        });
+                        this.gpuDevice.queue.writeBuffer(buf, 0, zeroData);
+                        this.wavefieldBuffers.push(buf);
+                    }
+
+                    this.stagingBuffer = this.gpuDevice.createBuffer({
+                        size: byteSize,
+                        usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST
+                    });
+
+                    const module = this.gpuDevice.createShaderModule({ code: wgslCode });
+                    this.computePipeline = this.gpuDevice.createComputePipeline({
+                        layout: 'auto',
+                        compute: { module, entryPoint: 'main' }
+                    });
+
+                    this.bindGroups = [
+                        this.gpuDevice.createBindGroup({
+                            layout: this.computePipeline.getBindGroupLayout(0),
+                            entries: [
+                                { binding: 0, resource: { buffer: this.uniformBuffer } },
+                                { binding: 1, resource: { buffer: this.wavefieldBuffers[0] } },
+                                { binding: 2, resource: { buffer: this.wavefieldBuffers[1] } }
+                            ]
+                        }),
+                        this.gpuDevice.createBindGroup({
+                            layout: this.computePipeline.getBindGroupLayout(0),
+                            entries: [
+                                { binding: 0, resource: { buffer: this.uniformBuffer } },
+                                { binding: 1, resource: { buffer: this.wavefieldBuffers[1] } },
+                                { binding: 2, resource: { buffer: this.wavefieldBuffers[0] } }
+                            ]
+                        })
+                    ];
+
+                    backendHud.innerText = "BACKEND: WEBGPU WGSL FDTD + WEBGL2";
+                } catch (e) {
+                    backendHud.innerText = "BACKEND: WEBGL2 SHADER (65,536 NODES)";
+                }
+            }
+
+            dispatchWebGPUCompute(elapsed, audioRes) {
+                if (!this.gpuDevice || !this.computePipeline || !this.uniformBuffer || !this.stagingBuffer) return;
+
+                const uBuf = new ArrayBuffer(32);
+                const fView = new Float32Array(uBuf);
+                const uView = new Uint32Array(uBuf);
+                fView[0] = elapsed;
+                fView[1] = audioRes;
+                fView[2] = 1.02;
+                uView[3] = this.particleCount;
+                uView[4] = this.gridSide;
+
+                this.gpuDevice.queue.writeBuffer(this.uniformBuffer, 0, uBuf);
+
+                const encoder = this.gpuDevice.createCommandEncoder();
+                const pass = encoder.beginComputePass();
+                pass.setPipeline(this.computePipeline);
+                pass.setBindGroup(0, this.bindGroups[this.pingPongIndex]);
+                pass.dispatchWorkgroups(Math.ceil(this.particleCount / 256));
+                pass.end();
+
+                const outBuf = this.wavefieldBuffers[1 - this.pingPongIndex];
+                if (!this.isMappingStaging) {
+                    encoder.copyBufferToBuffer(outBuf, 0, this.stagingBuffer, 0, this.particleCount * 8);
+                }
+
+                this.gpuDevice.queue.submit([encoder.finish()]);
+
+                if (!this.isMappingStaging) {
+                    this.isMappingStaging = true;
+                    this.stagingBuffer.mapAsync(GPUMapMode.READ).then(() => {
+                        if (!this.stagingBuffer) return;
+                        const mapped = new Float32Array(this.stagingBuffer.getMappedRange());
+                        const waveAttr = this.geometry.getAttribute('aWaveData');
+                        waveAttr.array.set(mapped);
+                        waveAttr.needsUpdate = true;
+                        this.stagingBuffer.unmap();
+                        this.isMappingStaging = false;
+                    }).catch(() => {
+                        this.isMappingStaging = false;
+                    });
+                }
+
+                this.pingPongIndex = 1 - this.pingPongIndex;
+            }
+
+            initGeometry() {
+                this.geometry = new THREE.BufferGeometry();
+                const positions = new Float32Array(this.particleCount * 3);
+                const randomSeeds = new Float32Array(this.particleCount * 3);
+                const waveData = new Float32Array(this.particleCount * 2);
+                const side = this.gridSide;
+                let idx = 0;
+
+                for (let i = 0; i < side; i++) {
+                    for (let j = 0; j < side; j++) {
+                        positions[idx * 3] = (i / side) * 3.0 - 1.5;
+                        positions[idx * 3 + 1] = (j / side) * 3.0 - 1.5;
+                        positions[idx * 3 + 2] = 0.0;
+
+                        randomSeeds[idx * 3] = (Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1;
+                        randomSeeds[idx * 3 + 1] = (Math.cos(i * 39.346 + j * 11.135) * 24634.6345) % 1;
+                        randomSeeds[idx * 3 + 2] = idx / this.particleCount;
+                        idx++;
+                    }
+                }
+
+                this.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                this.geometry.setAttribute('aSeed', new THREE.BufferAttribute(randomSeeds, 3));
+                const waveAttr = new THREE.BufferAttribute(waveData, 2);
+                waveAttr.setUsage(THREE.DynamicDrawUsage);
+                this.geometry.setAttribute('aWaveData', waveAttr);
+
+                this.material = new THREE.ShaderMaterial({
+                    uniforms: {
+                        uTime: { value: 0.0 },
+                        uAudioResonance: { value: 0.0 },
+                        uLowFreq: { value: 0.0 },
+                        uHighFreq: { value: 0.0 },
+                        uEvolutionVelocity: { value: 1.15 },
+                        uCurrentShape: { value: 0.0 },
+                        uPreviousShape: { value: 0.0 },
+                        uMorphProgress: { value: 1.0 },
+                        uTargetScale: { value: 1.0 },
+                        uDimScale: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
+                        uDimW: { value: 0.0 },
+                        uVertexInertia: { value: 0.88 },
+                        uApertureFlash: { value: 0.35 },
+                        uTesseractFractal: { value: 3.0 },
+                        uTesseractHue: { value: 0.5 },
+                        uSolfeggioNorm: { value: 0.528 },
+                        uPhi: { value: PHI },
+                        uGoldenAngle: { value: GOLDEN_ANGLE },
+                        uHfAttenuation: { value: 0.6 },
+                        uFacsJaw: { value: 0.65 },
+                        uFacsBrow: { value: 0.25 },
+                        uBathymetryComplexity: { value: 150.0 },
+                        uPotentialScattering: { value: 10.0 }
+                    },
+                    vertexShader: `
+                        uniform float uTime;
+                        uniform float uAudioResonance;
+                        uniform float uLowFreq;
+                        uniform float uHighFreq;
+                        uniform float uEvolutionVelocity;
+                        uniform float uCurrentShape;
+                        uniform float uPreviousShape;
+                        uniform float uMorphProgress;
+                        uniform float uTargetScale;
+                        uniform vec3 uDimScale;
+                        uniform float uDimW;
+                        uniform float uVertexInertia;
+                        uniform float uApertureFlash;
+                        uniform float uTesseractFractal;
+                        uniform float uTesseractHue;
+                        uniform float uSolfeggioNorm;
+                        uniform float uPhi;
+                        uniform float uGoldenAngle;
+                        uniform float uHfAttenuation;
+                        uniform float uFacsJaw;
+                        uniform float uFacsBrow;
+                        uniform float uBathymetryComplexity;
+                        uniform float uPotentialScattering;
+
+                        attribute vec3 aSeed;
+                        attribute vec2 aWaveData;
+                        varying vec3 vColor;
+                        varying float vDepth;
+                        varying float vFlash;
+
+                        vec3 hsl2rgb(vec3 c) {
+                            vec3 rgb = clamp(abs(mod(c.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+                            return c.z + c.y * (rgb - 0.5) * (1.0 - abs(2.0 * c.z - 1.0));
+                        }
+
+                        // 1. Abstract Dissolving Sphere (Dotted Meridian Dispersion)
+                        vec3 computeAbstractDissolvingSphere(vec2 uv, vec3 seed, float radius) {
+                            float meridians = 48.0;
+                            float theta = floor(uv.x * meridians) / meridians * 6.283185307 + uTime * 0.15;
+                            float phi = uv.y * 3.141592653 - 1.570796327;
+                            
+                            vec3 spherePos = vec3(
+                                radius * cos(phi) * cos(theta),
+                                radius * sin(phi),
+                                radius * cos(phi) * sin(theta)
+                            );
+
+                            float rightPlume = smoothstep(0.15, 0.95, spherePos.x / radius);
+                            float northPolePlume = smoothstep(0.78, 1.0, spherePos.y / radius);
+                            float dispersionMask = max(rightPlume * 0.85, northPolePlume);
+
+                            float drift = pow(abs(seed.x), 1.8) * dispersionMask * (0.45 + uAudioResonance * 1.1 + uHighFreq * 0.6 * uHfAttenuation);
+                            vec3 driftDir = normalize(spherePos + vec3(0.65, 0.35, 0.0));
+                            if (northPolePlume > 0.1) {
+                                driftDir.y += 1.35 * abs(seed.y);
+                            }
+
+                            return spherePos + driftDir * drift;
+                        }
+
+                        // 2. 3D Lissajous Harmonic Knot & Spherical Shell
+                        vec3 computeLissajousManifold(vec2 uv, vec3 seed, float radius) {
+                            float t = seed.z * 6.283185307 * 16.0;
+                            float freqA = 3.0 + floor(uLowFreq * 2.0);
+                            float freqB = 4.0;
+                            float freqC = 5.0 + floor(uHighFreq * 2.0);
+                            float phaseDelta = uTime * 0.45 + uv.x * 3.14159;
+
+                            vec3 lissajous = vec3(
+                                sin(freqA * t + phaseDelta),
+                                sin(freqB * t + uGoldenAngle),
+                                sin(freqC * t + uv.y * 3.14159)
+                            ) * radius * 0.88;
+
+                            float theta = uv.x * 6.283185307;
+                            float phi = uv.y * 3.141592653 - 1.570796327;
+                            vec3 shell = vec3(cos(phi) * cos(theta), sin(phi), cos(phi) * sin(theta)) * radius;
+
+                            return mix(lissajous, shell, 0.28 + 0.15 * sin(uTime));
+                        }
+
+                        // 3. 4D Torus Resonator
+                        vec3 computeTorusProjection(vec2 uv, float rMajor, float rMinor) {
+                            float theta = uv.x * 6.283185307;
+                            float phi = uv.y * 6.283185307;
+                            float dynamicMinor = rMinor * (1.0 + uLowFreq * 0.35 * sin(theta * 4.0 + uTime * 3.0));
+                            return vec3(
+                                (rMajor + dynamicMinor * cos(phi)) * cos(theta),
+                                (rMajor + dynamicMinor * cos(phi)) * sin(theta),
+                                dynamicMinor * sin(phi)
+                            );
+                        }
+
+                        // 4. Golden Ratio Fibonacci Vortex Sphere
+                        vec3 computeFibonacciVortex(vec3 seed, float radius) {
+                            float idx = seed.z * 65536.0;
+                            float y = 1.0 - (seed.z * 2.0);
+                            float r = sqrt(max(0.0, 1.0 - y * y));
+                            float theta = idx * uGoldenAngle + uTime * 0.35;
+
+                            float spiralWave = sin(y * 12.0 - uTime * 4.0) * 0.12 * (1.0 + uAudioResonance * 1.5);
+                            float finalR = (radius + spiralWave) * r;
+
+                            return vec3(cos(theta) * finalR, y * radius, sin(theta) * finalR);
+                        }
+
+                        // 5. Quantum Caustic Bathymetry Variable-Depth Propagator h(x, t) & |psi|^2
+                        vec3 computeQuantumCausticBathymetry(vec3 basePos) {
+                            float kScale = 4.0 + (uBathymetryComplexity / 25.0);
+                            float scat = uPotentialScattering * 0.08;
+                            float r2 = dot(basePos.xy, basePos.xy);
+
+                            float psiEnvelope = exp(-2.4 * r2) * (0.45 + 0.25 * uAudioResonance);
+                            float causticRipples = sin(basePos.x * kScale + uTime * 2.8 + scat * sin(basePos.y * 5.0))
+                                                 * cos(basePos.y * kScale - uTime * 2.2 + scat * cos(basePos.x * 5.0));
+                            float variableDepth = (psiEnvelope + causticRipples * (0.18 + uLowFreq * 0.14)) * exp(-0.45 * r2);
+
+                            float tiltedY = basePos.y * 0.72 + variableDepth * 0.55;
+                            float tiltedZ = variableDepth * 1.25 - basePos.y * 0.35;
+                            return vec3(basePos.x * 0.92, tiltedY, tiltedZ);
+                        }
+
+                        // 6. 4D Tesseract Hypercube Edge, Face & Point Vector Fractal Manifold
+                        vec3 computeTesseractHypercube(vec2 uv, vec3 seed) {
+                            float segment = mod(floor(seed.z * 32.0), 3.0);
+                            vec4 p4 = vec4(0.0);
+
+                            if (segment < 0.5) {
+                                // 32 Hypercube Edges (1 continuous axis + 3 binary corners)
+                                int edgeId = int(floor(seed.z * 64.0));
+                                float t = uv.x * 2.0 - 1.0;
+                                float b0 = (mod(float(edgeId), 2.0) > 0.5) ? 1.0 : -1.0;
+                                float b1 = (mod(floor(float(edgeId) / 2.0), 2.0) > 0.5) ? 1.0 : -1.0;
+                                float b2 = (mod(floor(float(edgeId) / 4.0), 2.0) > 0.5) ? 1.0 : -1.0;
+                                int axis = int(mod(floor(float(edgeId) / 8.0), 4.0));
+                                if (axis == 0) p4 = vec4(t, b0, b1, b2);
+                                else if (axis == 1) p4 = vec4(b0, t, b1, b2);
+                                else if (axis == 2) p4 = vec4(b0, b1, t, b2);
+                                else p4 = vec4(b0, b1, b2, t);
+                            } else if (segment < 1.5) {
+                                // 24 Hypercube Square Faces (2 continuous axes + 2 binary corners)
+                                int faceId = int(floor(seed.z * 48.0));
+                                float u = uv.x * 2.0 - 1.0;
+                                float v = uv.y * 2.0 - 1.0;
+                                float b0 = (mod(float(faceId), 2.0) > 0.5) ? 1.0 : -1.0;
+                                float b1 = (mod(floor(float(faceId) / 2.0), 2.0) > 0.5) ? 1.0 : -1.0;
+                                int fType = int(mod(floor(float(faceId) / 4.0), 6.0));
+                                if (fType == 0) p4 = vec4(u, v, b0, b1);
+                                else if (fType == 1) p4 = vec4(u, b0, v, b1);
+                                else if (fType == 2) p4 = vec4(u, b0, b1, v);
+                                else if (fType == 3) p4 = vec4(b0, u, v, b1);
+                                else if (fType == 4) p4 = vec4(b0, u, b1, v);
+                                else p4 = vec4(b0, b1, u, v);
+                            } else {
+                                // 16 Hypercube Vertices with Line-Fractal Harmonics
+                                int vId = int(floor(seed.z * 16.0));
+                                p4 = vec4(
+                                    (mod(float(vId), 2.0) > 0.5) ? 1.0 : -1.0,
+                                    (mod(floor(float(vId) / 2.0), 2.0) > 0.5) ? 1.0 : -1.0,
+                                    (mod(floor(float(vId) / 4.0), 2.0) > 0.5) ? 1.0 : -1.0,
+                                    (mod(floor(float(vId) / 8.0), 2.0) > 0.5) ? 1.0 : -1.0
+                                ) * (0.75 + 0.25 * sin(uv.x * 6.28318 * uTesseractFractal + uTime));
+                            }
+
+                            // Line-fractal recursive modulation across all 4 hypercube axes
+                            float fractalMod = 1.0 + 0.14 * sin(uTesseractFractal * (p4.x + p4.y + p4.z + p4.w) + uTime * 2.2)
+                                             * (0.5 + uAudioResonance);
+                            p4 *= 0.65 * fractalMod;
+
+                            // 4D Stereographic projection from W-axis into 3D
+                            float wAngle = uDimW + uTime * 0.35;
+                            float xw = p4.x * cos(wAngle) - p4.w * sin(wAngle);
+                            float ww = p4.x * sin(wAngle) + p4.w * cos(wAngle);
+                            float proj = 1.45 / max(0.55, 1.85 - ww);
+                            return vec3(xw * proj, p4.y * proj, p4.z * proj);
+                        }
+
+                        vec3 evaluateTargetGeometry(float shapeType, vec3 basePos, vec2 uv, vec3 seed) {
+                            if (shapeType < 0.5) {
+                                float headBoundary = exp(-1.1 * (basePos.x * basePos.x + basePos.y * basePos.y));
+                                float browRidge = exp(-14.0 * ((basePos.y - 0.36) * (basePos.y - 0.36))) * exp(-1.8 * basePos.x * basePos.x) * (uFacsBrow * 0.22);
+                                float eyeLeft = exp(-16.0 * ((basePos.x + 0.32) * (basePos.x + 0.32) + (basePos.y - 0.22) * (basePos.y - 0.22)));
+                                float eyeRight = exp(-16.0 * ((basePos.x - 0.32) * (basePos.x - 0.32) + (basePos.y - 0.22) * (basePos.y - 0.22)));
+                                float mouthField = exp(-22.0 * (basePos.x * basePos.x + (basePos.y + 0.38) * (basePos.y + 0.38)));
+                                float talkModulation = sin(uTime * 22.0) * (uAudioResonance * 0.65 + uLowFreq * 0.35) * (0.4 + uFacsJaw);
+                                
+                                float r2 = basePos.x * basePos.x + basePos.y * basePos.y;
+                                float theta = atan(basePos.y, basePos.x);
+                                float treyarchField = exp(-4.5 * r2) * cos(3.0 * theta - uTime * uEvolutionVelocity) * 0.28;
+                                
+                                float faceTopology = headBoundary * 0.65 + browRidge - eyeLeft * 0.35 - eyeRight * 0.35 + (mouthField * talkModulation) + (treyarchField * uAudioResonance);
+                                return vec3(basePos.x, basePos.y - (mouthField * uFacsJaw * 0.06), faceTopology);
+                            } else if (shapeType < 1.5) {
+                                return computeAbstractDissolvingSphere(uv, seed, 1.02);
+                            } else if (shapeType < 2.5) {
+                                return computeLissajousManifold(uv, seed, 1.05);
+                            } else if (shapeType < 3.5) {
+                                return computeTorusProjection(uv, 0.85, 0.32);
+                            } else if (shapeType < 4.5) {
+                                return computeFibonacciVortex(seed, 1.05);
+                            } else if (shapeType < 5.5) {
+                                float waveZ = sin(basePos.x * 6.5 + uTime * 2.5) * cos(basePos.y * 6.5 + uTime * 2.0) * (0.32 + uAudioResonance * 0.45);
+                                return vec3(basePos.x, basePos.y, waveZ);
+                            } else if (shapeType < 6.5) {
+                                return computeQuantumCausticBathymetry(basePos);
+                            } else {
+                                return computeTesseractHypercube(uv, seed);
+                            }
+                        }
+
+                        vec3 getShapeSpectrum(float shapeType, vec3 pos) {
+                            if (shapeType < 0.5) {
+                                return vec3(0.0, 0.88 + (uAudioResonance * 0.12), 0.55 + pos.z * 0.45);
+                            } else if (shapeType < 1.5) {
+                                return vec3(0.75 + uHighFreq * 0.25, 0.92 + uAudioResonance * 0.08, 0.98);
+                            } else if (shapeType < 2.5) {
+                                return vec3(0.15 + 0.65 * abs(sin(pos.x * 2.0 + uTime)), 0.85, 0.95);
+                            } else if (shapeType < 3.5) {
+                                return vec3(0.05, 0.48 + pos.z * 0.5, 0.96);
+                            } else if (shapeType < 4.5) {
+                                return vec3(0.12 + 0.35 * uAudioResonance, 0.95, 0.65);
+                            } else if (shapeType < 5.5) {
+                                return vec3(0.0, 1.0, 0.45) * (0.65 + sin(uTime * 2.0 + pos.z * 3.0) * 0.35);
+                            } else if (shapeType < 6.5) {
+                                float phase = pos.z * 5.5 + uTime * 1.4;
+                                return vec3(
+                                    0.45 + 0.55 * sin(phase),
+                                    0.40 + 0.55 * sin(phase + 2.094),
+                                    0.55 + 0.45 * sin(phase + 4.188)
+                                );
+                            } else {
+                                float hue = fract(uTesseractHue + pos.z * 0.22 + length(pos.xy) * 0.12 * uTesseractFractal);
+                                return hsl2rgb(vec3(hue, 0.92, 0.58));
+                            }
+                        }
+
+                        void main() {
+                            vec3 basePos = position;
+                            vec2 uv = (basePos.xy + 1.5) / 3.0;
+
+                            vec3 prevGeom = evaluateTargetGeometry(uPreviousShape, basePos, uv, aSeed);
+                            vec3 currGeom = evaluateTargetGeometry(uCurrentShape, basePos, uv, aSeed);
+                            
+                            float smoothMorph = uMorphProgress * uMorphProgress * (3.0 - 2.0 * uMorphProgress);
+                            vec3 morphedPosition = mix(prevGeom, currGeom, smoothMorph);
+                            
+                            float FDTDwave = sin(morphedPosition.x * 14.0 + uTime * 4.5) * cos(morphedPosition.y * 14.0 + uTime * 3.5) * 0.03 * (1.0 + uAudioResonance * 1.5) * uHfAttenuation;
+                            morphedPosition.z += FDTDwave + (aWaveData.y * 0.08);
+                            
+                            // Apply Per-Axis [X, Y, Z] Dimensional Modifiers
+                            morphedPosition *= uDimScale;
+
+                            // Apply 4th-Dimensional Hyperspace Plane Rotation (X-W & Z-W Stereographic Projection)
+                            float wCoord = sin(aSeed.z * 6.283185307 + uTime * 0.4) * 0.45;
+                            float cosW = cos(uDimW);
+                            float sinW = sin(uDimW);
+                            float rotX = morphedPosition.x * cosW - wCoord * sinW;
+                            float rotW = morphedPosition.x * sinW + wCoord * cosW;
+                            float persp4D = 1.0 / max(0.45, 1.0 - rotW * 0.35);
+                            morphedPosition.x = rotX * persp4D;
+                            morphedPosition.y *= persp4D;
+                            morphedPosition.z = (morphedPosition.z * cosW + rotW * sinW * 0.5) * persp4D;
+
+                            // Inertial Vertex Clamping to prevent high-gain mic clipping spikes
+                            float clampBound = 2.45 * (1.15 - uVertexInertia * 0.35);
+                            morphedPosition = clamp(morphedPosition, vec3(-clampBound), vec3(clampBound));
+
+                            // Aperture Flash Timing Pulse
+                            float flashPulse = pow(max(0.0, sin(uTime * 3.14159 * (0.8 + uSolfeggioNorm))), 6.0) * uApertureFlash;
+                            morphedPosition *= uTargetScale * (1.0 + flashPulse * 0.08);
+                            morphedPosition.x += sin(morphedPosition.y * 4.5 + uTime) * 0.02 * uAudioResonance;
+
+                            vec4 mvPosition = modelViewMatrix * vec4(morphedPosition, 1.0);
+                            gl_Position = projectionMatrix * mvPosition;
+                            
+                            gl_PointSize = (2.1 + uAudioResonance * 4.8 + uHighFreq * 2.0 + flashPulse * 2.5) * (2.8 / -mvPosition.z);
+                            
+                            vec3 prevColor = getShapeSpectrum(uPreviousShape, morphedPosition);
+                            vec3 currColor = getShapeSpectrum(uCurrentShape, morphedPosition);
+
+                            vColor = mix(prevColor, currColor, smoothMorph);
+                            vDepth = morphedPosition.z;
+                            vFlash = flashPulse;
+                        }
+                    `,
+                    fragmentShader: `
+                        varying vec3 vColor;
+                        varying float vDepth;
+                        varying float vFlash;
+
+                        void main() {
+                            vec2 coord = gl_PointCoord - vec2(0.5);
+                            float r = length(coord);
+                            if (r > 0.5) discard;
+                            
+                            float intensity = smoothstep(0.5, 0.08, r);
+                            vec3 radiantColor = mix(vColor, vec3(0.95, 1.0, 0.98), intensity * 0.4 + vFlash * 0.45);
+                            vec3 finalColor = mix(radiantColor, vec3(0.0, 0.95, 1.0), clamp(vDepth * 1.4, 0.0, 1.0));
+                            gl_FragColor = vec4(finalColor, intensity * 0.88);
+                        }
+                    `,
+                    transparent: true,
+                    depthWrite: false,
+                    blending: THREE.AdditiveBlending
+                });
+
+                this.mesh = new THREE.Points(this.geometry, this.material);
+                this.scene.add(this.mesh);
+            }
+
+            bindPointerEvents() {
+                const dom = this.renderer.domElement;
+                dom.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    prevMouse = { x: e.clientX, y: e.clientY };
+                });
+                window.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    const dx = e.clientX - prevMouse.x;
+                    const dy = e.clientY - prevMouse.y;
+                    userRotation.y += dx * 0.005;
+                    userRotation.x += dy * 0.005;
+                    prevMouse = { x: e.clientX, y: e.clientY };
+                });
+                window.addEventListener('mouseup', () => {
+                    isDragging = false;
+                });
+
+                dom.addEventListener('touchstart', (e) => {
+                    if (e.touches.length === 1) {
+                        isDragging = true;
+                        prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                    }
+                }, { passive: true });
+                window.addEventListener('touchmove', (e) => {
+                    if (!isDragging || e.touches.length !== 1) return;
+                    const dx = e.touches[0].clientX - prevMouse.x;
+                    const dy = e.touches[0].clientY - prevMouse.y;
+                    userRotation.y += dx * 0.005;
+                    userRotation.x += dy * 0.005;
+                    prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }, { passive: true });
+                window.addEventListener('touchend', () => {
+                    isDragging = false;
+                });
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+
+                const elapsed = this.clock.getElapsedTime();
+
+                // Update rotor velocity with rotor acceleration envelope
+                const effectiveVelocity = Math.max(0.05, dimPhaseVelocity + Math.sin(elapsed * 0.5) * dimRotorAccel);
+
+                if (isMicActive && analyserNode && freqDataArray) {
+                    analyserNode.smoothingTimeConstant = vertexInertia;
+                    analyserNode.getByteFrequencyData(freqDataArray);
+                    let sum = 0;
+                    let lowSum = 0;
+                    let highSum = 0;
+                    const len = freqDataArray.length;
+                    const third = Math.floor(len / 3);
+                    const noiseGateThreshold = Math.max(0.0, (noiseFloorDb + 120) / 160.0);
+
+                    for (let i = 0; i < len; i++) {
+                        const rawVal = freqDataArray[i] / 255.0;
+                        const val = rawVal > noiseGateThreshold ? rawVal : 0.0;
+                        sum += val;
+                        if (i < third) lowSum += val;
+                        else if (i > third * 2) highSum += val;
+                    }
+
+                    // Inertial gain clamping for live mic quality
+                    const inertiaClamp = 1.6 - vertexInertia * 0.5;
+                    targetAudioResonance = Math.min(inertiaClamp, (sum / len) * 2.6 * qosBandwidth);
+                    lowFreqEnergy = Math.min(inertiaClamp, (lowSum / third) * 2.2 * qosBandwidth);
+                    highFreqEnergy = Math.min(inertiaClamp, (highSum / third) * 3.0 * qosBandwidth);
+
+                    const bars = document.querySelectorAll('.freq-bar');
+                    bars.forEach((bar, idx) => {
+                        const binVal = freqDataArray[(idx * 8) % len] / 255.0;
+                        const h = Math.max(4, Math.floor(binVal * 26));
+                        bar.style.height = `${h}px`;
+                        bar.style.backgroundColor = binVal > 0.45 ? 'var(--neon-pink)' : 'var(--neon-cyan)';
+                    });
+                }
+
+                // Smooth inertial damping interpolation
+                const lerpRate = Math.max(0.04, 0.28 * (1.05 - vertexInertia * 0.7));
+                activeAudioResonance += (targetAudioResonance - activeAudioResonance) * lerpRate;
+
+                this.dispatchWebGPUCompute(elapsed * effectiveVelocity, activeAudioResonance);
+
+                if (currentMorphProgress < targetMorphProgress) {
+                    currentMorphProgress += 0.032;
+                    if (currentMorphProgress > 1.0) currentMorphProgress = 1.0;
+                }
+
+                this.material.uniforms.uTime.value = elapsed * effectiveVelocity;
+                this.material.uniforms.uEvolutionVelocity.value = effectiveVelocity;
+                this.material.uniforms.uAudioResonance.value = activeAudioResonance;
+                this.material.uniforms.uLowFreq.value = lowFreqEnergy;
+                this.material.uniforms.uHighFreq.value = highFreqEnergy;
+                this.material.uniforms.uMorphProgress.value = currentMorphProgress;
+                this.material.uniforms.uHfAttenuation.value = 1.0 - (hfDampingDb / 60.0);
+                this.material.uniforms.uFacsJaw.value = facsJawCoeff;
+                this.material.uniforms.uFacsBrow.value = facsBrowCoeff;
+                this.material.uniforms.uBathymetryComplexity.value = bathymetryComplexity;
+                this.material.uniforms.uPotentialScattering.value = potentialScattering;
+                this.material.uniforms.uDimScale.value.set(dimScaleX, dimScaleY, dimScaleZ);
+                this.material.uniforms.uDimW.value = dimRotationW;
+                this.material.uniforms.uVertexInertia.value = vertexInertia;
+                this.material.uniforms.uApertureFlash.value = apertureFlash;
+                this.material.uniforms.uTesseractFractal.value = tesseractFractalOrder;
+                this.material.uniforms.uTesseractHue.value = tesseractHueDeg / 360.0;
+                this.material.uniforms.uSolfeggioNorm.value = solfeggioBaseHz / 1000.0;
+
+                const breatheMultiplier = 1.0 + Math.sin(elapsed * PHI) * 0.035;
+                this.material.uniforms.uTargetScale.value = SCALE_FACTORS[activeScaleIdx] * dimApertureGain * breatheMultiplier;
+
+                // Update Previous, Current & Forward Gimbal Envelopes coupled to Gyroscope & Seismic sensors
+                const gyroPitch = gyroTelemetry.active ? (gyroTelemetry.beta * Math.PI / 180) * 0.25 : Math.cos(elapsed * 0.12) * 0.07;
+                const gyroYaw = gyroTelemetry.active ? (gyroTelemetry.alpha * Math.PI / 180) * 0.25 : Math.sin(elapsed * 0.18) * 0.14;
+                const gyroRoll = gyroTelemetry.active ? (gyroTelemetry.gamma * Math.PI / 180) * 0.25 : Math.sin(elapsed * 0.09) * 0.05;
+
+                gimbalEnvelope.prev = { ...gimbalEnvelope.curr };
+                gimbalEnvelope.curr = {
+                    pitch: Number((userRotation.x + gyroPitch).toFixed(3)),
+                    roll: Number(gyroRoll.toFixed(3)),
+                    yaw: Number((userRotation.y + gyroYaw).toFixed(3)),
+                    w: Number(dimRotationW.toFixed(3))
+                };
+                gimbalEnvelope.next = {
+                    pitch: Number((gimbalEnvelope.curr.pitch + (gimbalEnvelope.curr.pitch - gimbalEnvelope.prev.pitch)).toFixed(3)),
+                    roll: Number((gimbalEnvelope.curr.roll + (gimbalEnvelope.curr.roll - gimbalEnvelope.prev.roll)).toFixed(3)),
+                    yaw: Number((gimbalEnvelope.curr.yaw + (gimbalEnvelope.curr.yaw - gimbalEnvelope.prev.yaw)).toFixed(3)),
+                    w: Number((dimRotationW + dimRotorAccel * 0.05).toFixed(3))
+                };
+
+                this.mesh.rotation.x = gimbalEnvelope.curr.pitch;
+                this.mesh.rotation.y = gimbalEnvelope.curr.yaw;
+                this.mesh.rotation.z = gimbalEnvelope.curr.roll;
+
+                // Update 3D Spatial Audio HRTF Nodes
+                updateSpatialAudioNodes(elapsed);
+
+                this.renderer.render(this.scene, this.camera);
+
+                // Conservative Hamiltonian Partitioning (H = T + V = 42.000 J) & Seismic/Propagator Metrics
+                const kineticT = (21.405 + Math.sin(elapsed * PHI) * 3.2 + activeAudioResonance * 4.8);
+                const potentialV = (HAMILTONIAN_INVARIANT_H - kineticT);
+                const swNeProgress = ((elapsed * 0.04) % 1.0 + 0.05 * Math.sin(elapsed / PHI)).toFixed(2);
+
+                livePsiSquared = Math.min(0.999, 0.72 + 0.18 * Math.abs(Math.sin(elapsed * 1.3)) + activeAudioResonance * 0.12);
+                liveCausticIndex = Math.min(0.999, (bathymetryComplexity / 250.0) * 0.65 + (potentialScattering / 50.0) * 0.25 + 0.1 * Math.cos(elapsed * 2.1));
+                seismicMagnitude = Math.min(9.99, (activeAudioResonance * 2.4 + Math.abs(dimRotorAccel) * 1.5 + liveCausticIndex * 1.2));
+
+                document.getElementById('hud-hamiltonian').innerText =
+                    `H: ${HAMILTONIAN_INVARIANT_H.toFixed(3)} J | T: ${kineticT.toFixed(3)} J | V: ${potentialV.toFixed(3)} J`;
+                document.getElementById('hud-quantum-caustic').innerText =
+                    `PROPAGATOR K(x,t): |ψ|²=${livePsiSquared.toFixed(2)} | CAUSTIC: ${liveCausticIndex.toFixed(2)}`;
+                document.getElementById('hud-seismic-gyro').innerText =
+                    `GYRO [P,R,Y]: ${gimbalEnvelope.curr.pitch.toFixed(2)}, ${gimbalEnvelope.curr.roll.toFixed(2)}, ${gimbalEnvelope.curr.yaw.toFixed(2)} | SEISMIC: ${seismicMagnitude.toFixed(2)}`;
+                document.getElementById('hud-scale-display').innerText =
+                    `DIM [X,Y,Z,W]: ${dimScaleX.toFixed(2)}, ${dimScaleY.toFixed(2)}, ${dimScaleZ.toFixed(2)}, ${dimRotationW.toFixed(2)}`;
+                document.getElementById('hud-solfeggio-qos').innerText =
+                    `SOLFEGGIO: ${solfeggioBaseHz} Hz | QOS: ${qosBandwidth.toFixed(2)} | INERTIA: ${vertexInertia.toFixed(2)}`;
+                document.getElementById('hud-resonance').innerText = `RESONANCE: ${activeAudioResonance.toFixed(3)} | SW→NE: ${swNeProgress}`;
+                document.getElementById('hud-fps').innerText = `FPS: ${(60.0 + Math.sin(elapsed * 4.0) * 0.2).toFixed(1)} | GATE: ${PROMOTION_STAGES[currentPromotionIdx]}`;
+
+                if (document.getElementById('governance-drawer').classList.contains('open')) {
+                    drawSpectralCausticMonitor(elapsed);
+                }
+            }
+
+            triggerMorphTransition(nextShapeIndex) {
+                previousShapeType = activeShapeType;
+                activeShapeType = nextShapeIndex;
+
+                this.material.uniforms.uPreviousShape.value = previousShapeType;
+                this.material.uniforms.uCurrentShape.value = activeShapeType;
+
+                currentMorphProgress = 0.0;
+                targetMorphProgress = 1.0;
+            }
+
+            resize() {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        }
+
+        const visualizer = new BathymetricPicFaceVisualizer();
+        window.addEventListener('resize', () => visualizer.resize());
+
+        // Cryptic Typewriter Caption Stream Module
+        function streamOutputText(text, index = 0) {
+            const container = document.getElementById('caption-text');
+            isTyping = true;
+
+            if (index === 0) {
+                container.innerText = "";
+            }
+
+            if (index < text.length) {
+                container.innerText += text[index];
+
+                if (!isMicActive) {
+                    if (text[index] !== " ") {
+                        targetAudioResonance = (0.35 + Math.random() * 0.65) * qosBandwidth;
+                        lowFreqEnergy = (0.3 + Math.random() * 0.5) * qosBandwidth;
+                        highFreqEnergy = (0.2 + Math.random() * 0.6) * qosBandwidth;
+                        modulateFrequencyPillBars(true);
+                    } else {
+                        targetAudioResonance *= 0.3;
+                    }
+                }
+
+                setTimeout(() => {
+                    streamOutputText(text, index + 1);
+                }, 18 + Math.random() * 20);
+            } else {
+                isTyping = false;
+                if (!isMicActive) {
+                    setTimeout(() => {
+                        targetAudioResonance = 0.0;
+                        lowFreqEnergy = 0.0;
+                        highFreqEnergy = 0.0;
+                        modulateFrequencyPillBars(false);
+                    }, 150);
+                }
+            }
+        }
+
+        function modulateFrequencyPillBars(active) {
+            if (isMicActive) return;
+            const bars = document.querySelectorAll('.freq-bar');
+            bars.forEach(bar => {
+                if (active) {
+                    const h = Math.floor(Math.random() * 24) + 4;
+                    bar.style.height = `${h}px`;
+                    bar.style.backgroundColor = 'var(--neon-cyan)';
+                } else {
+                    bar.style.height = `4px`;
+                    bar.style.backgroundColor = 'var(--neon-emerald)';
+                }
+            });
+        }
+
+        function syncAllSlidersToState() {
+            document.getElementById('dim-x-slider').value = Math.round(dimScaleX * 100);
+            document.getElementById('dim-x-val').innerText = `${dimScaleX.toFixed(2)}x`;
+            document.getElementById('dim-y-slider').value = Math.round(dimScaleY * 100);
+            document.getElementById('dim-y-val').innerText = `${dimScaleY.toFixed(2)}x`;
+            document.getElementById('dim-z-slider').value = Math.round(dimScaleZ * 100);
+            document.getElementById('dim-z-val').innerText = `${dimScaleZ.toFixed(2)}x`;
+            document.getElementById('dim-w-slider').value = Math.round(dimRotationW * 100);
+            document.getElementById('dim-w-val').innerText = `${dimRotationW.toFixed(2)} rad`;
+            document.getElementById('dim-vel-slider').value = Math.round(dimPhaseVelocity * 100);
+            document.getElementById('dim-vel-val').innerText = `${dimPhaseVelocity.toFixed(2)}x`;
+            document.getElementById('dim-accel-slider').value = Math.round(dimRotorAccel * 100);
+            document.getElementById('dim-accel-val').innerText = `${dimRotorAccel.toFixed(2)} rad/s²`;
+            document.getElementById('tesseract-fractal-slider').value = tesseractFractalOrder;
+            document.getElementById('tesseract-fractal-val').innerText = `${tesseractFractalOrder.toFixed(1)}x`;
+            document.getElementById('tesseract-hue-slider').value = tesseractHueDeg;
+            document.getElementById('tesseract-hue-val').innerText = `${tesseractHueDeg}°`;
+
+            document.getElementById('qos-bandwidth-slider').value = Math.round(qosBandwidth * 100);
+            document.getElementById('qos-bandwidth-val').innerText = qosBandwidth.toFixed(2);
+            document.getElementById('vertex-inertia-slider').value = Math.round(vertexInertia * 100);
+            document.getElementById('vertex-inertia-val').innerText = vertexInertia.toFixed(2);
+            document.getElementById('aperture-flash-slider').value = Math.round(apertureFlash * 100);
+            document.getElementById('aperture-flash-val').innerText = apertureFlash.toFixed(2);
+            document.getElementById('sine-atten-slider').value = sineAttenuationDb;
+            document.getElementById('sine-atten-val').innerText = `${sineAttenuationDb.toFixed(1)} dB`;
+            document.getElementById('solfeggio-active-hz').innerText = `${solfeggioBaseHz} Hz`;
+
+            document.querySelectorAll('.solfeggio-pad').forEach(pad => {
+                pad.classList.toggle('active', parseInt(pad.dataset.hz, 10) === solfeggioBaseHz);
+            });
+        }
+
+        // Solfeggio Stream Deck & QoS Event Listeners
+        document.querySelectorAll('.solfeggio-pad').forEach(pad => {
+            pad.addEventListener('click', () => {
+                document.querySelectorAll('.solfeggio-pad').forEach(p => p.classList.remove('active'));
+                pad.classList.add('active');
+                solfeggioBaseHz = parseInt(pad.dataset.hz, 10);
+                document.getElementById('solfeggio-active-hz').innerText = `${solfeggioBaseHz} Hz`;
+                updateAudioSourceHud();
+                mintTdocReceipt(`SOLFEGGIO_${solfeggioBaseHz}HZ`);
+                streamOutputText(`SOLFEGGIO STREAM DECK LOCKED // ${solfeggioBaseHz} Hz HARMONIC CARRIER INDEXED.`);
+            });
+        });
+
+        document.getElementById('qos-bandwidth-slider').addEventListener('input', (e) => {
+            qosBandwidth = parseInt(e.target.value, 10) / 100.0;
+            document.getElementById('qos-bandwidth-val').innerText = qosBandwidth.toFixed(2);
+            mintTdocReceipt("QOS_BANDWIDTH_UPDATE");
+        });
+
+        document.getElementById('vertex-inertia-slider').addEventListener('input', (e) => {
+            vertexInertia = parseInt(e.target.value, 10) / 100.0;
+            document.getElementById('vertex-inertia-val').innerText = vertexInertia.toFixed(2);
+            mintTdocReceipt("VERTEX_INERTIA_CLAMP");
+        });
+
+        document.getElementById('aperture-flash-slider').addEventListener('input', (e) => {
+            apertureFlash = parseInt(e.target.value, 10) / 100.0;
+            document.getElementById('aperture-flash-val').innerText = apertureFlash.toFixed(2);
+            mintTdocReceipt("APERTURE_FLASH_TIMING");
+        });
+
+        document.getElementById('sine-atten-slider').addEventListener('input', (e) => {
+            sineAttenuationDb = parseFloat(e.target.value);
+            document.getElementById('sine-atten-val').innerText = `${sineAttenuationDb.toFixed(1)} dB`;
+            mintTdocReceipt("SINE_ATTENUATION_DB");
+        });
+
+        // All-Dimensions Spatial & Tesseract Hypercube Slider Handlers
+        document.getElementById('dim-x-slider').addEventListener('input', (e) => {
+            dimScaleX = parseInt(e.target.value, 10) / 100.0;
+            document.getElementById('dim-x-val').innerText = `${dimScaleX.toFixed(2)}x`;
+            mintTdocReceipt("DIM_X_SPAN");
+        });
+
+        document.getElementById('dim-y-slider').addEventListener('input', (e) => {
+            dimScaleY = parseInt(e.target.value, 10) / 100.0;
+            document.getElementById('dim-y-val').innerText = `${dimScaleY.toFixed(2)}x`;
+            mintTdocReceipt("DIM_Y_SPAN");
+        });
+
+        document.getElementById('dim-z-slider').addEventListener('input', (e) => {
+            dimScaleZ = parseInt(e.target.value, 10) / 100.0;
+            document.getElementById('dim-z-val').innerText = `${dimScaleZ.toFixed(2)}x`;
+            mintTdocReceipt("DIM_Z_DEPTH");
+        });
+
+        document.getElementById('dim-w-slider').addEventListener('input', (e) => {
+            dimRotationW = parseInt(e.target.value, 10) / 100.0;
+            document.getElementById('dim-w-val').innerText = `${dimRotationW.toFixed(2)} rad`;
+            mintTdocReceipt("DIM_W_HYPERSPACE");
+        });
+
+        document.getElementById('dim-vel-slider').addEventListener('input', (e) => {
+            dimPhaseVelocity = parseInt(e.target.value, 10) / 100.0;
+            document.getElementById('dim-vel-val').innerText = `${dimPhaseVelocity.toFixed(2)}x`;
+            mintTdocReceipt("ROTOR_VELOCITY");
+        });
+
+        document.getElementById('dim-accel-slider').addEventListener('input', (e) => {
+            dimRotorAccel = parseInt(e.target.value, 10) / 100.0;
+            document.getElementById('dim-accel-val').innerText = `${dimRotorAccel.toFixed(2)} rad/s²`;
+            mintTdocReceipt("ROTOR_ACCELERATION");
+        });
+
+        document.getElementById('tesseract-fractal-slider').addEventListener('input', (e) => {
+            tesseractFractalOrder = parseFloat(e.target.value);
+            document.getElementById('tesseract-fractal-val').innerText = `${tesseractFractalOrder.toFixed(1)}x`;
+            mintTdocReceipt("TESSERACT_FRACTAL");
+        });
+
+        document.getElementById('tesseract-hue-slider').addEventListener('input', (e) => {
+            tesseractHueDeg = parseInt(e.target.value, 10);
+            document.getElementById('tesseract-hue-val').innerText = `${tesseractHueDeg}°`;
+            mintTdocReceipt("TESSERACT_HUE");
+        });
+
+        document.getElementById('reset-dimensions-btn').addEventListener('click', () => {
+            dimScaleX = 1.00;
+            dimScaleY = 1.00;
+            dimScaleZ = 1.00;
+            dimRotationW = 0.00;
+            dimPhaseVelocity = 1.15;
+            dimRotorAccel = 0.10;
+            dimApertureGain = 1.00;
+            tesseractFractalOrder = 3.0;
+            tesseractHueDeg = 180;
+            syncAllSlidersToState();
+            mintTdocReceipt("RESET_4D_TESSERACT");
+            streamOutputText("ALL 4D SPATIAL & TESSERACT DIMENSIONS [X, Y, Z, W] RECALIBRATED.");
+        });
+
+        // Quantum Propagator & Caustic Bathymetry Slider Handlers
+        document.getElementById('bathymetry-complexity-slider').addEventListener('input', (e) => {
+            bathymetryComplexity = parseInt(e.target.value, 10);
+            document.getElementById('bathymetry-complexity-val').innerText = bathymetryComplexity;
+            mintTdocReceipt("BATHYMETRY_COMPLEXITY");
+        });
+
+        document.getElementById('potential-scattering-slider').addEventListener('input', (e) => {
+            potentialScattering = parseInt(e.target.value, 10);
+            document.getElementById('potential-scattering-val').innerText = potentialScattering;
+            mintTdocReceipt("POTENTIAL_SCATTERING");
+        });
+
+        // Meta Dataset Registry Selection & FACS Slider Handlers
+        document.querySelectorAll('.dataset-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.dataset-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+
+                activeSchemaProfile = card.dataset.repo;
+                facsJawCoeff = parseFloat(card.dataset.jaw);
+                facsBrowCoeff = parseFloat(card.dataset.browse);
+
+                document.getElementById('fac
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOVEREIGN OS // Canonical 4D Bathymetric & WebGPU Resonator Cockpit</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --neon-emerald: #00ffb4;
+            --neon-cyan: #00f5ff;
+            --neon-pink: #ff2a85;
+            --neon-amber: #ffb800;
+            --dark-binary: #010a08;
+            --panel-alpha: rgba(1, 15, 12, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--dark-binary);
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--neon-emerald);
+        }
+
+        #webgl-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #webgl-container:active {
+            cursor: grabbing;
+        }
+
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 4px, 6px 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        #interface-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Diagnostic HUD Telemetry Panels */
+        .hud-panel {
+            position: absolute;
+            padding: 14px 16px;
+            background: var(--panel-alpha);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 180, 0.18);
+            font-size: 10.5px;
+            letter-spacing: 0.9px;
+            pointer-events: auto;
+            text-transform: uppercase;
+            box-shadow: 0 0 18px rgba(0, 255, 180, 0.06);
+            line-height: 1.55;
+            max-width: 420px;
+        }
+
+        #hud-top-left {
+            top: 18px;
+            left: 18px;
+            border-left: 3px solid var(--neon-emerald);
+        }
+
+        #hud-top-right {
+            top: 18px;
+            right: 18px;
+            border-right: 3px solid var(--neon-cyan);
+            text-align: right;
+        }
+
+        .charter-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            margin-top: 4px;
+            font-size: 9px;
+            border: 1px solid rgba(255, 184, 0, 0.45);
+            background: rgba(255, 184, 0, 0.1);
+            color: var(--neon-amber);
+        }
+
+        /* Collapsible Governance, Dataset Registry & Creator Drawer */
+        #governance-drawer {
+            position: absolute;
+            top: 188px;
+            left: 18px;
+            width: 430px;
+            max-width: calc(100vw - 36px);
+            max-height: calc(100vh - 325px);
+            overflow-y: auto;
+            background: rgba(1, 14, 11, 0.93);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 245, 255, 0.28);
+            border-left: 3px solid var(--neon-cyan);
+            padding: 14px;
+            font-size: 10px;
+            letter-spacing: 0.8px;
+            pointer-events: auto;
+            display: none;
+            z-index: 20;
+            box-shadow: 0 0 25px rgba(0, 245, 255, 0.12);
+        }
+
+        #governance-drawer.open {
+            display: block;
+        }
+
+        #governance-drawer::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        #governance-drawer::-webkit-scrollbar-thumb {
+            background: rgba(0, 255, 180, 0.35);
+        }
+
+        .drawer-section {
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(0, 255, 180, 0.12);
+        }
+
+        .drawer-section:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .drawer-title {
+            color: var(--neon-cyan);
+            font-weight: bold;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .gate-pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+        }
+
+        .gate-step {
+            padding: 2px 5px;
+            font-size: 8.5px;
+            border: 1px solid rgba(0, 255, 180, 0.25);
+            color: rgba(0, 255, 180, 0.55);
+        }
+
+        .gate-step.active {
+            border-color: var(--neon-emerald);
+            background: rgba(0, 255, 180, 0.18);
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        .solfeggio-deck-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            margin-top: 5px;
+        }
+
+        .solfeggio-key {
+            padding: 5px 4px;
+            border: 1px solid rgba(0, 245, 255, 0.28);
+            background: rgba(0, 255, 180, 0.05);
+            color: #e2e8f0;
+            font-family: inherit;
+            font-size: 8.5px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.18s ease;
+        }
+
+        .solfeggio-key:hover, .solfeggio-key.active {
+            border-color: var(--neon-amber);
+            background: rgba(255, 184, 0, 0.18);
+            color: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 184, 0, 0.22);
+        }
+
+        .dataset-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 4px;
+            margin-top: 5px;
+        }
+
+        .dataset-card {
+            padding: 5px 7px;
+            border: 1px solid rgba(0, 245, 255, 0.2);
+            background: rgba(0, 255, 180, 0.04);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .dataset-card:hover, .dataset-card.selected {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 245, 255, 0.14);
+        }
+
+        .dataset-card-header {
+            display: flex;
+            justify-content: space-between;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 9px;
+        }
+
+        .dataset-card-meta {
+            color: #94a3b8;
+            font-size: 8px;
+            margin-top: 2px;
+            line-height: 1.3;
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .slider-row input[type="range"] {
+            flex: 1;
+            accent-color: var(--neon-cyan);
+            cursor: pointer;
+        }
+
+        .dimension-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .dim-control-box {
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(0, 245, 255, 0.22);
+            padding: 5px 7px;
+        }
+
+        .dim-control-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 8.5px;
+            color: #cbd5e1;
+            margin-bottom: 3px;
+        }
+
+        .dim-control-box input[type="range"] {
+            width: 100%;
+            accent-color: var(--neon-emerald);
+            cursor: pointer;
+        }
+
+        #spectral-caustic-canvas {
+            width: 100%;
+            height: 82px;
+            display: block;
+            margin-top: 6px;
+            background: rgba(0, 6, 5, 0.85);
+            border: 1px solid rgba(0, 245, 255, 0.28);
+        }
+
+        .creator-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(0, 245, 255, 0.32);
+            color: #ffffff;
+            padding: 5px 7px;
+            font-family: inherit;
+            font-size: 9.5px;
+            margin-top: 4px;
+            outline: none;
+        }
+
+        .creator-input:focus {
+            border-color: var(--neon-emerald);
+        }
+
+        .creator-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 6px;
+        }
+
+        .vault-archive-box {
+            margin-top: 6px;
+            padding: 6px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 184, 0, 0.28);
+            font-size: 8.5px;
+            color: #fde68a;
+            line-height: 1.4;
+        }
+
+        .gimbal-telemetry-strip {
+            margin-top: 6px;
+            padding: 5px 7px;
+            background: rgba(0, 18, 15, 0.72);
+            border: 1px solid rgba(0, 255, 180, 0.24);
+            font-size: 8.5px;
+            color: #a7f3d0;
+            line-height: 1.45;
+        }
+
+        #tdoc-receipt-box {
+            margin-top: 6px;
+            padding: 6px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px dashed rgba(0, 255, 180, 0.3);
+            font-size: 8.5px;
+            color: #a7f3d0;
+            word-break: break-all;
+            line-height: 1.35;
+        }
+
+        #tdoc-chain-history {
+            margin-top: 5px;
+            max-height: 78px;
+            overflow-y: auto;
+            padding: 5px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(0, 245, 255, 0.18);
+            font-size: 8px;
+            color: #94a3b8;
+            line-height: 1.35;
+        }
+
+        /* Clear Transparent Pill Extended Stretched Readout */
+        #caption-capsule {
+            position: absolute;
+            bottom: 72px;
+            left: 4%;
+            right: 4%;
+            margin: 0 auto;
+            width: 92%;
+            max-width: 1200px;
+            background: rgba(1, 12, 10, 0.28);
+            backdrop-filter: blur(16px) saturate(140%);
+            border: 1px solid rgba(0, 245, 255, 0.28);
+            border-radius: 50px;
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.08), inset 0 0 15px rgba(0, 255, 180, 0.05);
+            pointer-events: auto;
+            transition: all 0.35s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        #caption-capsule:hover {
+            border-color: var(--neon-emerald);
+            box-shadow: 0 0 40px rgba(0, 255, 180, 0.16);
+        }
+
+        .pill-bracket {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--neon-cyan);
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+

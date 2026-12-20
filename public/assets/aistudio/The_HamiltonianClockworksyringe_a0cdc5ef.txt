@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quantum Pauli-X &amp; Chudnovsky π Palindromic Straddle Visualizer</title>
+  <style>
+    :root {
+      --bg-void: #05080f;
+      --bg-panel: #0b1120;
+      --bg-card: #10182b;
+      --border-subtle: #1e293b;
+      --border-glow: #38bdf8;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header & Telemetry Ribbon */
+    header {
+      background: linear-gradient(180deg, #0d1528 0%, #070b14 100%);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.9rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .brand-glyph {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: radial-gradient(circle at 30% 30%, #38bdf8, #4f46e5);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #fff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #f8fafc;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      color: var(--accent-cyan);
+    }
+
+    .telemetry-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      padding: 0.32rem 0.65rem;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .pill strong {
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    .pill.emerald strong { color: var(--accent-emerald); }
+    .pill.amber strong { color: var(--accent-amber); }
+    .pill.indigo strong { color: var(--accent-indigo); }
+    .pill.rose strong { color: var(--accent-rose); }
+
+    /* Main Grid Layout */
+    main {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 1rem;
+      padding: 1rem;
+      flex: 1;
+      max-width: 1720px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Sidebar Controls */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.95rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .badge.rose {
+      background: rgba(251, 113, 133, 0.14);
+      color: #fda4af;
+      border-color: rgba(251, 113, 133, 0.3);
+    }
+
+    /* Controls & Inputs */
+    .control-group {
+      margin-bottom: 0.75rem;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+      font-family: var(--font-mono);
+    }
+
+    .control-label span.val {
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 4px;
+    }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: #070c17;
+      border: 1px solid #1e293b;
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 0.45rem 0.6rem;
+      border-radius: 6px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="text"]:focus, select:focus, textarea:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .burst-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.35rem;
+    }
+
+    button {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.5rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: #131d33;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+
+    button:hover {
+      border-color: var(--accent-cyan);
+      background: #192744;
+    }
+
+    button.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent-cyan);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    button.primary:hover {
+      filter: brightness(1.1);
+    }
+
+    button.emerald {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+
+    button.amber {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: #f59e0b;
+      color: #fcd34d;
+    }
+
+    button.rose {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: #f43f5e;
+      color: #fda4af;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+    }
+
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.4rem;
+    }
+
+    /* Qubit Gate Switches */
+    .qubit-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.45rem;
+    }
+
+    .qubit-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 0.5rem 0.35rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .qubit-card.x-active {
+      border-color: var(--accent-amber);
+      background: rgba(251, 191, 36, 0.1);
+      box-shadow: inset 0 0 10px rgba(251, 191, 36, 0.15);
+    }
+
+    .qubit-card .q-name {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .qubit-card .q-state {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0.15rem 0;
+      color: #f8fafc;
+    }
+
+    .qubit-card .q-gate {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      padding: 0.1rem 0.3rem;
+      border-radius: 4px;
+      display: inline-block;
+      background: #1e293b;
+      color: var(--text-muted);
+    }
+
+    .qubit-card.x-active .q-gate {
+      background: var(--accent-amber);
+      color: #090d16;
+      font-weight: 700;
+    }
+
+    /* Right Workspace Stage */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-width: 0;
+    }
+
+    .visual-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 1280px) {
+      .visual-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 310px;
+      background: radial-gradient(circle at center, #0c1527 0%, #05080f 100%);
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-overlay {
+      position: absolute;
+      top: 0.55rem;
+      left: 0.65rem;
+      right: 0.65rem;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    /* 16-State Basis Amplitude Bars */
+    .basis-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.4rem;
+      margin-top: 0.65rem;
+    }
+
+    @media (max-width: 600px) {
+      .basis-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .basis-cell {
+      background: var(--bg-card);
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 0.35rem 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .basis-cell.highlight-source {
+      border-color: var(--accent-cyan);
+    }
+
+    .basis-cell.highlight-target {
+      border-color: var(--accent-emerald);
+    }
+
+    .basis-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(129, 140, 248, 0.35));
+      z-index: 0;
+      transition: width 0.08s linear;
+    }
+
+    .basis-cell.highlight-target .basis-fill {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.28), rgba(52, 211, 153, 0.42));
+    }
+
+    .basis-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Chudnovsky & Palindromic Straddle Section */
+    .chudnovsky-box {
+      background: #070c17;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 0.7rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    .pi-stream {
+      word-break: break-all;
+      color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.05);
+      border: 1px solid rgba(16, 185, 129, 0.18);
+      border-radius: 6px;
+      padding: 0.55rem;
+      max-height: 86px;
+      overflow-y: auto;
+      line-height: 1.45;
+      margin-bottom: 0.65rem;
+    }
+
+    .pi-stream span.hl {
+      background: rgba(251, 191, 36, 0.28);
+      color: #fef08a;
+      border-radius: 2px;
+      padding: 0 2px;
+    }
+
+    .straddle-table-wrap {
+      max-height: 225px;
+      overflow-y: auto;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    th {
+      background: #0f172a;
+      color: var(--text-muted);
+      text-align: left;
+      padding: 0.45rem 0.6rem;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    td {
+      padding: 0.4rem 0.6rem;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.55);
+      color: var(--text-main);
+    }
+
+    tr.palindrome-hit {
+      background: rgba(52, 211, 153, 0.09);
+    }
+
+    tr.palindrome-hit td {
+      color: #a7f3d0;
+    }
+
+    .tag-scale {
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      background: rgba(129, 140, 248, 0.16);
+      color: #c7d2fe;
+      border: 1px solid rgba(129, 140, 248, 0.3);
+    }
+
+    .tag-pal {
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      background: rgba(52, 211, 153, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+
+    /* =======================================================================
+       4. SPACE-AS-DATA & MULTI-LANGUAGE CODEC APPARATUS STYLES
+       ======================================================================= */
+    .space-codec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 0.9rem;
+    }
+
+    @media (max-width: 1200px) {
+      .space-codec-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .space-tape-box {
+      background: #060a14;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    .space-tape-visual {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px;
+      background: #03060c;
+      border: 1px dashed rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      padding: 0.55rem;
+      min-height: 54px;
+      margin: 0.45rem 0;
+      overflow-x: auto;
+    }
+
+    .space-quantum {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 22px;
+      min-width: 14px;
+      padding: 0 3px;
+      border-radius: 3px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #7dd3fc;
+      font-size: 0.66rem;
+    }
+
+    .space-anchor {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 3px;
+      background: rgba(251, 191, 36, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      font-weight: 700;
+      font-size: 0.68rem;
+    }
+
+    .attr-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.45rem;
+    }
+
+    .attr-chip {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      padding: 0.18rem 0.45rem;
+      border-radius: 4px;
+      background: #10182b;
+      border: 1px solid #1e293b;
+      color: #cbd5e1;
+    }
+
+    .attr-chip b {
+      color: var(--accent-cyan);
+    }
+
+    .codec-controls-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.45rem;
+      margin-bottom: 0.6rem;
+    }
+
+    @media (max-width: 720px) {
+      .codec-controls-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* Diagnostic Console Stream */
+    .console-log {
+      background: #04070d;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 0.55rem 0.7rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      height: 112px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .log-line {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      background: #0f172a;
+      border: 1px solid var(--accent-cyan);
+      color: #f8fafc;
+      padding: 0.6rem 0.9rem;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 50;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-glyph">U(θ)</div>
+      <div>
+        <h1>Quantum Pauli-X, Chudnovsky π &amp; Space-As-Data Workbench</h1>
+        <span>|0101⟩ ↔ |1111⟩ Unitary · ±∂θ · BigInt π Straddle · SAMD Space-As-Data &amp; Cubic n³ Scale Codec</span>
+      </div>
+    </div>
+
+    <div class="telemetry-strip">
+      <div class="pill">BURST: <strong id="hud-burst">8x / frame</strong></div>
+      <div class="pill indigo">θ PHASE: <strong id="hud-theta">0.0000 rad</strong></div>
+      <div class="pill">±∂θ STEP: <strong id="hud-dtheta">+0.0157 rad</strong></div>
+      <div class="pill emerald">P(|1111⟩): <strong id="hud-p1111">0.00%</strong></div>
+      <div class="pill rose">SPACE WEIGHT: <strong id="hud-space-weight">0 Δs</strong></div>
+      <div class="pill amber">STRADDLE HITS: <strong id="hud-hits">0</strong></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Control Column -->
+    <aside class="sidebar">
+      <!-- 1. Sub-Frame Burst Stepping -->
+      <section class="panel">
+        <div class="panel-header">
+          <span class="panel-title">1. Sub-Frame Burst Stepping</span>
+          <span class="badge" id="step-counter">STEP 0</span>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Sub-Steps Per Frame</span>
+            <span class="val" id="burst-val">8x</span>
+          </div>
+          <div class="burst-grid" id="burst-buttons">
+            <button data-burst="1">1x</button>
+            <button data-burst="2">2x</button>
+            <button data-burst="4">4x</button>
+            <button data-burst="8" class="active">8x</button>
+            <button data-burst="16">16x</button>
+            <button data-burst="32">32x</button>
+            <button data-burst="48">48x</button>
+            <button data-burst="64">64x</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>±∂θ Angular Velocity</span>
+            <span class="val" id="dtheta-val">+0.0157 rad</span>
+          </div>
+          <input type="range" id="dtheta-slider" min="-0.08" max="0.08" step="0.0005" value="0.0157" />
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-play" class="primary">❚❚ Pause Stream</button>
+          <button id="btn-step">+1 Burst Step</button>
+        </div>
+        <div class="btn-row" style="margin-top: 0.45rem;">
+          <button id="btn-invert-theta" class="amber">Invert ±∂θ Sign</button>
+          <button id="btn-reset">Reset |0101⟩</button>
+        </div>
+      </section>
+
+      <!-- 2. 4-Qubit Unitary Pauli-X Gate Matrix -->
+      <section class="panel">
+        <div class="panel-header">
+          <span class="panel-title">2. 4-Qubit Pauli-X Coupling</span>
+          <span class="badge">U_X(θ) = exp(-i θ/2 · H_X)</span>
+        </div>
+
+        <p style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 0.6rem;">
+          Initial state <strong style="color: var(--accent-cyan);">|0101⟩</strong> (q[0]=0, q[1]=1, q[2]=0, q[3]=1). Toggle active Pauli-X channels (default X₀ ⊗ I₁ ⊗ X₂ ⊗ I₃ drives exact transition into <strong style="color: var(--accent-emerald);">|1111⟩</strong> at θ = π).
+        </p>
+
+        <div class="qubit-grid" id="qubit-toggles">
+          <div class="qubit-card x-active" data-q="0">
+            <div class="q-name">q[0] (MSB)</div>
+            <div class="q-state" id="q0-bit">0 → 1</div>
+            <div class="q-gate">Pauli-X</div>
+          </div>
+          <div class="qubit-card" data-q="1">
+            <div class="q-name">q[1]</div>
+            <div class="q-state" id="q1-bit">1 → 1</div>
+            <div class="q-gate">Identity I</div>
+          </div>
+          <div class="qubit-card x-active" data-q="2">
+            <div class="q-name">q[2]</div>
+            <div class="q-state" id="q2-bit">0 → 1</div>
+            <div class="q-gate">Pauli-X</div>
+          </div>
+          <div class="qubit-card" data-q="3">
+            <div class="q-name">q[3] (LSB)</div>
+            <div class="q-state" id="q3-bit">1 → 1</div>
+            <div class="q-gate">Identity I</div>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-top: 0.65rem;">
+          <button id="btn-snap-pi" class="emerald">Snap θ = π (|1111⟩)</button>
+          <button id="btn-snap-half">Snap θ = π/2 (Superpos)</button>
+        </div>
+      </section>
+
+      <!-- 3. BigInt Chudnovsky π & Straddle Engine -->
+      <section class="panel">
+        <div class="panel-header">
+          <span class="panel-title">3. BigInt Chudnovsky &amp; Straddle</span>
+          <span class="badge" id="pi-digits-badge">160 Digits</span>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Chudnovsky Precision (Digits)</span>
+            <span class="val" id="digits-val">160</span>
+          </div>
+          <input type="range" id="digits-slider" min="64" max="320" step="16" value="160" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Index n (0 + √(2n) + √(2n+1))</span>
+            <span class="val" id="n-val">n = 1</span>
+          </div>
+          <input type="range" id="n-slider" min="1" max="500" step="1" value="1" />
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-recompute-pi" class="primary">Compute BigInt π</button>
+          <button id="btn-scan-batch" class="emerald">Scan +25 n Straddles</button>
+        </div>
+      </section>
+
+      <!-- 4. SAMD Space-As-Data & Cubic Scale Apparatus -->
+      <section class="panel">
+        <div class="panel-header">
+          <span class="panel-title">4. Space-As-Data &amp; Cubic n³ Codec</span>
+          <span class="badge rose">1:1 Δs ↔ Δt ↔ n³</span>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Target Encoding Language</span>
+            <span class="val" id="codec-lang-label">RUNIC-BASE16</span>
+          </div>
+          <select id="codec-lang-select">
+            <option value="RUNIC">Elder Futhark Runic (ᚠᚢᚦᚨᚱᚲ...)</option>
+            <option value="DECIMAL_CUBIC">Decimal-Cubic Digit Space (0–9 · n³)</option>
+            <option value="GEOMETRIC">Geometric Space-Glyphs (▪▫▲△◆◇...)</option>
+            <option value="KET_QUBIT">4-Qubit Ket Basis Tokens (|0000⟩..|1111⟩)</option>
+            <option value="LATIN_HEX">Latin Hexadecimal Stream (0–F)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Payload / Space-Interval Input</span>
+            <span class="val" id="samd-ratio-label">Compact: 1.00x</span>
+          </div>
+          <input type="text" id="samd-input" value="0101->1111:PI" placeholder="Enter text or space-delimited tokens..." />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Attribute Filter &amp; Sort Mode</span>
+          </div>
+          <div class="btn-row">
+            <select id="codec-filter-select">
+              <option value="ALL">Filter: All Stages</option>
+              <option value="PALINDROME">Filter: Palindromic Only</option>
+              <option value="CUBIC_SYNC">Filter: n³ Scale Matched</option>
+              <option value="HIGH_WEIGHT">Filter: Weight ≥ 8 Δs</option>
+            </select>
+            <select id="codec-sort-select">
+              <option value="STAGE_ASC">Sort: Stage n ↑</option>
+              <option value="WEIGHT_DESC">Sort: Space Weight ↓</option>
+              <option value="CUBIC_DESC">Sort: Cubic n³ ↓</option>
+              <option value="PAL_FIRST">Sort: Palindromes First</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-encode-samd" class="primary">Encode Space-Data</button>
+          <button id="btn-decode-samd" class="amber">Decode Space → Text</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Visualization Workspace -->
+    <div class="workspace">
+      <div class="visual-grid">
+        <!-- Left Visual: Unitary Phase & Bloch-Torus Canvas -->
+        <section class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Unitary Statevector &amp; ±∂θ Phase Torus</span>
+            <span class="badge" id="fidelity-badge">Fidelity(|1111⟩): 0.0000</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="quantum-canvas"></canvas>
+            <div class="canvas-overlay">
+              <span>|0101⟩ → cos²(θ/2) vs |1111⟩ → sin²(θ/2)</span>
+              <span id="canvas-fps">60 FPS · SUB-STEP SYNC</span>
+            </div>
+          </div>
+
+          <!-- 16-Basis State Probabilities -->
+          <div class="basis-grid" id="basis-grid"></div>
+        </section>
+
+        <!-- Right Visual: Chudnovsky π & Pico-to-Nano Palindromic Straddle Matcher -->
+        <section class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Chudnovsky π &amp; Pico→Nano Straddle Matcher</span>
+            <span class="badge" id="chudnovsky-time">0.0 ms</span>
+          </div>
+
+          <div class="chudnovsky-box">
+            <div style="display:flex; justify-content:space-between; color:var(--text-muted); margin-bottom:0.35rem; font-size:0.7rem;">
+              <span>EXACT BIGINT CHUDNOVSKY π EXPANSION:</span>
+              <span id="pi-terms-info">12 binary-split terms</span>
+            </div>
+            <div class="pi-stream" id="pi-stream">3.14159265358979323846...</div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+              <span style="font-size:0.7rem; color:var(--text-muted);">
+                FORMULA: <strong style="color:#f8fafc;">S(n) = 0 + √(2n) + √(2n+1)</strong> across 10⁻¹² (pico) → 10⁻⁹ (nano)
+              </span>
+            </div>
+
+            <div class="straddle-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>n</th>
+                    <th>Scale</th>
+                    <th>0 + √(2n) + √(2n+1) Tail</th>
+                    <th>π Straddle / Palindrome</th>
+                  </tr>
+                </thead>
+                <tbody id="straddle-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Apparatus Panel: SAMD Space-As-Data Matrix, Multi-Language Codec & 1:1 Cubic n³ Palindromic Matcher -->
+      <section class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Space-As-Data (SAMD) Interval Matrix · Multi-Language Attribute Codec · 1:1 Cubic (n³) Scale Stage</span>
+          <div style="display:flex; gap:0.4rem; align-items:center;">
+            <span class="badge" id="samd-stage-badge">Stage n=1 · n³=1 · Δs_min=10⁻¹²</span>
+            <button id="btn-copy-encoded" style="padding:0.2rem 0.5rem; font-size:0.68rem;">Copy Encoded Space</button>
+          </div>
+        </div>
+
+        <div class="space-codec-grid">
+          <!-- Left: Physical Space-As-Data Tape & Metadata Compaction -->
+          <div class="space-tape-box">
+            <div style="display:flex; justify-content:space-between; color:var(--text-muted); font-size:0.7rem;">
+              <span>SPACE-AS-DATA TAPE (INTERVAL WIDTH = DATA WEIGHT):</span>
+              <span id="samd-bytes-saved" style="color:var(--accent-emerald);">Metadata Compacted: 0%</span>
+            </div>
+
+            <div class="space-tape-visual" id="space-tape-visual"></div>
+
+            <div class="control-group" style="margin-top:0.5rem;">
+              <div class="control-label">
+                <span>Encoded Language Stream (Space-Weighted)</span>
+                <span class="val" id="decoded-verify-tag">VERIFIED 1:1</span>
+              </div>
+              <input type="text" id="encoded-output-field" readonly />
+            </div>
+
+            <div class="attr-chips" id="samd-attr-chips"></div>
+          </div>
+
+          <!-- Right: Sorted & Filtered Multi-Language Attribute Table with Cubic n³ & Palindromic Time Sync -->
+          <div class="straddle-table-wrap" style="max-height: 215px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Stage n</th>
+                  <th>Token / Glyph</th>
+                  <th>Space Weight (Δs)</th>
+                  <th>Cubic Scale (n³ → 10⁻ᵏ)</th>
+                  <th>1:1 Time / Palindrome</th>
+                  <th>Attributes</th>
+                </tr>
+              </thead>
+              <tbody id="samd-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Console Stream -->
+      <section class="panel" style="padding: 0.75rem 0.95rem;">
+        <div class="panel-header" style="margin-bottom: 0.45rem;">
+          <span class="panel-title">&lt;__&gt; loc=console · Deterministic Sub-Step, Straddle &amp; Space-Codec Telemetry</span>
+          <button id="btn-clear-log" style="padding: 0.2rem 0.5rem; font-size: 0.68rem;">Clear Stream</button>
+        </div>
+        <div class="console-log" id="console-log"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. ARBITRARY-PRECISION BIGINT MATH (CHUDNOVSKY PI + INTEGER SQRT)
+      // =========================================================================
+      function bigIntSqrt(value) {
+        if (value < 0n) throw new Error('Negative BigInt sqrt');
+        if (value < 2n) return value;
+        let x0 = 1n << (BigInt(value.toString(2).length + 1) >> 1n);
+        let x1 = (x0 + value / x0) >> 1n;
+        while (x1 < x0) {
+          x0 = x1;
+          x1 = (x0 + value / x0) >> 1n;
+        }
+        return x0;
+      }
+
+      function computeChudnovskyPi(digits) {
+        const t0 = performance.now();
+        const extraGuard = 14n;
+        const precision = BigInt(digits) + extraGuard;
+        const scale = 10n ** precision;
+
+        const C = 640320n;
+        const C3_OVER_24 = (C * C * C) / 24n;
+        const numTerms = Math.ceil((digits + 14) / 14.1816) + 1;
+
+        function binarySplit(a, b) {
+          if (b - a === 1) {
+            const k = BigInt(a);
+            if (k === 0n) {
+              return { P: 1n, Q: 1n, T: 13591409n };
+            }
+            const P = (6n * k - 5n) * (2n * k - 1n) * (6n * k - 1n);
+            const Q = k * k * k * C3_OVER_24;
+            let T = P * (13591409n + 545140134n * k);
+            if (k % 2n === 1n) T = -T;
+            return { P, Q, T };
+          }
+          const m = (a + b) >> 1;
+          const left = binarySplit(a, m);
+          const right = binarySplit(m, b);
+          return {
+            P: left.P * right.P,
+            Q: left.Q * right.Q,
+            T: left.T * right.Q + left.P * right.T
+          };
+        }
+
+        const { Q, T } = binarySplit(0, numTerms);
+        const sqrt10005 = bigIntSqrt(10005n * scale * scale);
+        const piScaled = (Q * 426880n * sqrt10005) / T;
+        const piStrRaw = piScaled.toString();
+        const truncated = piStrRaw.slice(0, digits + 1);
+        const formatted = truncated[0] + '.' + truncated.slice(1);
+        const elapsedMs = performance.now() - t0;
+
+        return {
+          piDigitsOnly: truncated,
+          formatted,
+          terms: numTerms,
+          elapsedMs
+        };
+      }
+
+      function evaluateStraddle(n, piDigitsOnly) {
+        const bigN = BigInt(n);
+        const fixedScale = 10n ** 64n;
+        const scaleSq = fixedScale * fixedScale;
+
+        const sqrt2n = bigIntSqrt(2n * bigN * scaleSq);
+        const sqrt2n1 = bigIntSqrt((2n * bigN + 1n) * scaleSq);
+        const sumScaled = 0n + sqrt2n + sqrt2n1;
+
+        const rawStr = sumScaled.toString().padStart(65, '0');
+        const intPart = rawStr.slice(0, rawStr.length - 64);
+        const fracPart = rawStr.slice(rawStr.length - 64);
+
+        const nanoToPicoWindow = fracPart.slice(8, 18);
+        const picoSlice = fracPart.slice(11, 17);
+        const nanoSlice = fracPart.slice(8, 14);
+
+        let bestPalindrome = null;
+        for (let len = nanoToPicoWindow.length; len >= 4; len--) {
+          for (let i = 0; i <= nanoToPicoWindow.length - len; i++) {
+            const sub = nanoToPicoWindow.slice(i, i + len);
+            const rev = sub.split('').reverse().join('');
+            if (sub === rev) {
+              bestPalindrome = sub;
+              break;
+            }
+          }
+          if (bestPalindrome) break;
+        }
+
+        let piMatchIndex = -1;
+        let matchedStr = '';
+        for (let len = 6; len >= 4; len--) {
+          for (let i = 0; i <= nanoToPicoWindow.length - len; i++) {
+            const candidate = nanoToPicoWindow.slice(i, i + len);
+            const idx = piDigitsOnly.indexOf(candidate);
+            if (idx !== -1) {
+              piMatchIndex = idx;
+              matchedStr = candidate;
+              break;
+            }
+          }
+          if (piMatchIndex !== -1) break;
+        }
+
+        const scaleTag = bestPalindrome
+          ? '10⁻¹² PICO-PAL'
+          : (piMatchIndex !== -1 ? '10⁻⁹ NANO-STRAD' : '10⁻¹²→10⁻⁹');
+
+        return {
+          n,
+          intPart,
+          nanoSlice,
+          picoSlice,
+          nanoToPicoWindow,
+          bestPalindrome,
+          piMatchIndex,
+          matchedStr,
+          scaleTag,
+          isHit: Boolean(bestPalindrome || piMatchIndex !== -1)
+        };
+      }
+
+      // =========================================================================
+      // 2. SPACE-AS-DATA (SAMD) MULTI-LANGUAGE CODEC & CUBIC n^3 PALINDROME ENGINE
+      // =========================================================================
+      const LANGUAGE_TABLES = {
+        RUNIC: ['ᚠ', 'ᚢ', 'ᚦ', 'ᚨ', 'ᚱ', 'ᚲ', 'ᚷ', 'ᚹ', 'ᚺ', 'ᚾ', 'ᛁ', 'ᛃ', 'ᛇ', 'ᛈ', 'ᛉ', 'ᛊ'],
+        DECIMAL_CUBIC: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '₀', '₁', '₂', '₃', '₄', '₅'],
+        GEOMETRIC: ['▪', '▫', '▲', '△', '◆', '◇', '●', '○', '■', '□', '✦', '✧', '⬟', '⬠', '⬢', '⬡'],
+        KET_QUBIT: [
+          '|0000⟩', '|0001⟩', '|0010⟩', '|0011⟩',
+          '|0100⟩', '|0101⟩', '|0110⟩', '|0111⟩',
+          '|1000⟩', '|1001⟩', '|1010⟩', '|1011⟩',
+          '|1100⟩', '|1101⟩', '|1110⟩', '|1111⟩'
+        ],
+        LATIN_HEX: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F']
+      };
+
+      function isPalindromicString(str) {
+        if (!str || str.length < 2) return true;
+        const clean = str.replace(/[^0-9A-Za-z]/g, '');
+        if (clean.length < 2) return true;
+        return clean === clean.split('').reverse().join('');
+      }
+
+      /**
+       * Encodes an input string into Space-As-Data (SAMD) intervals:
+       * Each character byte is split into high/low nibbles (0..15).
+       * Instead of storing metadata headers, the nibble's value `w` is encoded
+       * directly as `w + 1` smallest measurable space increments (Δs_min = 10^-12)
+       * separating linguistic anchor glyphs, with 1:1 cubic n^3 scale alignment.
+       */
+      function encodeSpaceAsData(rawText, langKey, piDigitsOnly) {
+        const glyphs = LANGUAGE_TABLES[langKey] || LANGUAGE_TABLES.RUNIC;
+        const records = [];
+        let totalSpaceQuanta = 0;
+        let encodedStreamParts = [];
+
+        for (let i = 0; i < rawText.length; i++) {
+          const code = rawText.charCodeAt(i) & 0xff;
+          const hi = (code >> 4) & 0x0f;
+          const lo = code & 0x0f;
+
+          const stageN = i + 1;
+          const cubicN3 = BigInt(stageN) ** 3n;
+          // Reduced decimal space metric: n^3 scaled to 10^-12 (pico-space)
+          const reducedDecimal = (Number(cubicN3 % 1000000n) / 1e12).toExponential(3);
+          const cubicDigits = cubicN3.toString();
+
+          // Space weight = exact count of smallest measurable space units (hi + 1) + (lo + 1)
+          const spaceWeight = (hi + 1) + (lo + 1);
+          totalSpaceQuanta += spaceWeight;
+
+          // Physical space gap string where count of spaces IS the data payload
+          const spaceGapHi = '\u00A0'.repeat(hi + 1);
+          const spaceGapLo = '\u00A0'.repeat(lo + 1);
+
+          const glyphHi = glyphs[hi];
+          const glyphLo = glyphs[lo];
+          const tokenPair = `${glyphHi}${glyphLo}`;
+
+          // 1:1 Palindromic symmetry check across cubic digits, space weight, and pi straddle
+          const cubicPal = isPalindromicString(cubicDigits);
+          const pairPal = hi === lo || isPalindromicString(`${hi}${lo}${hi}`);
+          const weightStr = String(spaceWeight).padStart(2, '0');
+          const piStraddleIdx = piDigitsOnly ? piDigitsOnly.indexOf(weightStr) : -1;
+          const isPalindromic = cubicPal || pairPal;
+
+          const attributes = [
+            `W:${spaceWeight}Δs`,
+            `n³:${cubicDigits}`,
+            isPalindromic ? 'PAL:1:1' : 'ASYM',
+            piStraddleIdx !== -1 ? `π@${piStraddleIdx}` : 'LOCAL'
+          ];
+
+          encodedStreamParts.push(`${glyphHi}${spaceGapHi}${glyphLo}${spaceGapLo}`);
+
+          records.push({
+            stageN,
+            char: rawText[i],
+            byteVal: code,
+            hi,
+            lo,
+            tokenPair,
+            spaceWeight,
+            cubicN3,
+            cubicDigits,
+            reducedDecimal,
+            isPalindromic,
+            piStraddleIdx,
+            attributes
+          });
+        }
+
+        // Metadata compaction calculation:
+        // Traditional JSON/TLV metadata per byte takes ~24 bytes; SAMD uses 0 header bytes
+        // because space width itself encodes the nibble weight.
+        const traditionalBytes = rawText.length * 24;
+        const samdHeaderBytes = 0;
+        const compactedPct = rawText.length > 0 ? Math.round(((traditionalBytes - samdHeaderBytes) / traditionalBytes) * 100) : 0;
+
+        return {
+          rawText,
+          langKey,
+          records,
+          totalSpaceQuanta,
+          encodedStream: encodedStreamParts.join('·'),
+          compactedPct
+        };
+      }
+
+      /**
+       * Decodes a Space-As-Data (SAMD) encoded stream back into the original string
+       * purely by measuring the space-interval lengths between anchors.
+       */
+      function decodeSpaceAsData(encodedStream) {
+        if (!encodedStream) return '';
+        const segments = encodedStream.split('·');
+        let decoded = '';
+
+        for (const seg of segments) {
+          if (!seg) continue;
+          // Count consecutive non-breaking spaces (\u00A0) or regular spaces in each gap
+          const spaceRuns = seg.match(/[\u00A0 ]+/g);
+          if (spaceRuns && spaceRuns.length >= 2) {
+            const hi = Math.max(0, Math.min(15, spaceRuns[0].length - 1));
+            const lo = Math.max(0, Math.min(15, spaceRuns[1].length - 1));
+            const code = (hi << 4) | lo;
+            decoded += String.fromCharCode(code);
+          }
+        }
+        return decoded;
+      }
+
+      // =========================================================================
+      // 3. 4-QUBIT UNITARY PAULI-X PROPAGATOR (|0101⟩ <-> |1111⟩)
+      // =========================================================================
+      const BASIS_0101 = 0b0101; // 5
+      const BASIS_1111 = 0b1111; // 15
+
+      const state = {
+        playing: true,
+        burstMultiplier: 8,
+        theta: 0.0,
+        dTheta: 0.0157,
+        totalSubSteps: 0,
+        activeGates: [true, false, true, false],
+        amplitudes: new Float64Array(32),
+        piData: null,
+        straddleHits: 0,
+        currentN: 1,
+        samdData: null
+      };
+
+      function recomputeStatevector() {
+        const re = new Float64Array(16);
+        const im = new Float64Array(16);
+        re[BASIS_0101] = 1.0;
+
+        const half = state.theta * 0.5;
+        const c = Math.cos(half);
+        const s = Math.sin(half);
+
+        for (let q = 0; q < 4; q++) {
+          if (!state.activeGates[q]) continue;
+          const bitMask = 1 << (3 - q);
+          const nextRe = new Float64Array(16);
+          const nextIm = new Float64Array(16);
+
+          for (let idx = 0; idx < 16; idx++) {
+            const partner = idx ^ bitMask;
+            nextRe[idx] = c * re[idx] + s * im[partner];
+            nextIm[idx] = c * im[idx] - s * re[partner];
+          }
+          re.set(nextRe);
+          im.set(nextIm);
+        }
+
+        for (let idx = 0; idx < 16; idx++) {
+          state.amplitudes[idx * 2] = re[idx];
+          state.amplitudes[idx * 2 + 1] = im[idx];
+        }
+      }
+
+      function getProb(idx) {
+        const re = state.amplitudes[idx * 2];
+        const im = state.amplitudes[idx * 2 + 1];
+        return re * re + im * im;
+      }
+
+      // =========================================================================
+      // 4. UI & DOM REFERENCES
+      // =========================================================================
+      const dom = {
+        hudBurst: document.getElementById('hud-burst'),
+        hudTheta: document.getElementById('hud-theta'),
+        hudDtheta: document.getElementById('hud-dtheta'),
+        hudP1111: document.getElementById('hud-p1111'),
+        hudSpaceWeight: document.getElementById('hud-space-weight'),
+        hudHits: document.getElementById('hud-hits'),
+        stepCounter: document.getElementById('step-counter'),
+        burstVal: document.getElementById('burst-val'),
+        burstButtons: document.getElementById('burst-buttons'),
+        dthetaSlider: document.getElementById('dtheta-slider'),
+        dthetaVal: document.getElementById('dtheta-val'),
+        btnPlay: document.getElementById('btn-play'),
+        btnStep: document.getElementById('btn-step'),
+        btnInvertTheta: document.getElementById('btn-invert-theta'),
+        btnReset: document.getElementById('btn-reset'),
+        qubitToggles: document.getElementById('qubit-toggles'),
+        btnSnapPi: document.getElementById('btn-snap-pi'),
+        btnSnapHalf: document.getElementById('btn-snap-half'),
+        digitsSlider: document.getElementById('digits-slider'),
+        digitsVal: document.getElementById('digits-val'),
+        piDigitsBadge: document.getElementById('pi-digits-badge'),
+        nSlider: document.getElementById('n-slider'),
+        nVal: document.getElementById('n-val'),
+        btnRecomputePi: document.getElementById('btn-recompute-pi'),
+        btnScanBatch: document.getElementById('btn-scan-batch'),
+        fidelityBadge: document.getElementById('fidelity-badge'),
+        canvas: document.getElementById('quantum-canvas'),
+        canvasFps: document.getElementById('canvas-fps'),
+        basisGrid: document.getElementById('basis-grid'),
+        chudnovskyTime: document.getElementById('chudnovsky-time'),
+        piTermsInfo: document.getElementById('pi-terms-info'),
+        piStream: document.getElementById('pi-stream'),
+        straddleTbody: document.getElementById('straddle-tbody'),
+        // SAMD & Codec DOM
+        codecLangSelect: document.getElementById('codec-lang-select'),
+        codecLangLabel: document.getElementById('codec-lang-label'),
+        samdInput: document.getElementById('samd-input'),
+        samdRatioLabel: document.getElementById('samd-ratio-label'),
+        codecFilterSelect: document.getElementById('codec-filter-select'),
+        codecSortSelect: document.getElementById('codec-sort-select'),
+        btnEncodeSamd: document.getElementById('btn-encode-samd'),
+        btnDecodeSamd: document.getElementById('btn-decode-samd'),
+        samdStageBadge: document.getElementById('samd-stage-badge'),
+        btnCopyEncoded: document.getElementById('btn-copy-encoded'),
+        samdBytesSaved: document.getElementById('samd-bytes-saved'),
+        spaceTapeVisual: document.getElementById('space-tape-visual'),
+        encodedOutputField: document.getElementById('encoded-output-field'),
+        decodedVerifyTag: document.getElementById('decoded-verify-tag'),
+        samdAttrChips: document.getElementById('samd-attr-chips'),
+        samdTbody: document.getElementById('samd-tbody'),
+        consoleLog: document.getElementById('console-log'),
+        btnClearLog: document.getElementById('btn-clear-log'),
+        toast: document.getElementById('toast')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        dom.toast.textContent = msg;
+        dom.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => dom.toast.classList.remove('show'), 2200);
+      }
+
+      function appendLog(msg, hue = 198) {
+        const line = document.createElement('div');
+        line.className = 'log-line';
+        line.style.color = `hsl(${hue}, 82%, 68%)`;
+        line.textContent = `<__> loc=console[step=${state.totalSubSteps}] ${msg}`;
+        dom.consoleLog.prepend(line);
+        while (dom.consoleLog.children.length > 45) {
+          dom.consoleLog.removeChild(dom.consoleLog.lastChild);
+        }
+      }
+
+      // Build 16 basis state cells
+      const basisCells = [];
+      for (let i = 0; i < 16; i++) {
+        const ket = '|' + i.toString(2).padStart(4, '0') + '⟩';
+        const cell = document.createElement('div');
+        cell.className = 'basis-cell';
+        if (i === BASIS_0101) cell.classList.add('highlight-source');
+        if (i === BASIS_1111) cell.classList.add('highlight-target');
+        cell.innerHTML = `
+          <div class="basis-fill" style="width:0%"></div>
+          <div class="basis-content">
+            <span>${ket}</span>
+            <span class="pct">0.0%</span>
+          </div>
+        `;
+        dom.basisGrid.appendChild(cell);
+        basisCells.push({
+          fill: cell.querySelector('.basis-fill'),
+          pct: cell.querySelector('.pct')
+        });
+      }
+
+      function updateBasisUI() {
+        for (let i = 0; i < 16; i++) {
+          const p = getProb(i) * 100;
+          basisCells[i].fill.style.width = `${p.toFixed(1)}%`;
+          basisCells[i].pct.textContent = `${p.toFixed(1)}%`;
+        }
+      }
+
+      function renderPiStream(highlightSub = '') {
+        if (!state.piData) return;
+        const full = state.piData.formatted;
+        if (!highlightSub) {
+          dom.piStream.textContent = full;
+          return;
+        }
+        const idx = full.indexOf(highlightSub);
+        if (idx === -1) {
+          dom.piStream.textContent = full;
+          return;
+        }
+        const before = full.slice(0, idx);
+        const match = full.slice(idx, idx + highlightSub.length);
+        const after = full.slice(idx + highlightSub.length);
+        dom.piStream.innerHTML = `${before}<span class="hl">${match}</span>${after}`;
+      }
+
+      function pushStraddleRow(res, logToConsole = false) {
+        if (res.isHit) state.straddleHits++;
+        dom.hudHits.textContent = String(state.straddleHits);
+
+        const tr = document.createElement('tr');
+        if (res.isHit) tr.className = 'palindrome-hit';
+
+        const badgeHtml = res.bestPalindrome
+          ? `<span class="tag-pal">PAL:${res.bestPalindrome}</span>`
+          : (res.piMatchIndex !== -1
+              ? `<span class="tag-pal">π@${res.piMatchIndex}:${res.matchedStr}</span>`
+              : `<span style="color:var(--text-muted)">—</span>`);
+
+        tr.innerHTML = `
+          <td>${res.n}</td>
+          <td><span class="tag-scale">${res.scaleTag}</span></td>
+          <td>${res.intPart}.…<strong>${res.nanoSlice}</strong><span style="color:var(--accent-amber)">${res.picoSlice.slice(3)}</span></td>
+          <td>${badgeHtml}</td>
+        `;
+        dom.straddleTbody.prepend(tr);
+        while (dom.straddleTbody.children.length > 60) {
+          dom.straddleTbody.removeChild(dom.straddleTbody.lastChild);
+        }
+
+        if (res.matchedStr) {
+          renderPiStream(res.matchedStr);
+        }
+
+        if (logToConsole || res.isHit) {
+          appendLog(
+            `n=${res.n} S(n)=0+√(${2 * res.n})+√(${2 * res.n + 1}) window=${res.nanoToPicoWindow} ${res.bestPalindrome ? 'PAL=' + res.bestPalindrome : (res.piMatchIndex !== -1 ? 'PI_MATCH@' + res.piMatchIndex : '')}`,
+            res.isHit ? 148 : 210
+          );
+        }
+      }
+
+      function renderSamdApparatus() {
+        const text = dom.samdInput.value || '';
+        const lang = dom.codecLangSelect.value;
+        const piDigits = state.piData ? state.piData.piDigitsOnly : '';
+
+        state.samdData = encodeSpaceAsData(text, lang, piDigits);
+        const data = state.samdData;
+
+        dom.codecLangLabel.textContent = lang;
+        dom.hudSpaceWeight.textContent = `${data.totalSpaceQuanta} Δs`;
+        dom.samdBytesSaved.textContent = `Metadata Compacted: ${data.compactedPct}% (0B Header)`;
+        dom.samdRatioLabel.textContent = `Quanta: ${data.totalSpaceQuanta} Δs`;
+        dom.encodedOutputField.value = data.encodedStream;
+
+        // Verify 1:1 round-trip decode from pure space intervals
+        const roundTrip = decodeSpaceAsData(data.encodedStream);
+        const isExact = roundTrip === text;
+        dom.decodedVerifyTag.textContent = isExact ? '1:1 SPACE-DECODE OK' : 'MISMATCH';
+        dom.decodedVerifyTag.style.color = isExact ? 'var(--accent-emerald)' : 'var(--accent-rose)';
+
+        // Render physical space-as-data tape blocks
+        dom.spaceTapeVisual.innerHTML = '';
+        data.records.slice(0, 14).forEach((rec) => {
+          const anchor = document.createElement('span');
+          anchor.className = 'space-anchor';
+          anchor.textContent = rec.tokenPair;
+          anchor.title = `Char '${rec.char}' → Space Weight ${rec.spaceWeight} Δs`;
+
+          const spaceBlock = document.createElement('span');
+          spaceBlock.className = 'space-quantum';
+          spaceBlock.style.width = `${Math.min(72, 12 + rec.spaceWeight * 2.4)}px`;
+          spaceBlock.textContent = `${rec.spaceWeight}Δs`;
+          spaceBlock.title = `Encoded Space Interval: ${rec.spaceWeight} × 10⁻¹²m`;
+
+          dom.spaceTapeVisual.appendChild(anchor);
+          dom.spaceTapeVisual.appendChild(spaceBlock);
+        });
+
+        // Summary attribute chips
+        const palCount = data.records.filter((r) => r.isPalindromic).length;
+        const maxCubic = data.records.length > 0 ? data.records[data.records.length - 1].cubicN3.toString() : '0';
+        dom.samdAttrChips.innerHTML = `
+          <span class="attr-chip"><b>TOTAL Δs:</b> ${data.totalSpaceQuanta}</span>
+          <span class="attr-chip"><b>CUBIC MAX (n³):</b> ${maxCubic}</span>
+          <span class="attr-chip"><b>PALINDROMIC STAGES:</b> ${palCount}/${data.records.length}</span>
+          <span class="attr-chip"><b>SCALE STEP:</b> 10⁻¹² pico ↔ 10⁻⁹ nano</span>
+        `;
+
+        // Filter & Sort records
+        const filterMode = dom.codecFilterSelect.value;
+        const sortMode = dom.codecSortSelect.value;
+
+        let filtered = data.records.filter((r) => {
+          if (filterMode === 'PALINDROME') return r.isPalindromic;
+          if (filterMode === 'CUBIC_SYNC') return r.piStraddleIdx !== -1 || r.isPalindromic;
+          if (filterMode === 'HIGH_WEIGHT') return r.spaceWeight >= 8;
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (sortMode === 'WEIGHT_DESC') return b.spaceWeight - a.spaceWeight;
+          if (sortMode === 'CUBIC_DESC') return Number(b.cubicN3 - a.cubicN3);
+          if (sortMode === 'PAL_FIRST') return Number(b.isPalindromic) - Number(a.isPalindromic) || a.stageN - b.stageN;
+          return a.stageN - b.stageN;
+        });
+
+        dom.samdTbody.innerHTML = '';
+        filtered.forEach((rec) => {
+          const tr = document.createElement('tr');
+          if (rec.isPalindromic) tr.className = 'palindrome-hit';
+
+          const timeSyncSteps = rec.spaceWeight * state.burstMultiplier;
+          const timePal = isPalindromicString(String(timeSyncSteps));
+
+          tr.innerHTML = `
+            <td>n=${rec.stageN} ('${rec.char}')</td>
+            <td><strong>${rec.tokenPair}</strong></td>
+            <td>${rec.spaceWeight} Δs (${rec.hi + 1}+${rec.lo + 1})</td>
+            <td>${rec.cubicDigits} (${rec.reducedDecimal})</td>
+            <td>${timeSyncSteps} sub-steps ${timePal ? '<span class="tag-pal">PAL</span>' : ''}</td>
+            <td>${rec.attributes.map((a) => `<span class="tag-scale" style="margin-right:2px;">${a}</span>`).join('')}</td>
+          `;
+          dom.samdTbody.appendChild(tr);
+        });
+
+        const activeStage = data.records[data.records.length - 1];
+        if (activeStage) {
+          dom.samdStageBadge.textContent = `Stage n=${activeStage.stageN} · n³=${activeStage.cubicDigits} · Δs_min=10⁻¹²`;
+        }
+      }
+
+      function runChudnovskyUpdate(digits) {
+        state.piData = computeChudnovskyPi(digits);
+        dom.chudnovskyTime.textContent = `${state.piData.elapsedMs.toFixed(2)} ms`;
+        dom.piTermsInfo.textContent = `${state.piData.terms} binary-split terms`;
+        dom.piDigitsBadge.textContent = `${digits} Digits`;
+        renderPiStream();
+        renderSamdApparatus();
+        appendLog(
+          `Chudnovsky BigInt π computed (${digits} digits, ${state.piData.terms} terms) in ${state.piData.elapsedMs.toFixed(2)}ms`,
+          160
+        );
+      }
+
+      // =========================================================================
+      // 5. INTERACTIVE CANVAS RENDERER (UNITARY PHASE TORUS & AMPLITUDE RING)
+      // =========================================================================
+      const ctx = dom.canvas.getContext('2d');
+      let cw = 0;
+      let ch = 0;
+
+      function resizeCanvas() {
+        const rect = dom.canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = Math.max(280, Math.floor(rect.width));
+        ch = Math.max(240, Math.floor(rect.height));
+        dom.canvas.width = cw * dpr;
+        dom.canvas.height = ch * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      function drawQuantumScene() {
+        ctx.clearRect(0, 0, cw, ch);
+
+        const cx = cw * 0.5;
+        const cy = ch * 0.52;
+        const maxR = Math.min(cw, ch) * 0.37;
+
+        for (let rIdx = 1; rIdx <= 4; rIdx++) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, (maxR * rIdx) / 4, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.1)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(cx - maxR - 18, cy);
+        ctx.lineTo(cx + maxR + 18, cy);
+        ctx.moveTo(cx, cy - maxR - 18);
+        ctx.lineTo(cx, cy + maxR + 18);
+        ctx.stroke();
+
+        const p1111 = getProb(BASIS_1111);
+
+        for (let i = 0; i < 16; i++) {
+          const angle = (i / 16) * Math.PI * 2 - Math.PI / 2;
+          const prob = getProb(i);
+          const re = state.amplitudes[i * 2];
+          const im = state.amplitudes[i * 2 + 1];
+          const phase = Math.atan2(im, re);
+
+          const nodeR = maxR * (0.35 + 0.65 * Math.sqrt(prob));
+          const nx = cx + Math.cos(angle) * nodeR;
+          const ny = cy + Math.sin(angle) * nodeR;
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(nx, ny);
+          ctx.strokeStyle = i === BASIS_1111
+            ? `rgba(52, 211, 153, ${0.25 + 0.75 * prob})`
+            : (i === BASIS_0101
+                ? `rgba(56, 189, 248, ${0.25 + 0.75 * prob})`
+                : `rgba(129, 140, 248, ${0.08 + 0.6 * prob})`);
+          ctx.lineWidth = (i === BASIS_1111 || i === BASIS_0101) ? 2.2 : 1;
+          ctx.stroke();
+
+          const dotRadius = 3.5 + 9 * Math.sqrt(prob);
+          ctx.beginPath();
+          ctx.arc(nx, ny, dotRadius, 0, Math.PI * 2);
+          if (i === BASIS_1111) {
+            ctx.fillStyle = '#34d399';
+          } else if (i === BASIS_0101) {
+            ctx.fillStyle = '#38bdf8';
+          } else {
+            ctx.fillStyle = prob > 0.01 ? '#818cf8' : '#334155';
+          }
+          ctx.fill();
+
+          if (prob > 0.01) {
+            ctx.beginPath();
+            ctx.moveTo(nx, ny);
+            ctx.lineTo(nx + Math.cos(phase) * (dotRadius + 5), ny + Math.sin(phase) * (dotRadius + 5));
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          if (i === BASIS_0101 || i === BASIS_1111 || prob > 0.08) {
+            const lx = cx + Math.cos(angle) * (maxR + 22);
+            const ly = cy + Math.sin(angle) * (maxR + 16);
+            ctx.fillStyle = i === BASIS_1111 ? '#6ee7b7' : (i === BASIS_0101 ? '#7dd3fc' : '#cbd5e1');
+            ctx.font = '600 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('|' + i.toString(2).padStart(4, '0') + '⟩', lx, ly);
+          }
+        }
+
+        const normTheta = ((state.theta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * 0.26, -Math.PI / 2, -Math.PI / 2 + normTheta, state.dTheta < 0);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`θ = ${state.theta.toFixed(3)}`, cx, cy - 6);
+        ctx.fillStyle = '#34d399';
+        ctx.font = '600 10px monospace';
+        ctx.fillText(`|1111⟩ ${(p1111 * 100).toFixed(1)}%`, cx, cy + 9);
+      }
+
+      // =========================================================================
+      // 6. SIMULATION LOOP (SUB-FRAME BURST STEPPING)
+      // =========================================================================
+      function executeBurstSteps(steps) {
+        for (let s = 0; s < steps; s++) {
+          state.theta += state.dTheta;
+          state.totalSubSteps++;
+
+          if (state.totalSubSteps % 8 === 0 && state.piData) {
+            state.currentN = (state.currentN % 500) + 1;
+            dom.nSlider.value = String(state.currentN);
+            dom.nVal.textContent = `n = ${state.currentN}`;
+            const res = evaluateStraddle(state.currentN, state.piData.piDigitsOnly);
+            if (res.isHit) {
+              pushStraddleRow(res, false);
+            }
+          }
+        }
+
+        recomputeStatevector();
+        const p1111 = getProb(BASIS_1111);
+
+        dom.stepCounter.textContent = `STEP ${state.totalSubSteps}`;
+        dom.hudTheta.textContent = `${state.theta.toFixed(4)} rad`;
+        dom.hudP1111.textContent = `${(p1111 * 100).toFixed(2)}%`;
+        dom.fidelityBadge.textContent = `Fidelity(|1111⟩): ${p1111.toFixed(4)}`;
+
+        updateBasisUI();
+        drawQuantumScene();
+      }
+
+      let lastFrameTime = performance.now();
+      let frameCount = 0;
+
+      function animationLoop(now) {
+        frameCount++;
+        if (now - lastFrameTime >= 500) {
+          const fps = Math.round((frameCount * 1000) / (now - lastFrameTime));
+          dom.canvasFps.textContent = `${fps} FPS · ${state.burstMultiplier}x BURST`;
+          frameCount = 0;
+          lastFrameTime = now;
+        }
+
+        if (state.playing) {
+          executeBurstSteps(state.burstMultiplier);
+        }
+        requestAnimationFrame(animationLoop);
+      }
+
+      // =========================================================================
+      // 7. EVENT WIRING
+      // =========================================================================
+      dom.burstButtons.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-burst]');
+        if (!btn) return;
+        const val = Number(btn.dataset.burst);
+        state.burstMultiplier = val;
+        dom.burstVal.textContent = `${val}x`;
+        dom.hudBurst.textContent = `${val}x / frame`;
+        dom.burstButtons.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderSamdApparatus();
+        appendLog(`Burst stepping set to ${val}x sub-steps per frame (1:1 time scale synced)`, 198);
+      });
+
+      dom.dthetaSlider.addEventListener('input', () => {
+        state.dTheta = parseFloat(dom.dthetaSlider.value);
+        const sign = state.dTheta >= 0 ? '+' : '';
+        dom.dthetaVal.textContent = `${sign}${state.dTheta.toFixed(4)} rad`;
+        dom.hudDtheta.textContent = `${sign}${state.dTheta.toFixed(4)} rad`;
+      });
+
+      dom.btnPlay.addEventListener('click', () => {
+        state.playing = !state.playing;
+        dom.btnPlay.textContent = state.playing ? '❚❚ Pause Stream' : '▶ Resume Stream';
+        dom.btnPlay.classList.toggle('primary', state.playing);
+      });
+
+      dom.btnStep.addEventListener('click', () => {
+        executeBurstSteps(state.burstMultiplier);
+        appendLog(`Manual +${state.burstMultiplier}x burst step executed (θ=${state.theta.toFixed(4)})`, 45);
+      });
+
+      dom.btnInvertTheta.addEventListener('click', () => {
+        state.dTheta = -state.dTheta;
+        dom.dthetaSlider.value = String(state.dTheta);
+        const sign = state.dTheta >= 0 ? '+' : '';
+        dom.dthetaVal.textContent = `${sign}${state.dTheta.toFixed(4)} rad`;
+        dom.hudDtheta.textContent = `${sign}${state.dTheta.toFixed(4)} rad`;
+        showToast(`Inverted ±∂θ sign → ${sign}${state.dTheta.toFixed(4)} rad`);
+        appendLog(`Coupled ±∂θ direction inverted to ${sign}${state.dTheta.toFixed(4)} rad`, 38);
+      });
+
+      dom.btnReset.addEventListener('click', () => {
+        state.theta = 0.0;
+        state.totalSubSteps = 0;
+        executeBurstSteps(0);
+        showToast('Statevector reset to |0101⟩ (θ = 0)');
+        appendLog('Statevector reset to pure |0101⟩ basis state', 198);
+      });
+
+      dom.qubitToggles.addEventListener('click', (e) => {
+        const card = e.target.closest('.qubit-card');
+        if (!card) return;
+        const q = Number(card.dataset.q);
+        state.activeGates[q] = !state.activeGates[q];
+        card.classList.toggle('x-active', state.activeGates[q]);
+        const initBit = (BASIS_0101 >> (3 - q)) & 1;
+        const targetBit = state.activeGates[q] ? (initBit ^ 1) : initBit;
+        card.querySelector('.q-state').textContent = `${initBit} → ${targetBit}`;
+        card.querySelector('.q-gate').textContent = state.activeGates[q] ? 'Pauli-X' : 'Identity I';
+        executeBurstSteps(0);
+        appendLog(`Qubit q[${q}] gate toggled to ${state.activeGates[q] ? 'Pauli-X' : 'Identity I'}`, 260);
+      });
+
+      dom.btnSnapPi.addEventListener('click', () => {
+        state.theta = Math.PI;
+        executeBurstSteps(0);
+        showToast('Snapped θ = π → |0101⟩ propagated to |1111⟩');
+        appendLog(`Snapped θ = π: P(|1111⟩) = ${(getProb(BASIS_1111) * 100).toFixed(2)}%`, 148);
+      });
+
+      dom.btnSnapHalf.addEventListener('click', () => {
+        state.theta = Math.PI / 2;
+        executeBurstSteps(0);
+        showToast('Snapped θ = π/2 → Equal 4-basis superposition');
+        appendLog('Snapped θ = π/2: 50%/50% unitary superposition across active Pauli-X channels', 260);
+      });
+
+      dom.digitsSlider.addEventListener('input', () => {
+        dom.digitsVal.textContent = dom.digitsSlider.value;
+      });
+
+      dom.btnRecomputePi.addEventListener('click', () => {
+        const d = Number(dom.digitsSlider.value);
+        runChudnovskyUpdate(d);
+        const res = evaluateStraddle(state.currentN, state.piData.piDigitsOnly);
+        pushStraddleRow(res, true);
+        showToast(`Computed ${d} digits of π via BigInt Chudnovsky`);
+      });
+
+      dom.nSlider.addEventListener('input', () => {
+        state.currentN = Number(dom.nSlider.value);
+        dom.nVal.textContent = `n = ${state.currentN}`;
+        if (state.piData) {
+          const res = evaluateStraddle(state.currentN, state.piData.piDigitsOnly);
+          pushStraddleRow(res, true);
+        }
+      });
+
+      dom.btnScanBatch.addEventListener('click', () => {
+        if (!state.piData) return;
+        let hitsInBatch = 0;
+        for (let i = 0; i < 25; i++) {
+          state.currentN = (state.currentN % 500) + 1;
+          const res = evaluateStraddle(state.currentN, state.piData.piDigitsOnly);
+          if (res.isHit) hitsInBatch++;
+          pushStraddleRow(res, false);
+        }
+        dom.nSlider.value = String(state.currentN);
+        dom.nVal.textContent = `n = ${state.currentN}`;
+        showToast(`Scanned +25 indices (up to n=${state.currentN}): ${hitsInBatch} straddle hits`);
+        appendLog(`Batch scan +25 indices completed (n=${state.currentN}, hits=${hitsInBatch})`, 148);
+      });
+
+      // SAMD & Multi-Language Codec Event Listeners
+      dom.codecLangSelect.addEventListener('change', () => {
+        renderSamdApparatus();
+        appendLog(`Switched SAMD encoding language to ${dom.codecLangSelect.value}`, 280);
+      });
+
+      dom.samdInput.addEventListener('input', () => {
+        renderSamdApparatus();
+      });
+
+      dom.codecFilterSelect.addEventListener('change', renderSamdApparatus);
+      dom.codecSortSelect.addEventListener('change', renderSamdApparatus);
+
+      dom.btnEncodeSamd.addEventListener('click', () => {
+        renderSamdApparatus();
+        showToast(`Encoded ${state.samdData.records.length} stages into ${state.samdData.totalSpaceQuanta} Δs space quanta`);
+        appendLog(`SAMD Space-As-Data encoded: ${state.samdData.totalSpaceQuanta} Δs quanta, 0B metadata overhead`, 148);
+      });
+
+      dom.btnDecodeSamd.addEventListener('click', () => {
+        const recovered = decodeSpaceAsData(dom.encodedOutputField.value);
+        dom.samdInput.value = recovered;
+        renderSamdApparatus();
+        showToast(`Decoded pure space intervals → "${recovered}"`);
+        appendLog(`SAMD Space-Interval Decoder recovered "${recovered}" via 1:1 Δs measurement`, 45);
+      });
+
+      dom.btnCopyEncoded.addEventListener('click', () => {
+        dom.encodedOutputField.select();
+        document.execCommand('copy');
+        showToast('Copied space-weighted encoded stream to clipboard');
+      });
+
+      dom.btnClearLog.addEventListener('click', () => {
+        dom.consoleLog.innerHTML = '';
+      });
+
+      // =========================================================================
+      // 8. INITIALIZATION
+      // =========================================================================
+      resizeCanvas();
+      runChudnovskyUpdate(160);
+      for (let initN = 1; initN <= 12; initN++) {
+        state.currentN = initN;
+        const res = evaluateStraddle(initN, state.piData.piDigitsOnly);
+        pushStraddleRow(res, false);
+      }
+      dom.nSlider.value = '12';
+      dom.nVal.textContent = 'n = 12';
+      renderSamdApparatus();
+      executeBurstSteps(0);
+      requestAnimationFrame(animationLoop);
+    })();
+  </script>
+</body>
+</html>
