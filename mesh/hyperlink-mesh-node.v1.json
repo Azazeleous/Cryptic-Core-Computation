@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "hyperlink-mesh-node/1",
+  "nodeId": "cryptic.core-computation",
+  "nodeType": "repository",
+  "repository": "Azazeleous/Cryptic-Core-Computation",
+  "owner": "Azazeleous",
+  "canonicalUri": "https://github.com/Azazeleous/Cryptic-Core-Computation",
+  "moduleVersion": "1.0.0",
+  "apiVersion": "not-configured",
+  "description": "GAIA/NEXUS 4D Sierpinski and Golden Spiral Engine; README describes Web Worker proof-of-work, ZK-fold IVC, V5 geodesic lattice, and a zero-trust admission gate.",
+  "dependencies": [],
+  "capabilities": [],
+  "endpoints": [],
+  "lifecycle": "discovered",
+  "verification": {
+    "status": "unknown",
+    "evidence": [
+      "https://github.com/Azazeleous/Cryptic-Core-Computation/blob/main/README.md"
+    ]
+  },
+  "metadata": {
+    "manifestRevision": "1.0.0",
+    "defaultBranch": "main",
+    "meshIntegration": "manifest-only",
+    "transportProtocol": "not-configured",
+    "capabilityAdvertisement": "none",
+    "remoteExecution": false,
+    "activation": "disabled-pending-contract-and-owner-review"
+  }
+}
