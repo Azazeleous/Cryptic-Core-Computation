@@ -70,6 +70,10 @@ This is a reversible audit transform over header words. It is not an inverse of 
 
 It checks mainnet genesis identity, initial-block-download and headers/blocks synchronization, indexed active tip, tip and parent linkage, well-formed and increasing chainwork, a unique active chain tip, and Bitcoin Core `verifychain(4, 0)` local block-index/undo-data consistency. It requires a live node endpoint and credentials supplied through GitHub Actions secrets (`BITCOIN_RPC_URL`, `BITCOIN_RPC_USER`, `BITCOIN_RPC_PASSWORD`) plus `BITCOIN_CHAIN_PROBE_ENABLED=true`. Credentials are never written to the repository or printed. A local fixture, a mining receipt, or a successful SHA-256d check is not a live chain probe. Without RPC access, status is `NOT_VERIFIED`, not PASS.
 
+## Full mining-instance boundary
+
+The integration now places the B/P/D/V CARRYTRACE check after independent SHA-256d/target verification and before client submission, and repeats both checks server-side before a share is counted as accepted. The server's `/mining/pow` endpoint remains a **share-verification endpoint**, not a complete Bitcoin block-production endpoint. This branch does not yet implement Bitcoin Core `getblocktemplate`, coinbase construction/payout-script configuration, transaction Merkle-root assembly, full block serialization, or `submitblock`. Therefore a passing share-admission test is not evidence that a complete block was mined or accepted by the Bitcoin network. The baseline must remain YELLOW until the block-template → coinbase/Merkle → header search → full-block submission path is implemented and exercised against the configured live node.
+
 ## Baseline lock policy
 
 Do not mark the release GREEN or promote this baseline until all of the following are evidenced:
