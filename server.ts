@@ -17,6 +17,8 @@ import {
   type FunctionDeclaration,
   type LiveServerMessage,
 } from '@google/genai';
+import { admitBitcoinHeaderCarrytrace } from './src/carrytraceInverse.ts';
+import { verifyBitcoinPowShare } from './src/powWorkerManager.ts';
 import {
   creedAdmittanceService,
   DuplicateEvaluationIdError,
@@ -3892,6 +3894,7 @@ async function startServer() {
     blockHash?: unknown;
     zeroBits?: unknown;
     poolId?: unknown;
+    targetHex?: unknown;
     minRequiredBits?: number;
   }) {
     const requestedPoolId = typeof params.poolId === 'string' ? params.poolId : activePoolId;
@@ -3934,9 +3937,15 @@ async function startServer() {
     const actualZeroBits = proof.zeroBits;
     const finalNonce = proof.resolvedNonce;
 
-    const suppliedHashMatched = !hasPreimage || isMockPrefix
-      ? false
-      : (!hasValidHexFormat ? true : providedHash === recomputedHash);
+    const suppliedHashMatched = hasPreimage && !isMockPrefix &&
+      hasValidHexFormat && providedHash === recomputedHash;
+    const requestedTarget = typeof params.targetHex === 'string'
+      ? params.targetHex.trim().toLowerCase().replace(/^0x/, '')
+      : '';
+    const targetWasProvided = requestedTarget.length > 0;
+    const hasValidTarget = /^[0-9a-f]{64}$/.test(requestedTarget);
+    const meetsTarget = hasValidTarget && /^[0-9a-f]{64}$/.test(recomputedHash) &&
+      BigInt('0x' + recomputedHash) <= BigInt('0x' + requestedTarget);
 
     let rejectReason: string | null = null;
     if (isMockPrefix) {
@@ -3947,8 +3956,14 @@ async function startServer() {
       rejectReason = 'INVALID_UINT32_NONCE';
     } else if (proof.nonceHeaderMismatch && validNonce) {
       rejectReason = `NONCE_HEADER_MISMATCH (submitted=${nonce} != header=${finalNonce})`;
-    } else if (hasValidHexFormat && providedHash !== recomputedHash) {
+    } else if (!hasValidHexFormat) {
+      rejectReason = 'MISSING_OR_INVALID_BLOCK_HASH';
+    } else if (providedHash !== recomputedHash) {
       rejectReason = `HASH_PREIMAGE_MISMATCH (provided=${providedHash.slice(0, 12)} != computed=${recomputedHash.slice(0, 12)})`;
+    } else if (targetWasProvided && !hasValidTarget) {
+      rejectReason = 'INVALID_TARGET_HEX';
+    } else if (hasValidTarget && !meetsTarget) {
+      rejectReason = 'HASH_ABOVE_TARGET';
     } else if (actualZeroBits < requiredBits) {
       rejectReason = `INSUFFICIENT_ZERO_BITS (${actualZeroBits} < ${requiredBits})`;
     }
@@ -3987,6 +4002,8 @@ async function startServer() {
       headerPrefix: proof.resolvedHeaderPrefix,
       headerHex: proof.resolvedHeaderHex,
       blockHash: recomputedHash,
+      targetHex: hasValidTarget ? requestedTarget : null,
+      meetsTarget: hasValidTarget ? meetsTarget : null,
       timestamp: shareTimestamp,
       reward: validShare ? `${poolBonusTau.toFixed(4)} τ` : '0.0000 τ',
       poolBonusTau,
@@ -4020,17 +4037,58 @@ async function startServer() {
 
   app.post('/mining/pow', (req: Request, res: Response) => {
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+
+    // Recompute SHA-256d and target locally; never trust the worker's claim.
+    const powVerification = verifyBitcoinPowShare({
+      solved: true,
+      nonce: body.nonce as number,
+      hash: body.blockHash as string,
+      headerHex: body.headerHex as string,
+      headerTemplate: body.headerPrefix as string,
+      zeroBits: Number(body.zeroBits),
+      algorithm: 'bitcoin-sha256d',
+    }, currentStratumDifficulty, typeof body.targetHex === 'string' ? body.targetHex : undefined);
+
+    if (!powVerification.valid) {
+      res.status(400).json({
+        ok: false,
+        method: 'mining.submit',
+        accepted: false,
+        reason: powVerification.reason || 'SERVER_SHA256D_VERIFICATION_FAILED',
+        verification: powVerification,
+      });
+      return;
+    }
+
+    // The server independently repeats the 20-word inverse admission. The
+    // worker-supplied receipt is evidence only and is never trusted as a verdict.
+    const carrytraceAdmission = admitBitcoinHeaderCarrytrace(powVerification.headerHex || '');
+    if (!carrytraceAdmission.admitted) {
+      res.status(400).json({
+        ok: false,
+        method: 'mining.submit',
+        accepted: false,
+        reason: 'CARRYTRACE_ADMISSION_FAILED',
+        verification: powVerification,
+        carrytraceAdmission,
+      });
+      return;
+    }
+
     const evalResult = evaluateStratumShare({
-      nonce: body.nonce,
-      headerPrefix: body.headerPrefix,
-      headerHex: body.headerHex,
-      blockHash: body.blockHash,
-      zeroBits: body.zeroBits,
+      nonce: powVerification.nonce,
+      headerPrefix: powVerification.headerPrefix,
+      headerHex: powVerification.headerHex,
+      blockHash: powVerification.blockHash,
+      zeroBits: powVerification.zeroBits,
       poolId: body.poolId,
+      targetHex: typeof body.targetHex === 'string' ? body.targetHex : undefined,
     });
-    res.json({
-      ok: true,
+    res.status(evalResult.validShare ? 200 : 400).json({
+      ok: evalResult.validShare,
       method: 'mining.submit',
+      verification: powVerification,
+      carrytraceAdmission,
       ...evalResult,
     });
   });
