@@ -17,6 +17,8 @@ import {
   type FunctionDeclaration,
   type LiveServerMessage,
 } from '@google/genai';
+import { admitBitcoinHeaderCarrytrace } from './src/carrytraceInverse.ts';
+import { verifyBitcoinPowShare } from './src/powWorkerManager.ts';
 import {
   creedAdmittanceService,
   DuplicateEvaluationIdError,
@@ -3892,6 +3894,7 @@ async function startServer() {
     blockHash?: unknown;
     zeroBits?: unknown;
     poolId?: unknown;
+    targetHex?: unknown;
     minRequiredBits?: number;
   }) {
     const requestedPoolId = typeof params.poolId === 'string' ? params.poolId : activePoolId;
@@ -3934,9 +3937,15 @@ async function startServer() {
     const actualZeroBits = proof.zeroBits;
     const finalNonce = proof.resolvedNonce;
 
-    const suppliedHashMatched = !hasPreimage || isMockPrefix
-      ? false
-      : (!hasValidHexFormat ? true : providedHash === recomputedHash);
+    const suppliedHashMatched = hasPreimage && !isMockPrefix &&
+      hasValidHexFormat && providedHash === recomputedHash;
+    const requestedTarget = typeof params.targetHex === 'string'
+      ? params.targetHex.trim().toLowerCase().replace(/^0x/, '')
+      : '';
+    const targetWasProvided = requestedTarget.length > 0;
+    const hasValidTarget = /^[0-9a-f]{64}$/.test(requestedTarget);
+    const meetsTarget = hasValidTarget && /^[0-9a-f]{64}$/.test(recomputedHash) &&
+      BigInt('0x' + recomputedHash) <= BigInt('0x' + requestedTarget);
 
     let rejectReason: string | null = null;
     if (isMockPrefix) {
@@ -3947,10 +3956,32 @@ async function startServer() {
       rejectReason = 'INVALID_UINT32_NONCE';
     } else if (proof.nonceHeaderMismatch && validNonce) {
       rejectReason = `NONCE_HEADER_MISMATCH (submitted=${nonce} != header=${finalNonce})`;
-    } else if (hasValidHexFormat && providedHash !== recomputedHash) {
+    } else if (!hasValidHexFormat) {
+      rejectReason = 'MISSING_OR_INVALID_BLOCK_HASH';
+    } else if (providedHash !== recomputedHash) {
       rejectReason = `HASH_PREIMAGE_MISMATCH (provided=${providedHash.slice(0, 12)} != computed=${recomputedHash.slice(0, 12)})`;
+    } else if (targetWasProvided && !hasValidTarget) {
+      rejectReason = 'INVALID_TARGET_HEX';
+    } else if (hasValidTarget && !meetsTarget) {
+      rejectReason = 'HASH_ABOVE_TARGET';
     } else if (actualZeroBits < requiredBits) {
       rejectReason = `INSUFFICIENT_ZERO_BITS (${actualZeroBits} < ${requiredBits})`;
+    }
+
+    // Every path into this evaluator (HTTP, WebSocket Stratum, and internal
+    // worker paths) must pass the same inverse credence after SHA-256d,
+    // target, nonce and difficulty checks. Legacy UTF-8 pseudo-headers have no
+    // canonical 80-byte header and therefore cannot be admitted.
+    let carrytraceAdmission: ReturnType<typeof admitBitcoinHeaderCarrytrace> | null = null;
+    if (rejectReason === null) {
+      if (!proof.resolvedHeaderHex) {
+        rejectReason = 'CANONICAL_80_BYTE_BITCOIN_HEADER_REQUIRED';
+      } else {
+        carrytraceAdmission = admitBitcoinHeaderCarrytrace(proof.resolvedHeaderHex);
+        if (!carrytraceAdmission.admitted) {
+          rejectReason = 'CARRYTRACE_ADMISSION_FAILED';
+        }
+      }
     }
 
     const validShare = rejectReason === null;
@@ -3966,10 +3997,19 @@ async function startServer() {
       pool.accumulatedPoolBonusTau = Number((pool.accumulatedPoolBonusTau + poolBonusTau).toFixed(6));
     }
 
-    const zkVrfProof = sha256Hex(`${recomputedHash || providedHash}|${pool.id}|VRF_${validShare ? 'PASS' : 'FAIL'}`);
     const shareTimestamp = new Date().toISOString();
+    const shareReceiptDigest = sha256Hex(JSON.stringify({
+      schema: 'CRYPTIC.SHARE_RECEIPT.v1',
+      poolId: pool.id,
+      blockHash: recomputedHash || providedHash,
+      headerHex: proof.resolvedHeaderHex,
+      accepted: validShare,
+      carrytraceDecision: carrytraceAdmission?.decision ?? 'NOT_VERIFIED',
+      carrytraceGates: carrytraceAdmission?.gates ?? null,
+      observedAt: shareTimestamp,
+    }));
     pool.lastShareAt = shareTimestamp;
-    pool.lastProof = zkVrfProof;
+    pool.lastProof = shareReceiptDigest;
 
     return {
       poolId: pool.id,
@@ -3987,6 +4027,9 @@ async function startServer() {
       headerPrefix: proof.resolvedHeaderPrefix,
       headerHex: proof.resolvedHeaderHex,
       blockHash: recomputedHash,
+      targetHex: hasValidTarget ? requestedTarget : null,
+      meetsTarget: hasValidTarget ? meetsTarget : null,
+      carrytraceAdmission,
       timestamp: shareTimestamp,
       reward: validShare ? `${poolBonusTau.toFixed(4)} τ` : '0.0000 τ',
       poolBonusTau,
@@ -3995,7 +4038,8 @@ async function startServer() {
       poolSharesSubmitted: pool.sharesSubmitted,
       poolSharesAccepted: pool.sharesAccepted,
       acceptanceRate: Number(((stratumSharesAccepted / Math.max(1, stratumSharesSubmitted)) * 100).toFixed(2)),
-      zkVrfProof,
+      shareReceiptDigest,
+      proofType: 'SHA256_RECEIPT_DIGEST_NOT_ZK_VRF',
     };
   }
 
@@ -4020,17 +4064,44 @@ async function startServer() {
 
   app.post('/mining/pow', (req: Request, res: Response) => {
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+
+    // Recompute SHA-256d and target locally; never trust the worker's claim.
+    const powVerification = verifyBitcoinPowShare({
+      solved: true,
+      nonce: body.nonce as number,
+      hash: body.blockHash as string,
+      headerHex: body.headerHex as string,
+      headerTemplate: body.headerPrefix as string,
+      zeroBits: Number(body.zeroBits),
+      algorithm: 'bitcoin-sha256d',
+    }, currentStratumDifficulty, typeof body.targetHex === 'string' ? body.targetHex : undefined);
+
+    if (!powVerification.valid) {
+      res.status(400).json({
+        ok: false,
+        method: 'mining.submit',
+        accepted: false,
+        reason: powVerification.reason || 'SERVER_SHA256D_VERIFICATION_FAILED',
+        verification: powVerification,
+      });
+      return;
+    }
+
+    // evaluateStratumShare independently repeats SHA-256d, target and
+    // CARRYTRACE checks. This keeps HTTP and WebSocket submission paths aligned.
     const evalResult = evaluateStratumShare({
-      nonce: body.nonce,
-      headerPrefix: body.headerPrefix,
-      headerHex: body.headerHex,
-      blockHash: body.blockHash,
-      zeroBits: body.zeroBits,
+      nonce: powVerification.nonce,
+      headerPrefix: powVerification.headerPrefix,
+      headerHex: powVerification.headerHex,
+      blockHash: powVerification.blockHash,
+      zeroBits: powVerification.zeroBits,
       poolId: body.poolId,
+      targetHex: typeof body.targetHex === 'string' ? body.targetHex : undefined,
     });
-    res.json({
-      ok: true,
+    res.status(evalResult.validShare ? 200 : 400).json({
+      ok: evalResult.validShare,
       method: 'mining.submit',
+      verification: powVerification,
       ...evalResult,
     });
   });

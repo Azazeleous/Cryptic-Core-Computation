@@ -1,3 +1,5 @@
+import { admitBitcoinHeaderCarrytrace, type BitcoinHeaderCarrytraceAdmission } from './carrytraceInverse.ts';
+
 /**
  * Web Workers Multi-Threaded Stride Optimization Manager for Bitcoin SHA-256d PoW Mining.
  * Orchestrates multi-lane nonce partitioning using genuine, unsimulated FIPS 180-4
@@ -56,6 +58,7 @@ export interface PowShareSubmitResponse {
   verified: boolean;
   reason?: string;
   verification: PowShareVerificationResult;
+  carrytraceAdmission?: BitcoinHeaderCarrytraceAdmission;
   status?: number;
   response?: unknown;
 }
@@ -406,10 +409,23 @@ export function verifyBitcoinPowShare(
     };
   }
 
+  const targetWasProvided = typeof targetHex === 'string' && targetHex.trim().length > 0;
   const cleanTarget =
-    typeof targetHex === 'string' && /^[0-9a-f]{64}$/i.test(targetHex.trim().replace(/^0x/, ''))
-      ? targetHex.trim().toLowerCase().replace(/^0x/, '')
+    targetWasProvided && /^[0-9a-f]{64}$/i.test(targetHex!.trim().replace(/^0x/, ''))
+      ? targetHex!.trim().toLowerCase().replace(/^0x/, '')
       : null;
+  if (targetWasProvided && !cleanTarget) {
+    return {
+      valid: false,
+      reason: 'INVALID_TARGET_HEX',
+      nonce: result.nonce >>> 0,
+      headerPrefix: prefix76,
+      headerHex: recomputed.headerHex,
+      blockHash: recomputed.hash,
+      zeroBits: recomputed.zeroBits,
+      algorithm: 'bitcoin-sha256d',
+    };
+  }
   if (cleanTarget && BigInt('0x' + recomputed.hash) > BigInt('0x' + cleanTarget)) {
     return {
       valid: false,
@@ -872,6 +888,20 @@ export class PowWorkerManager {
       };
     }
 
+    // The SHA-256d digest and target are checked first. Then the exact winning
+    // 80-byte header must pass the four-predicate inverse credence over all
+    // 20 sequential uint32 words (word 19 is the original nonce field).
+    const carrytraceAdmission = admitBitcoinHeaderCarrytrace(verification.headerHex ?? '');
+    if (!carrytraceAdmission.admitted) {
+      return {
+        submitted: false,
+        verified: false,
+        reason: 'CARRYTRACE_ADMISSION_FAILED',
+        verification,
+        carrytraceAdmission,
+      };
+    }
+
     const fetchFn = options.fetchImpl ?? (typeof fetch !== 'undefined' ? fetch : undefined);
     if (!fetchFn) {
       return {
@@ -879,6 +909,7 @@ export class PowWorkerManager {
         verified: true,
         reason: 'FETCH_UNAVAILABLE',
         verification,
+        carrytraceAdmission,
       };
     }
 
@@ -895,6 +926,8 @@ export class PowWorkerManager {
         zeroBits: verification.zeroBits,
         algorithm: 'bitcoin-sha256d',
         poolId: targetPoolId,
+        targetHex: options.targetHex ?? null,
+        carrytraceAdmission,
       }),
     });
 
@@ -911,6 +944,7 @@ export class PowWorkerManager {
       status: res.status,
       response: payload,
       verification,
+      carrytraceAdmission,
     };
   }
 
