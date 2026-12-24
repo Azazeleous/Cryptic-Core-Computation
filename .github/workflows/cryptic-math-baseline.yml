@@ -1,0 +1,75 @@
+name: CRYPTIC Mathematical Core Baseline
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/carrytraceInverse.ts"
+      - "src/sha256RoundReversal.ts"
+      - "src/btcNonceResolver.ts"
+      - "src/powWorkerManager.ts"
+      - "src/hamiltonianCore.ts"
+      - "src/services/symplecticEngine.ts"
+      - "tests/**"
+      - "scripts/verify_coin_chain.mjs"
+      - "docs/CRYPTIC-MATHEMATICAL-CORE-BASELINE.md"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/cryptic-math-baseline.yml"
+  push:
+    branches: [integration/cryptic-math-baseline-v1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cryptic-math-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deterministic:
+    name: Deterministic mathematics, typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npm run test:carrytrace
+      - run: npm run test:sha256-round-reversal
+      - run: npm run lint
+      - run: npm run build
+
+  live-coin-chain:
+    name: Live Bitcoin Core chain sidecar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: ${{ vars.BITCOIN_CHAIN_PROBE_ENABLED == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Verify live chain
+        env:
+          BITCOIN_RPC_URL: ${{ secrets.BITCOIN_RPC_URL }}
+          BITCOIN_RPC_USER: ${{ secrets.BITCOIN_RPC_USER }}
+          BITCOIN_RPC_PASSWORD: ${{ secrets.BITCOIN_RPC_PASSWORD }}
+        run: node scripts/verify_coin_chain.mjs
+
+  chain-probe-configuration:
+    name: Require explicit live-chain probe configuration for baseline lock
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check probe is enabled
+        env:
+          ENABLED: ${{ vars.BITCOIN_CHAIN_PROBE_ENABLED }}
+        run: |
+          if [ "$ENABLED" != "true" ]; then
+            echo "::error::Live Bitcoin Core chain probe is not configured; baseline remains YELLOW."
+            exit 1
+          fi
