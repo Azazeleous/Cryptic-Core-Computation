@@ -155,7 +155,8 @@ export async function verifyCoinChain() {
     isUint(tx?.fee),
   );
   const fees = txs.reduce((sum, tx) => sum + BigInt(isUint(tx?.fee) ? tx.fee : 0), 0n);
-  const halvings = Math.floor(Number(template?.height) / 210000);
+  const templateHeight = isUint(template?.height) ? template.height : 0;
+  const halvings = Math.floor(templateHeight / 210000);
   const subsidy = halvings >= 64 ? 0n : (50n * 100000000n) >> BigInt(halvings);
   const expectedCoinbaseValue = subsidy + fees;
   const coinbaseValueValid = isUint(template?.coinbasevalue) &&
