@@ -151,3 +151,159 @@ export function admitAffineXorInverse(input: {
     reason: reasons,
   };
 }
+
+/** Canonical CARRYTRACE parameters required for the Bitcoin header admission pass. */
+export const BITCOIN_CARRYTRACE_PARAMS: CarrytraceParams = Object.freeze({
+  a: 104729,
+  b: 0xa5a5a5a5,
+  k: 0x6a09e667,
+});
+
+export const BITCOIN_CARRYTRACE_KNOWN_ANSWER_SAMPLES: readonly number[] = Object.freeze([
+  0,
+  1,
+  104729,
+  0x7fffffff,
+  0xffffffff,
+]);
+
+export interface BitcoinHeaderCarrytraceAdmission {
+  schema: 'CRYPTIC.BITCOIN_HEADER_CARRYTRACE_ADMISSION.v1';
+  admitted: boolean;
+  decision: 'ADMIT' | 'DENY';
+  gates: Record<CarrytraceGate, boolean>;
+  parameters: CarrytraceParams;
+  wordCount: 20;
+  nonceWordIndex: 19;
+  processedWordIndices: number[];
+  knownAnswerSampleCount: 5;
+  verification: {
+    passedWords: number;
+    failedWords: number;
+    passedKnownAnswerSamples: number;
+    failedKnownAnswerSamples: number;
+    headerBytesMatch: boolean;
+  };
+  originalHeaderHex: string;
+  reconstructedHeaderHex: string;
+  reasons: string[];
+}
+
+/**
+ * Apply the four-gate inverse credence to a canonical 80-byte Bitcoin header.
+ *
+ * The header is split into 20 sequential 32-bit words. Words are read and
+ * written big-endian solely to preserve their exact four-byte wire sequence;
+ * word 19 is the original four-byte little-endian Bitcoin nonce field.
+ *
+ * CARRYTRACE is an audit transform after SHA-256d/target verification. It
+ * never changes Bitcoin header bytes, nonce search order, PoW preimage, or
+ * consensus target. Every transformed word is immediately inverted and
+ * compared with the retained source word before admission.
+ */
+export function admitBitcoinHeaderCarrytrace(headerHex: string): BitcoinHeaderCarrytraceAdmission {
+  const normalized = typeof headerHex === 'string'
+    ? headerHex.trim().toLowerCase().replace(/^0x/, '')
+    : '';
+
+  const deny = (reason: string): BitcoinHeaderCarrytraceAdmission => ({
+    schema: 'CRYPTIC.BITCOIN_HEADER_CARRYTRACE_ADMISSION.v1',
+    admitted: false,
+    decision: 'DENY',
+    gates: { B: false, P: false, D: false, V: false },
+    parameters: { ...BITCOIN_CARRYTRACE_PARAMS },
+    wordCount: 20,
+    nonceWordIndex: 19,
+    processedWordIndices: [],
+    knownAnswerSampleCount: 5,
+    verification: {
+      passedWords: 0,
+      failedWords: 20,
+      passedKnownAnswerSamples: 0,
+      failedKnownAnswerSamples: 5,
+      headerBytesMatch: false,
+    },
+    originalHeaderHex: normalized,
+    reconstructedHeaderHex: '',
+    reasons: [reason],
+  });
+
+  if (!/^[0-9a-f]{160}$/.test(normalized)) {
+    return deny('HEADER: expected exactly 80 bytes / 160 hexadecimal characters.');
+  }
+
+  const original = new Uint8Array(80);
+  for (let i = 0; i < 80; i++) {
+    original[i] = Number.parseInt(normalized.slice(i * 2, i * 2 + 2), 16);
+  }
+
+  const originalView = new DataView(original.buffer, original.byteOffset, original.byteLength);
+  const reconstructed = new Uint8Array(80);
+  const reconstructedView = new DataView(
+    reconstructed.buffer,
+    reconstructed.byteOffset,
+    reconstructed.byteLength,
+  );
+  const words: number[] = [];
+  let passedWords = 0;
+  let failedWords = 0;
+
+  for (let index = 0; index < 20; index++) {
+    const offset = index * 4;
+    const sourceWord = originalView.getUint32(offset, false);
+    words.push(sourceWord);
+    try {
+      const transformedWord = applyAffineXor32(sourceWord, BITCOIN_CARRYTRACE_PARAMS);
+      const recoveredWord = invertAffineXor32(transformedWord, BITCOIN_CARRYTRACE_PARAMS);
+      reconstructedView.setUint32(offset, recoveredWord, false);
+      if (recoveredWord === sourceWord) passedWords++;
+      else failedWords++;
+    } catch {
+      failedWords++;
+    }
+  }
+
+  const gate = admitAffineXorInverse({
+    forward: BITCOIN_CARRYTRACE_PARAMS,
+    inverse: BITCOIN_CARRYTRACE_PARAMS,
+    inverseOrder: CARRYTRACE_INVERSE_ORDER,
+    samples: [...BITCOIN_CARRYTRACE_KNOWN_ANSWER_SAMPLES, ...words],
+  });
+
+  const reconstructedHeaderHex = Array.from(reconstructed, byte =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+  const headerBytesMatch = reconstructedHeaderHex === normalized && failedWords === 0;
+  const gates: Record<CarrytraceGate, boolean> = {
+    B: gate.gates.B,
+    P: gate.gates.P,
+    D: gate.gates.D,
+    V: gate.gates.V && headerBytesMatch && passedWords === 20,
+  };
+  const admitted = gates.B && gates.P && gates.D && gates.V;
+  const reasons = [...gate.reason];
+  if (!headerBytesMatch) reasons.push('V: reconstructed 80-byte header differs from the retained source bytes.');
+
+  return {
+    schema: 'CRYPTIC.BITCOIN_HEADER_CARRYTRACE_ADMISSION.v1',
+    admitted,
+    decision: admitted ? 'ADMIT' : 'DENY',
+    gates,
+    parameters: { ...BITCOIN_CARRYTRACE_PARAMS },
+    wordCount: 20,
+    nonceWordIndex: 19,
+    processedWordIndices: Array.from({ length: 20 }, (_, index) => index),
+    knownAnswerSampleCount: 5,
+    verification: {
+      passedWords,
+      failedWords,
+      passedKnownAnswerSamples: gate.verification.passed,
+      failedKnownAnswerSamples: gate.verification.failed,
+      headerBytesMatch,
+    },
+    originalHeaderHex: normalized,
+    reconstructedHeaderHex,
+    reasons,
+  };
+}
+
