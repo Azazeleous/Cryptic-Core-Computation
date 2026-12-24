@@ -263,6 +263,18 @@ export function admitBitcoinHeaderCarrytrace(headerHex: string): BitcoinHeaderCa
     }
   }
 
+  let passedKnownAnswerSamples = 0;
+  for (const sample of BITCOIN_CARRYTRACE_KNOWN_ANSWER_SAMPLES) {
+    try {
+      const encoded = applyAffineXor32(sample, BITCOIN_CARRYTRACE_PARAMS);
+      if (invertAffineXor32(encoded, BITCOIN_CARRYTRACE_PARAMS) === sample) {
+        passedKnownAnswerSamples++;
+      }
+    } catch {
+      // A failed known-answer vector remains a failed V predicate.
+    }
+  }
+
   const gate = admitAffineXorInverse({
     forward: BITCOIN_CARRYTRACE_PARAMS,
     inverse: BITCOIN_CARRYTRACE_PARAMS,
@@ -278,7 +290,8 @@ export function admitBitcoinHeaderCarrytrace(headerHex: string): BitcoinHeaderCa
     B: gate.gates.B,
     P: gate.gates.P,
     D: gate.gates.D,
-    V: gate.gates.V && headerBytesMatch && passedWords === 20,
+    V: gate.gates.V && headerBytesMatch && passedWords === 20 &&
+      passedKnownAnswerSamples === BITCOIN_CARRYTRACE_KNOWN_ANSWER_SAMPLES.length,
   };
   const admitted = gates.B && gates.P && gates.D && gates.V;
   const reasons = [...gate.reason];
@@ -297,8 +310,8 @@ export function admitBitcoinHeaderCarrytrace(headerHex: string): BitcoinHeaderCa
     verification: {
       passedWords,
       failedWords,
-      passedKnownAnswerSamples: gate.verification.passed,
-      failedKnownAnswerSamples: gate.verification.failed,
+      passedKnownAnswerSamples,
+      failedKnownAnswerSamples: BITCOIN_CARRYTRACE_KNOWN_ANSWER_SAMPLES.length - passedKnownAnswerSamples,
       headerBytesMatch,
     },
     originalHeaderHex: normalized,
