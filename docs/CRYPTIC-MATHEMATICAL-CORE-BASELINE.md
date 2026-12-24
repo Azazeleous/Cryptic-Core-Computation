@@ -36,7 +36,7 @@ A failed gate is DENY. Missing evidence is HOLD/YELLOW, never a pass. The centra
 2. SHA-256 round-state inversion is valid only for a single compression round with the exact message word, constant and next working state. It is not a digest-to-header inverse.
 3. Coprime stride modulo `m` traverses all residues iff `gcd(stride,m)=1`; it schedules candidates but does not remove the need to hash each Bitcoin candidate.
 4. The existing residue anchor `97152` is composite. It is valid as a modulus for a residue ring, not as a prime-field modulus. Any `F_p` service must validate primality of `p`.
-5. Fibonacci values at n=5520 are roughly 1,154 decimal digits. The ratio error is roughly (4.4\times10^{-2309}); computing that error without underflow requires arbitrary precision. Cassini's identity is exact in integer arithmetic. Do not use binary floating point for the claimed error.
+5. Fibonacci values at n=5520 are roughly 1,154 decimal digits. The ratio error is roughly (1.33640053984947\times10^{-2307} (2500-digit Decimal evaluation; the supplied 4.41\times10^{-2309} estimate is inconsistent with F_5521/F_5520)); computing that error without underflow requires arbitrary precision. Cassini's identity is exact in integer arithmetic. Do not use binary floating point for the claimed error.
 6. The exact reciprocal form is
    `epsilon_n = 1 / (F_n * (F_n*phi + F_(n-1)))`.
    Since phi is irrational, a decimal approximation still requires a declared precision and rounding mode. The asymptotic bound is approximately `1/(sqrt(5)*F_n^2)`.
