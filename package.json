@@ -14,7 +14,8 @@
     "start": "tsx server.ts",
     "mcp:browser": "node server/index.js",
     "check": "node --check server/index.js",
-    "test:adam": "node --import tsx --test tests/adam-evidence-bridge.test.ts"
+    "test:adam": "node --import tsx --test tests/adam-evidence-bridge.test.ts",
+    "test:carrytrace": "node --import tsx --test tests/carrytrace-inverse.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.10.0",
