@@ -49,10 +49,11 @@ jobs:
           retention-days: 1
       - run: npm ci
       - run: npm run test:carrytrace
+      - run: npm run test:adam
       - run: npm run test:sha256-round-reversal
       - run: node --check scripts/verify_coin_chain.mjs
-      - run: npm run lint
       - run: npm run build
+      - run: npm run lint
 
   live-coin-chain:
     name: Live Bitcoin Core chain sidecar
