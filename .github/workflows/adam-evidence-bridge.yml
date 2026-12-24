@@ -1,0 +1,42 @@
+name: ADAM Evidence Bridge Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/adamEvidenceBridge.ts"
+      - "src/adamGateAdmissionManifest.ts"
+      - "tests/adam-evidence-bridge.test.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/adam-evidence-bridge.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adam-evidence-bridge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, tests, and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout canonical main
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run ADAM evidence bridge tests
+        run: npm run test:adam
+      - name: Typecheck repository
+        run: npm run lint
+      - name: Build application
+        run: npm run build
