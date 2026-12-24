@@ -1,3 +1,6 @@
+import { initRateExceededBypass } from './rateExceededBypass.ts';
+initRateExceededBypass();
+
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
@@ -12,28 +15,12 @@ import { aiInstancesCoordinator } from './aiInstances.ts';
 import { gaiaLiveVoice } from './liveVoiceClient.ts';
 import { initDriveAlgorithmsEngine } from './driveAlgorithmsEngine.ts';
 import { initRuntimeAutonomyEngine } from './runtimeAutonomyEngine.ts';
-import { initOmega39BigIntEngine } from './omega39BigIntEngine.ts';
-import { initAzazelSequentialKernel } from './azazelSequentialKernel.ts';
-import { initHermitianHamiltonianSolver } from './hermitianHamiltonianSolver.ts';
-import { initCrystallineAdmissionUi } from './crystallineAdmissionUi.ts';
-import { initWorldEngineUi } from './worldEngineUi.ts';
+import { initGaiaEnclavePrismUi } from './gaiaEnclavePrismUi.ts';
+import { initReceiptsPriceLedgerUi } from './receiptsPriceLedgerUi.tsx';
 import { initHtosUi } from './htosUi.ts';
-import { initStrangeLoopUi } from './strangeLoopUi.ts';
-import { initUnifiedPlatformUi } from './unifiedPlatformUi.ts';
-import { initUltimateGraphUi } from './ultimateGraphUi.ts';
-import { initBackupQuineUi } from './backupQuineUi.ts';
-import { initGaiaOasisPortal3d } from './gaiaOasisPortal3d.ts';
-
-(window as unknown as { __gaiaInitOasisPortal?: typeof initGaiaOasisPortal3d }).__gaiaInitOasisPortal =
-  initGaiaOasisPortal3d;
-
+import { initBhttpSwarmTelemetryModule } from './bhttpSwarmTelemetryUi.ts';
 import { initTorsionAndJetsonUi } from './torsionUi.ts';
-import { initLisaJoulsUi } from './lisaJoulsUi.ts';
-import { initHamiltonianDyesUi } from './hamiltonianDyesUi.ts';
-import { initMultiChainMiningOrchestrator } from './multiChainMiningOrchestrator.ts';
-import { initMultiChainMiningUi } from './multiChainMiningUi.ts';
-import { initOmniSpiderOsmosisUi } from './omniSpiderOsmosisShare.ts';
-import { initRateExceededBypass } from './rateExceededBypass.ts';
+import { initStrangeLoopUi } from './strangeLoopUi.ts';
 
 initGaiaDriveBridge();
 initDriveSparseMount();
@@ -43,23 +30,12 @@ initGenesis3Evidence();
 initLivingSystemConvergence();
 initDriveAlgorithmsEngine();
 initRuntimeAutonomyEngine();
-initOmega39BigIntEngine();
-initAzazelSequentialKernel();
-initHermitianHamiltonianSolver();
-initCrystallineAdmissionUi();
-initWorldEngineUi();
-initHtosUi();
-initStrangeLoopUi();
-initUnifiedPlatformUi();
-initUltimateGraphUi();
-initBackupQuineUi();
-initTorsionAndJetsonUi();
-initLisaJoulsUi();
-initHamiltonianDyesUi();
-initMultiChainMiningOrchestrator();
-initMultiChainMiningUi();
-initOmniSpiderOsmosisUi();
-initRateExceededBypass();
+initGaiaEnclavePrismUi();
+void initReceiptsPriceLedgerUi();
+try { initHtosUi(); } catch {}
+try { initBhttpSwarmTelemetryModule(); } catch {}
+try { initTorsionAndJetsonUi(); } catch {}
+try { initStrangeLoopUi(); } catch {}
 void gaiaLinearWorkflow;
 void aiInstancesCoordinator;
 void gaiaLiveVoice;

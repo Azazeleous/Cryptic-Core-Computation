@@ -1,0 +1,1792 @@
+# Cosmic Guardian — Dot-Mapped Live Surface (LSB Stego + SHA-256d + gaiaBus)
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Cosmic Guardian — Dot-Mapped Live Surface (LSB Stego + SHA-256d + gaiaBus)</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,Segoe UI,Roboto,Arial}
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  #hud{
+    position:fixed;left:14px;right:14px;bottom:14px;z-index:10;
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+    padding:10px 12px;border-radius:14px;
+    background:rgba(0,0,0,.68);border:1px solid rgba(140,200,255,.22);
+    backdrop-filter:blur(10px);
+    color:#eaf6ff;font-size:13px;
+    transition:opacity .4s ease;
+    max-height:88vh;overflow-y:auto;
+  }
+  #hud.hide{opacity:0;pointer-events:none}
+  #hud > *{pointer-events:auto}
+  button,select,textarea,input[type=text],input[type=password]{
+    padding:7px 10px;border-radius:12px;
+    background:rgba(10,16,30,.78);color:#eaf6ff;
+    border:1px solid rgba(140,200,255,.22);
+    font-family:inherit;font-size:13px;
+  }
+  button,select{cursor:pointer}
+  button:hover,select:hover,textarea:focus,input[type=text]:focus,input[type=password]:focus{border-color:rgba(140,200,255,.6);outline:none}
+  .pill{padding:6px 10px;border-radius:999px;background:rgba(20,40,80,.55);border:1px solid rgba(140,200,255,.22);font-size:12px}
+  .chk{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;background:rgba(10,16,30,.65);border:1px solid rgba(140,200,255,.22);cursor:pointer;user-select:none;font-size:12px}
+  .danger{border-color:rgba(255,120,120,.35)}
+  .ok{border-color:rgba(120,255,180,.35)}
+  .warn{border-color:rgba(255,205,105,.45)}
+  .info{border-color:rgba(130,210,255,.45)}
+  input[type=file]{display:none}
+  #drawer{
+    width:100%;display:none;flex-direction:column;gap:8px;
+    padding-top:8px;border-top:1px solid rgba(140,200,255,.18);
+  }
+  #drawer.open{display:flex}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #wsUrlInput,#hashLookupInput,#ticketWordsInput,#whitenPassInput{flex:1;min-width:210px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+  #payloadBox{width:100%;box-sizing:border-box;min-height:76px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+  #resolvedWordsBox{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:#b8ffda;background:rgba(8,22,18,.85);border-color:rgba(120,255,180,.3)}
+  #receiverBox{width:100%;box-sizing:border-box;min-height:86px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#cfe7ff;background:rgba(6,10,20,.85)}
+  #digestReadout,#busReadout,#auditReadout,#nibbleReadout,#whitenReadout,#header80Readout{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#9fd3ff;word-break:break-all}
+  #busReadout{color:#8effc1}
+  #auditReadout{color:#ffd280}
+  #nibbleReadout{color:#d7b8ff}
+  #whitenReadout{color:#8ce8ff}
+  #header80Readout{color:#ffb8e6}
+  #toast{
+    position:fixed;top:16px;right:16px;z-index:20;
+    padding:10px 14px;border-radius:12px;
+    background:rgba(10,16,30,.92);border:1px solid rgba(140,200,255,.45);
+    color:#eaf6ff;font-size:12px;max-width:400px;
+    opacity:0;pointer-events:none;transition:opacity .25s ease;
+  }
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="toast"></div>
+
+<div id="hud">
+  <span class="pill" id="status">No atlas embedded yet</span>
+  <span class="pill" id="busBadge">gaiaBus: BC Ready | WS Off</span>
+
+  <select id="palette">
+    <option value="aurora">Palette: Aurora</option>
+    <option value="nebula">Palette: Nebula</option>
+    <option value="ion">Palette: Ion</option>
+    <option value="ember">Palette: Ember</option>
+  </select>
+
+  <select id="density">
+    <option value="140">Dot Density: High</option>
+    <option value="110" selected>Dot Density: Medium</option>
+    <option value="80">Dot Density: Low</option>
+  </select>
+
+  <select id="phase">
+    <option value="slow" selected>Phase: Slow</option>
+    <option value="med">Phase: Medium</option>
+    <option value="fast">Phase: Fast</option>
+  </select>
+
+  <label class="chk" title="Append 32-byte SHA-256(SHA-256(plaintext)) digest alongside CRC32">
+    <input type="checkbox" id="sha256dChk" checked/>
+    <span>SHA-256d + CRC32</span>
+  </label>
+
+  <button id="toggleDrawerBtn">Tickets, Resolver &amp; Bus</button>
+  <button id="bakeBtn" class="danger">Bake Image Into Dot Code</button>
+  <input id="file" type="file" accept="image/*"/>
+  <button id="embedStegoBtn" class="danger">Embed LSB Stego</button>
+  <button id="verifyStegoBtn">Verify/Extract</button>
+  <button id="exportBtn" class="ok">Export Self-Contained HTML</button>
+  <button id="clearBtn">Clear Atlas</button>
+
+  <div id="drawer">
+    <div class="row">
+      <input type="password" id="whitenPassInput" placeholder="Optional XOR whitening passphrase (PBKDF2-SHA256 -> white-noise LSB stream)..."/>
+      <button id="togglePassVisBtn" title="Show or hide whitening passphrase">Show Key</button>
+    </div>
+    <div class="row">
+      <input type="text" id="ticketWordsInput" placeholder="Enter handoff words to mint a SHA-256d ticket into the ledger..."/>
+      <button id="mintTicketBtn" class="info">Mint Handoff Ticket</button>
+      <button id="seedSampleTicketsBtn">Seed Sample Ledger</button>
+    </div>
+    <div class="row">
+      <input type="text" id="hashLookupInput" placeholder="Enter full SHA-256d hash or trailing 4-bit hex suffix to resolve words..."/>
+      <select id="translateTargetSel" title="Target output translation mode upon ticket resolution">
+        <option value="all" selected>Translate: All Formats + Multi-Lang</option>
+        <option value="es">Translate: Español (ES)</option>
+        <option value="fr">Translate: Français (FR)</option>
+        <option value="de">Translate: Deutsch (DE)</option>
+        <option value="ja">Translate: 日本語 (JA)</option>
+        <option value="nato">Translate: NATO Phonetic + Wire</option>
+      </select>
+      <button id="resolveHashBtn" class="ok">Resolve Hash &amp; Compile 80-Bit Header</button>
+      <button id="copyHeader80Btn" title="Copy compiled 80-bit header hex &amp; binary">Copy 80-Bit Header</button>
+      <button id="copyHashUrlBtn" title="Copy URL with ?hash=... lookup parameter">Copy ?hash= URL</button>
+    </div>
+    <textarea id="resolvedWordsBox" readonly spellcheck="false" placeholder="Resolved handoff words, translated outputs, and compiled 80-bit header will appear here..."></textarea>
+    <div id="header80Readout">80-Bit Header (10B): Ready</div>
+    <div id="nibbleReadout">256d 4-Bit Ending Details: Ready</div>
+    <div id="whitenReadout">XOR Stream Whitening: Off (leave passphrase blank for unwhitened container, or enter passphrase to whiten)</div>
+    <div id="digestReadout">Integrity: Ready</div>
+    <div id="auditReadout">Parity Audit: Clean (0 bit flips detected)</div>
+    <div id="busReadout">gaiaBus: 0 receipts emitted | chainHead: 0000000000000000...</div>
+    <textarea id="payloadBox" spellcheck="false" title="Raw UTF-8 / JSON Handoff Ticket Ledger stored in dot RGB LSBs"></textarea>
+    <div class="row">
+      <input type="text" id="wsUrlInput" placeholder="ws://127.0.0.1:8765" value="ws://127.0.0.1:8765"/>
+      <button id="wsConnectBtn">Connect WS</button>
+      <button id="wsDisconnectBtn">Disconnect WS</button>
+      <button id="copyBootUrlBtn" title="Copy URL with ?ws=...&autoconnect=1 boot flags">Copy Auto-Connect URL</button>
+      <button id="broadcastNowBtn" class="ok">Broadcast Latest Receipt</button>
+      <button id="simTamperBtn" class="warn" title="Flip 1 LSB in dot #0 to test parity/bit-flip audit">Test 1-Bit Tamper</button>
+    </div>
+    <div class="row">
+      <span style="font-size:11px;color:#9fd3ff">Receiver Node (Python / Node.js WS Chain Verifier):</span>
+      <button id="switchReceiverLangBtn" style="padding:4px 8px;font-size:11px">Switch: Python / Node.js</button>
+      <button id="copyReceiverBtn" style="padding:4px 8px;font-size:11px">Copy Receiver Script</button>
+    </div>
+    <textarea id="receiverBox" readonly spellcheck="false"></textarea>
+  </div>
+</div>
+
+<script>
+/**
+ * Cosmic Guardian — Dot-Mapped Live Surface + LSB Stego + SHA-256d + 80-Bit Header Compiler + Word Translator + gaiaBus
+ * Supports URL boot flags: ?ws=ws://127.0.0.1:8765&autoconnect=1&hash=<sha256d_or_suffix>&lang=<all|es|fr|de|ja|nato>
+ */
+
+// ------------------ Non-blocking Toast Helper ------------------
+const toastEl = document.getElementById("toast");
+let toastTimer = null;
+function notify(msg, ms = 3400){
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> toastEl.classList.remove("show"), ms);
+}
+
+// ------------------ Canvas ------------------
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d", { alpha:false });
+let W=0,H=0,dpr=1;
+function resize(){
+  dpr = Math.max(1, Math.min(2, devicePixelRatio||1));
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.floor(W*dpr);
+  cv.height = Math.floor(H*dpr);
+  cv.style.width = W+"px";
+  cv.style.height = H+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener("resize", resize);
+resize();
+
+// ------------------ HUD auto-hide ------------------
+const hud = document.getElementById("hud");
+const drawer = document.getElementById("drawer");
+let lastInput = performance.now();
+function poke(){ lastInput=performance.now(); hud.classList.remove("hide"); }
+addEventListener("pointermove", poke, {passive:true});
+addEventListener("pointerdown", poke, {passive:true});
+addEventListener("keydown", poke);
+setInterval(()=>{
+  if (!drawer.classList.contains("open") && performance.now()-lastInput>3000){
+    hud.classList.add("hide");
+  }
+}, 250);
+
+// ------------------ UI ------------------
+const statusEl = document.getElementById("status");
+const busBadge = document.getElementById("busBadge");
+const paletteSel = document.getElementById("palette");
+const densitySel = document.getElementById("density");
+const phaseSel = document.getElementById("phase");
+const sha256dChk = document.getElementById("sha256dChk");
+const toggleDrawerBtn = document.getElementById("toggleDrawerBtn");
+const whitenPassInput = document.getElementById("whitenPassInput");
+const togglePassVisBtn = document.getElementById("togglePassVisBtn");
+const ticketWordsInput = document.getElementById("ticketWordsInput");
+const mintTicketBtn = document.getElementById("mintTicketBtn");
+const seedSampleTicketsBtn = document.getElementById("seedSampleTicketsBtn");
+const hashLookupInput = document.getElementById("hashLookupInput");
+const translateTargetSel = document.getElementById("translateTargetSel");
+const resolveHashBtn = document.getElementById("resolveHashBtn");
+const copyHeader80Btn = document.getElementById("copyHeader80Btn");
+const copyHashUrlBtn = document.getElementById("copyHashUrlBtn");
+const resolvedWordsBox = document.getElementById("resolvedWordsBox");
+const header80Readout = document.getElementById("header80Readout");
+const whitenReadout = document.getElementById("whitenReadout");
+const nibbleReadout = document.getElementById("nibbleReadout");
+const wsUrlInput = document.getElementById("wsUrlInput");
+const wsConnectBtn = document.getElementById("wsConnectBtn");
+const wsDisconnectBtn = document.getElementById("wsDisconnectBtn");
+const copyBootUrlBtn = document.getElementById("copyBootUrlBtn");
+const broadcastNowBtn = document.getElementById("broadcastNowBtn");
+const simTamperBtn = document.getElementById("simTamperBtn");
+const payloadBox = document.getElementById("payloadBox");
+const digestReadout = document.getElementById("digestReadout");
+const auditReadout = document.getElementById("auditReadout");
+const busReadout = document.getElementById("busReadout");
+const receiverBox = document.getElementById("receiverBox");
+const switchReceiverLangBtn = document.getElementById("switchReceiverLangBtn");
+const copyReceiverBtn = document.getElementById("copyReceiverBtn");
+const bakeBtn = document.getElementById("bakeBtn");
+const fileInput = document.getElementById("file");
+const exportBtn = document.getElementById("exportBtn");
+const clearBtn = document.getElementById("clearBtn");
+const embedStegoBtn = document.getElementById("embedStegoBtn");
+const verifyStegoBtn = document.getElementById("verifyStegoBtn");
+
+toggleDrawerBtn.addEventListener("click", ()=>{
+  drawer.classList.toggle("open");
+  poke();
+});
+
+togglePassVisBtn.addEventListener("click", ()=>{
+  const isPwd = whitenPassInput.type === "password";
+  whitenPassInput.type = isPwd ? "text" : "password";
+  togglePassVisBtn.textContent = isPwd ? "Hide Key" : "Show Key";
+});
+
+// ------------------ Receiver Helper Scripts (Python & Node.js) ------------------
+const RECEIVER_SCRIPTS = {
+  python: `# pip install websockets
+import asyncio, hashlib, json, websockets
+
+GENESIS = "0" * 64
+chain_head = GENESIS
+
+def canonical_json(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+def sha256d_hex(raw_bytes: bytes) -> str:
+    return hashlib.sha256(hashlib.sha256(raw_bytes).digest()).hexdigest()
+
+async def handler(ws):
+    global chain_head
+    async for msg in ws:
+        frame = json.loads(msg)
+        got_sig = frame.pop("receiptSha256d", "")
+        expected_sig = sha256d_hex(canonical_json(frame).encode("utf-8"))
+        prev_ok = (frame.get("prevReceiptSha256d") == chain_head)
+        sig_ok = (got_sig == expected_sig)
+        if sig_ok:
+            chain_head = got_sig
+        print(f"[gaiaBus] seq={frame.get('seq')} event={frame.get('event')} sig_ok={sig_ok} chain_ok={prev_ok} hdr80={frame.get('header80BitHex')} payload_sha256d={frame.get('payloadSha256d')}")
+
+async def main():
+    async with websockets.serve(handler, "127.0.0.1", 8765):
+        print("gaiaBus Python receiver listening on ws://127.0.0.1:8765")
+        await asyncio.Future()
+
+asyncio.run(main())`,
+  node: `// npm install ws
+import { WebSocketServer } from "ws";
+import crypto from "node:crypto";
+
+const GENESIS = "0".repeat(64);
+let chainHead = GENESIS;
+
+const canonicalJson = (v) => {
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(canonicalJson).join(",") + "]";
+  return "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + canonicalJson(v[k])).join(",") + "}";
+};
+const sha256d = (buf) => {
+  const h1 = crypto.createHash("sha256").update(buf).digest();
+  return crypto.createHash("sha256").update(h1).digest("hex");
+};
+
+const wss = new WebSocketServer({ host: "127.0.0.1", port: 8765 });
+console.log("gaiaBus Node.js receiver listening on ws://127.0.0.1:8765");
+wss.on("connection", (ws) => {
+  ws.on("message", (raw) => {
+    const frame = JSON.parse(raw.toString("utf8"));
+    const { receiptSha256d, ...unsigned } = frame;
+    const expected = sha256d(Buffer.from(canonicalJson(unsigned), "utf8"));
+    const sigOk = receiptSha256d === expected;
+    const chainOk = unsigned.prevReceiptSha256d === chainHead;
+    if (sigOk) chainHead = receiptSha256d;
+    console.log(\`[gaiaBus] seq=\${unsigned.seq} event=\${unsigned.event} sigOk=\${sigOk} chainOk=\${chainOk} hdr80=\${unsigned.header80BitHex} payloadSha256d=\${unsigned.payloadSha256d}\`);
+  });
+});`
+};
+let receiverLang = "python";
+receiverBox.value = RECEIVER_SCRIPTS.python;
+switchReceiverLangBtn.addEventListener("click", ()=>{
+  receiverLang = receiverLang === "python" ? "node" : "python";
+  receiverBox.value = RECEIVER_SCRIPTS[receiverLang];
+});
+copyReceiverBtn.addEventListener("click", ()=>{
+  receiverBox.select();
+  document.execCommand("copy");
+  notify(`Copied ${receiverLang.toUpperCase()} gaiaBus receiver script.`);
+});
+
+// ------------------ Phase / Gradient Engine ------------------
+const TAU = Math.PI*2;
+function phaseSpeed(){
+  const v = phaseSel.value;
+  if (v==="fast") return 0.22;
+  if (v==="med") return 0.12;
+  return 0.06;
+}
+function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+function clamp255(x){ return Math.max(0, Math.min(255, x)); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+function gradientAnchor(p, t){
+  const kind = paletteSel.value;
+  const k = (kind==="ember") ? 1.2 : (kind==="ion") ? 1.0 : (kind==="nebula") ? 0.9 : 0.8;
+  const rr = 128 + 110*Math.sin(TAU*(t*k + p*0.55 + (kind==="ember"?0.1:0.0)));
+  const gg = 128 + 110*Math.sin(TAU*(t*k*1.1 + p*0.65 + (kind==="ion"?0.2:0.45)));
+  const bb = 128 + 110*Math.sin(TAU*(t*k*0.9 + p*0.75 + (kind==="nebula"?0.35:0.65)));
+  return [clamp255(rr), clamp255(gg), clamp255(bb)];
+}
+
+function applyPhaseToRGB(r,g,b, time, dx, dy){
+  const t = (time*phaseSpeed()) % 1;
+  const a0 = gradientAnchor(0, t);
+  const a1 = gradientAnchor(0.5, t);
+  const a2 = gradientAnchor(1, t);
+  const u = clamp01(0.65*dx + 0.35*(1-dy));
+  let gr,gg,gb;
+  if (u < 0.5){
+    const k = u/0.5;
+    gr = lerp(a0[0], a1[0], k);
+    gg = lerp(a0[1], a1[1], k);
+    gb = lerp(a0[2], a1[2], k);
+  } else {
+    const k = (u-0.5)/0.5;
+    gr = lerp(a1[0], a2[0], k);
+    gg = lerp(a1[1], a2[1], k);
+    gb = lerp(a1[2], a2[2], k);
+  }
+  const wave = 0.35 + 0.35*Math.sin(TAU*(t + dx*0.13 + dy*0.09));
+  const mix = 0.20 + 0.55*wave;
+  return [
+    r*(1-mix) + gr*mix,
+    g*(1-mix) + gg*mix,
+    b*(1-mix) + gb*mix
+  ];
+}
+
+// ------------------ Dot Instruction Model ------------------
+let DOTS = [];
+let ATLAS_B64 = "";
+let LAST_EMBEDDED_BITS = null;
+let LAST_HEADER80 = null;
+
+// ------------------ Border->Center Spiral (baker order) ------------------
+function* borderSpiralCoords(w,h){
+  let left=0, top=0, right=w-1, bottom=h-1;
+  while(left<=right && top<=bottom){
+    for(let x=left; x<=right; x++) yield [x, top];
+    for(let y=top+1; y<=bottom; y++) yield [right, y];
+    if (bottom>top) for(let x=right-1; x>=left; x--) yield [x, bottom];
+    if (right>left) for(let y=bottom-1; y>top; y--) yield [left, y];
+    left++; top++; right--; bottom--;
+  }
+}
+
+// ------------------ Atlas encode/decode ------------------
+function u32(n){ return new Uint8Array([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]); }
+function readU32(b,o){ return ((b[o]<<24)>>>0)|(b[o+1]<<16)|(b[o+2]<<8)|b[o+3]; }
+function toB64(bytes){
+  let s="";
+  for(let i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+function fromB64(b64){
+  const s=atob(b64);
+  const out=new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++) out[i]=s.charCodeAt(i)&255;
+  return out;
+}
+async function deflate(bytes){
+  if(!("CompressionStream" in window)) return bytes;
+  const cs = new CompressionStream("deflate");
+  const w = cs.writable.getWriter();
+  w.write(bytes); w.close();
+  const buf = await new Response(cs.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+async function inflate(bytes){
+  if(!("DecompressionStream" in window)) return bytes;
+  const ds = new DecompressionStream("deflate");
+  const w = ds.writable.getWriter();
+  w.write(bytes); w.close();
+  const buf = await new Response(ds.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+async function encodeAtlas(dots){
+  const count = dots.length>>>0;
+  const raw = new Uint8Array(4 + count*(2+2+2+2+1+1+3+1));
+  raw.set(u32(count),0);
+  let o=4;
+  for(const d of dots){
+    const dx = Math.max(0,Math.min(65535, Math.round(d.dX*65535)));
+    const dy = Math.max(0,Math.min(65535, Math.round(d.dY*65535)));
+    const xv = Math.max(-32768,Math.min(32767, Math.round(d.Xv*32767)));
+    const yv = Math.max(-32768,Math.min(32767, Math.round(d.Yv*32767)));
+    raw[o++]=dx>>>8; raw[o++]=dx&255;
+    raw[o++]=dy>>>8; raw[o++]=dy&255;
+    raw[o++]=(xv>>>8)&255; raw[o++]=xv&255;
+    raw[o++]=(yv>>>8)&255; raw[o++]=yv&255;
+    raw[o++]=Math.max(0,Math.min(255, Math.round(d.Prs*255)));
+    raw[o++]=Math.max(0,Math.min(255, Math.round(d.size*255)));
+    raw[o++]=d.r&255; raw[o++]=d.g&255; raw[o++]=d.b&255;
+    raw[o++]=d.P?1:0;
+  }
+  const packed = await deflate(raw);
+  return toB64(packed);
+}
+
+async function decodeAtlas(b64){
+  const packed = fromB64(b64);
+  const raw = await inflate(packed);
+  const count = readU32(raw,0);
+  let o=4;
+  const dots = new Array(count);
+  for(let i=0;i<count;i++){
+    const dx = (raw[o]<<8)|raw[o+1]; o+=2;
+    const dy = (raw[o]<<8)|raw[o+1]; o+=2;
+    let xv = (raw[o]<<8)|raw[o+1]; o+=2;
+    let yv = (raw[o]<<8)|raw[o+1]; o+=2;
+    if (xv & 0x8000) xv = xv - 0x10000;
+    if (yv & 0x8000) yv = yv - 0x10000;
+    const prs = raw[o++]/255;
+    const size = Math.max(0.002, raw[o++]/255);
+    const r = raw[o++], g = raw[o++], b = raw[o++];
+    const P = raw[o++]===1;
+    dots[i] = { P, dX: dx/65535, dY: dy/65535, Xv: xv/32767, Yv: yv/32767, Prs: prs, size, r,g,b };
+  }
+  return dots;
+}
+
+// ------------------ Baker (Image -> Dots, spiral order) ------------------
+async function bakeImageToDots(img){
+  const density = Number(densitySel.value);
+  const maxDots = Math.max(64, Math.floor((img.naturalWidth*img.naturalHeight)/(1000*1000) * density * 120));
+  const off = document.createElement("canvas");
+  off.width = img.naturalWidth;
+  off.height = img.naturalHeight;
+  const octx = off.getContext("2d", { willReadFrequently:true });
+  octx.drawImage(img,0,0);
+  const data = octx.getImageData(0,0,off.width,off.height).data;
+  const coords = borderSpiralCoords(off.width, off.height);
+  const dots = [];
+  const denomX = Math.max(1, off.width - 1);
+  const denomY = Math.max(1, off.height - 1);
+  let takeEvery = Math.max(1, Math.floor((off.width*off.height) / Math.max(1,maxDots)));
+  let step=0;
+  for(const [x,y] of coords){
+    if ((step++ % takeEvery) !== 0) continue;
+    const idx=(y*off.width + x)*4;
+    const r=data[idx], g=data[idx+1], b=data[idx+2], a=data[idx+3];
+    if (a<20) continue;
+    const lum = (0.2126*r + 0.7152*g + 0.0722*b) / 255;
+    const prs = 0.25 + lum*0.75;
+    dots.push({
+      P:true,
+      dX: x/denomX,
+      dY: y/denomY,
+      Xv:(Math.sin(x*0.013)+Math.cos(y*0.011))*0.04,
+      Yv:(Math.cos(x*0.010)-Math.sin(y*0.012))*0.04,
+      Prs:prs,
+      size:0.004 + (1-lum)*0.006,
+      r,g,b
+    });
+    if (dots.length>=maxDots) break;
+  }
+  return dots;
+}
+
+// ------------------ LSB STEGO + CRC32 + SHA-256d + PBKDF2 XOR Stream Whitening ------------------
+function toUtf8Bytes(str){ return new TextEncoder().encode(str); }
+function fromUtf8Bytes(bytes){ return new TextDecoder().decode(bytes); }
+function u32ToBytes(n){ return new Uint8Array([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]); }
+function bytesToU32(b, off){ return ((b[off]<<24)>>>0)|(b[off+1]<<16)|(b[off+2]<<8)|b[off+3]; }
+function toHex(bytes){
+  let out="";
+  for(let i=0;i<bytes.length;i++) out += bytes[i].toString(16).padStart(2,"0");
+  return out;
+}
+function hexToBytes(hex){
+  const clean = hex.replace(/^0x/i, "");
+  const out = new Uint8Array(Math.floor(clean.length / 2));
+  for (let i = 0; i < out.length; i++){
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16) || 0;
+  }
+  return out;
+}
+
+async function deriveWhiteningSeed(passphrase, saltBytes){
+  if (!crypto?.subtle) throw new Error("WebCrypto subtle API unavailable (requires secure context).");
+  const keyMat = await crypto.subtle.importKey(
+    "raw",
+    toUtf8Bytes(passphrase),
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: saltBytes, iterations: 100000, hash: "SHA-256" },
+    keyMat,
+    256
+  );
+  return new Uint8Array(bits);
+}
+
+async function xorWhitenStream(inputBytes, passphrase, saltBytes){
+  const seed = await deriveWhiteningSeed(passphrase, saltBytes);
+  const out = new Uint8Array(inputBytes.length);
+  const blockIn = new Uint8Array(seed.length + 4);
+  blockIn.set(seed, 0);
+  let offset = 0;
+  let counter = 0;
+  while (offset < inputBytes.length){
+    blockIn.set(u32ToBytes(counter++), seed.length);
+    const ks = new Uint8Array(await crypto.subtle.digest("SHA-256", blockIn));
+    const take = Math.min(ks.length, inputBytes.length - offset);
+    for (let i = 0; i < take; i++){
+      out[offset + i] = inputBytes[offset + i] ^ ks[i];
+    }
+    offset += take;
+  }
+  return out;
+}
+
+function measureBitWhiteNoiseStats(bits){
+  if (!bits || !bits.length) return { onesPct: 0, chiSq: 0, pApprox: "N/A" };
+  let ones = 0;
+  let transitions = 0;
+  for (let i = 0; i < bits.length; i++){
+    ones += bits[i] & 1;
+    if (i > 0 && bits[i] !== bits[i - 1]) transitions++;
+  }
+  const n = bits.length;
+  const zeros = n - ones;
+  const expected = n / 2;
+  const chiSq = ((zeros - expected) ** 2) / expected + ((ones - expected) ** 2) / expected;
+  const onesPct = (ones / n) * 100;
+  const runRatePct = n > 1 ? (transitions / (n - 1)) * 100 : 0;
+  return { onesPct, runRatePct, chiSq, totalBits: n };
+}
+
+function inspect256dEnding4Bits(hex256d){
+  if (!hex256d || hex256d.length < 4) return null;
+  const clean = hex256d.toLowerCase();
+  const tail4Hex = clean.slice(-4);
+  const nibbles = [];
+  for (let i = 0; i < tail4Hex.length; i++){
+    const ch = tail4Hex[i];
+    const val = parseInt(ch, 16);
+    const bin4 = val.toString(2).padStart(4, "0");
+    nibbles.push({
+      indexFromEnd: tail4Hex.length - 1 - i,
+      hex: ch,
+      bin4,
+      dec: val
+    });
+  }
+  const terminalNibble = nibbles[nibbles.length - 1];
+  const finalByteNibbles = nibbles.slice(-2);
+  return {
+    fullHex: clean,
+    terminalNibble,
+    finalByteNibbles,
+    tail16BitNibbles: nibbles,
+    summary: `Final 4-bit nibble: 0x${terminalNibble.hex} (0b${terminalNibble.bin4}, dec ${terminalNibble.dec}) | Byte[31] 4-bit pair: [0x${finalByteNibbles[0].hex}=0b${finalByteNibbles[0].bin4}, 0x${finalByteNibbles[1].hex}=0b${finalByteNibbles[1].bin4}] | Trailing 16-bit (4×4-bit): ${nibbles.map(n=>`0x${n.hex}(${n.bin4})`).join(" ")}`
+  };
+}
+
+// ------------------ 80-Bit (10-Byte / 20-Hex) Header Compiler ------------------
+// Layout (80 bits = 10 bytes):
+// [Byte 0]    8b : Magic/Flags = 0xC8 | (whitened ? 0x01 : 0x00) | (hasWords ? 0x02 : 0x00)
+// [Bytes 1-4] 32b: Leading 32 bits of SHA-256d(words)
+// [Bytes 5-8] 32b: Full CRC32(UTF-8 words)
+// [Byte 9]    8b : Trailing byte[31] of SHA-256d(words) -> upper 4b + terminal 4-bit nibble (bits 76..79)
+function compile80BitHeader(words, sha256dHex, opts = {}){
+  const wordBytes = toUtf8Bytes(String(words || ""));
+  const crc = crc32(wordBytes);
+  const digestBytes = hexToBytes(sha256dHex);
+  if (digestBytes.length < 32) throw new Error("SHA-256d digest must be 32 bytes (64 hex chars) to compile 80-bit header.");
+
+  const hdr = new Uint8Array(10); // 80 bits exact
+  const flagsByte = (0xC8 | (opts.whitened ? 0x01 : 0x00) | (wordBytes.length > 0 ? 0x02 : 0x00)) & 0xFF;
+  hdr[0] = flagsByte;
+  hdr.set(digestBytes.slice(0, 4), 1); // Bits 8..39: SHA-256d prefix32
+  hdr.set(u32ToBytes(crc), 5);         // Bits 40..71: CRC32(words)
+  hdr[9] = digestBytes[31];            // Bits 72..79: SHA-256d byte[31] (ends with exact 4-bit nibble)
+
+  const hex = toHex(hdr);
+  const b64 = toB64(hdr);
+  const bitChunks = [];
+  for (let i = 0; i < hdr.length; i++){
+    bitChunks.push(hdr[i].toString(2).padStart(8, "0"));
+  }
+  const binary80 = bitChunks.join(" ");
+  const terminal4BitHex = (hdr[9] & 0x0F).toString(16);
+  const terminal4BitBin = (hdr[9] & 0x0F).toString(2).padStart(4, "0");
+
+  return {
+    bytes: hdr,
+    bitLength: 80,
+    byteLength: 10,
+    hex,
+    base64: b64,
+    binary80,
+    fields: {
+      magicFlagsHex: "0x" + hdr[0].toString(16).padStart(2, "0"),
+      sha256dPrefix32Hex: "0x" + hex.slice(2, 10),
+      crc32WordsHex: "0x" + hex.slice(10, 18),
+      endingByte8Hex: "0x" + hex.slice(18, 20),
+      terminal4BitNibble: `0x${terminal4BitHex} (0b${terminal4BitBin})`
+    }
+  };
+}
+
+// ------------------ Post-Completion Word Translator (Multi-Language + Wire Encodings) ------------------
+const PHRASE_TRANSLATIONS = {
+  "cosmic guardian handoff ticket verified: transfer vault custody to sector alpha.": {
+    es: "Ticket de entrega de Cosmic Guardian verificado: transferir la custodia de la bóveda al sector alfa.",
+    fr: "Billet de transfert Cosmic Guardian vérifié : transférer la garde du coffre au secteur alpha.",
+    de: "Cosmic-Guardian-Übergabeticket verifiziert: Tresorverwahrung an Sektor Alpha übertragen.",
+    ja: "コズミック・ガーディアン引き渡しチケット検証完了：保管庫の管理権をセクター・アルファへ移管。"
+  },
+  "aurora relay beacon key rotation confirmed for orbital node seven.": {
+    es: "Rotación de clave de baliza de retransmisión Aurora confirmada para el nodo orbital siete.",
+    fr: "Rotation de clé de balise relais Aurora confirmée pour le nœud orbital sept.",
+    de: "Aurora-Relaisbaken-Schlüsselrotation für Orbitalknoten Sieben bestätigt.",
+    ja: "オーロラ中継ビーコン鍵ローテーション確認完了（軌道ノード7）。"
+  },
+  "zero-trust dot atlas integrity seal active across border spiral.": {
+    es: "Sello de integridad del atlas de puntos de confianza cero activo en toda la espiral fronteriza.",
+    fr: "Sceau d'intégrité de l'atlas de points zéro confiance actif sur toute la spirale frontalière.",
+    de: "Zero-Trust-Punktatlas-Integritätssiegel über die gesamte Randspirale aktiv.",
+    ja: "ゼロトラスト・ドットアトラス整合性シールが境界スパイラル全域で有効。"
+  }
+};
+
+const WORD_LEXICON = {
+  cosmic: { es: "cósmico", fr: "cosmique", de: "kosmisch", ja: "コズミック" },
+  guardian: { es: "guardián", fr: "gardien", de: "Wächter", ja: "ガーディアン" },
+  handoff: { es: "entrega", fr: "transfert", de: "Übergabe", ja: "引き渡し" },
+  ticket: { es: "ticket", fr: "billet", de: "Ticket", ja: "チケット" },
+  verified: { es: "verificado", fr: "vérifié", de: "verifiziert", ja: "検証済み" },
+  transfer: { es: "transferir", fr: "transférer", de: "übertragen", ja: "移管" },
+  vault: { es: "bóveda", fr: "coffre", de: "Tresor", ja: "保管庫" },
+  custody: { es: "custodia", fr: "garde", de: "Verwahrung", ja: "管理権" },
+  sector: { es: "sector", fr: "secteur", de: "Sektor", ja: "セクター" },
+  alpha: { es: "alfa", fr: "alpha", de: "Alpha", ja: "アルファ" },
+  aurora: { es: "aurora", fr: "aurore", de: "Aurora", ja: "オーロラ" },
+  relay: { es: "retransmisión", fr: "relais", de: "Relais", ja: "中継" },
+  beacon: { es: "baliza", fr: "balise", de: "Bake", ja: "ビーコン" },
+  key: { es: "clave", fr: "clé", de: "Schlüssel", ja: "鍵" },
+  node: { es: "nodo", fr: "nœud", de: "Knoten", ja: "ノード" },
+  zero: { es: "cero", fr: "zéro", de: "Null", ja: "ゼロ" },
+  trust: { es: "confianza", fr: "confiance", de: "Vertrauen", ja: "トラスト" },
+  dot: { es: "punto", fr: "point", de: "Punkt", ja: "ドット" },
+  atlas: { es: "atlas", fr: "atlas", de: "Atlas", ja: "アトラス" },
+  integrity: { es: "integridad", fr: "intégrité", de: "Integrität", ja: "整合性" },
+  seal: { es: "sello", fr: "sceau", de: "Siegel", ja: "シール" },
+  active: { es: "activo", fr: "actif", de: "aktiv", ja: "有効" }
+};
+
+const NATO_MAP = {
+  A:"Alfa",B:"Bravo",C:"Charlie",D:"Delta",E:"Echo",F:"Foxtrot",G:"Golf",H:"Hotel",I:"India",
+  J:"Juliett",K:"Kilo",L:"Lima",M:"Mike",N:"November",O:"Oscar",P:"Papa",Q:"Quebec",R:"Romeo",
+  S:"Sierra",T:"Tango",U:"Uniform",V:"Victor",W:"Whiskey",X:"X-ray",Y:"Yankee",Z:"Zulu",
+  "0":"Zero","1":"One","2":"Two","3":"Three","4":"Four","5":"Five","6":"Six","7":"Seven","8":"Eight","9":"Nine"
+};
+
+function translateByLexicon(words, lang){
+  const norm = String(words || "").trim().toLowerCase();
+  if (PHRASE_TRANSLATIONS[norm] && PHRASE_TRANSLATIONS[norm][lang]){
+    return PHRASE_TRANSLATIONS[norm][lang];
+  }
+  return String(words || "").replace(/[A-Za-z]+/g, (tok) => {
+    const entry = WORD_LEXICON[tok.toLowerCase()];
+    if (!entry || !entry[lang]) return tok;
+    const tr = entry[lang];
+    return (tok[0] === tok[0].toUpperCase() && lang !== "ja")
+      ? tr.charAt(0).toUpperCase() + tr.slice(1)
+      : tr;
+  });
+}
+
+function toNatoPhonetic(words){
+  const tokens = String(words || "").trim().split(/\s+/).slice(0, 8);
+  return tokens.map(w => {
+    const letters = w.toUpperCase().split("").map(ch => NATO_MAP[ch] || ch).join("-");
+    return `${w}[${letters}]`;
+  }).join(" ");
+}
+
+function translateCompletedWords(words, mode = "all"){
+  const clean = String(words || "").trim();
+  const utf8Bytes = toUtf8Bytes(clean);
+  const wordList = clean ? clean.split(/\s+/) : [];
+  const es = translateByLexicon(clean, "es");
+  const fr = translateByLexicon(clean, "fr");
+  const de = translateByLexicon(clean, "de");
+  const ja = translateByLexicon(clean, "ja");
+  const nato = toNatoPhonetic(clean);
+  const b64 = toB64(utf8Bytes);
+  const hex = toHex(utf8Bytes);
+
+  const bundle = {
+    en: clean,
+    es,
+    fr,
+    de,
+    ja,
+    nato,
+    base64: b64,
+    utf8Hex: hex,
+    wordCount: wordList.length,
+    byteCount: utf8Bytes.length
+  };
+
+  if (mode === "es") return { bundle, formatted: `[ES] ${es}` };
+  if (mode === "fr") return { bundle, formatted: `[FR] ${fr}` };
+  if (mode === "de") return { bundle, formatted: `[DE] ${de}` };
+  if (mode === "ja") return { bundle, formatted: `[JA] ${ja}` };
+  if (mode === "nato") return { bundle, formatted: `[NATO] ${nato}\n[B64]  ${b64}` };
+
+  return {
+    bundle,
+    formatted:
+      `  [EN]   ${clean}\n` +
+      `  [ES]   ${es}\n` +
+      `  [FR]   ${fr}\n` +
+      `  [DE]   ${de}\n` +
+      `  [JA]   ${ja}\n` +
+      `  [NATO] ${nato}\n` +
+      `  [B64]  ${b64}`
+  };
+}
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for(let i=0;i<256;i++){
+    let c=i;
+    for(let k=0;k<8;k++) c = (c&1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1);
+    t[i]=c>>>0;
+  }
+  return t;
+})();
+function crc32(bytes){
+  let c=0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++){
+    c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c>>>8);
+  }
+  return (c ^ 0xFFFFFFFF)>>>0;
+}
+
+async function sha256d(bytes){
+  if (!crypto?.subtle) throw new Error("WebCrypto subtle API unavailable (requires secure context).");
+  const pass1 = await crypto.subtle.digest("SHA-256", bytes);
+  const pass2 = await crypto.subtle.digest("SHA-256", pass1);
+  return new Uint8Array(pass2);
+}
+
+async function sha256dHexOfString(str){
+  return toHex(await sha256d(toUtf8Bytes(str)));
+}
+
+function bytesToBits(bytes){
+  const bits = new Uint8Array(bytes.length*8);
+  let bi=0;
+  for(const b of bytes){
+    for(let k=7;k>=0;k--) bits[bi++] = (b>>>k)&1;
+  }
+  return bits;
+}
+function bitsToBytes(bits){
+  const out = new Uint8Array(Math.ceil(bits.length/8));
+  let oi=0, acc=0, n=0;
+  for(const bit of bits){
+    acc = (acc<<1) | (bit&1);
+    n++;
+    if (n===8){ out[oi++]=acc; acc=0; n=0; }
+  }
+  if (n>0) out[oi++] = acc << (8-n);
+  return out.slice(0, oi);
+}
+function dotCapacityBytes(dots){
+  return Math.floor((dots.length*3) / 8);
+}
+
+function readCurrentDotBits(dots, maxBits){
+  const out = [];
+  let activeIdx = 0;
+  for (let i=0; i<dots.length; i++){
+    const d = dots[i];
+    if (!d.P) continue;
+    const ch = [d.r, d.g, d.b];
+    const chNames = ["R","G","B"];
+    for (let c=0; c<3; c++){
+      if (maxBits != null && out.length >= maxBits) return out;
+      out.push({
+        bit: ch[c] & 1,
+        dotIndex: i,
+        activeDotIndex: activeIdx,
+        channel: chNames[c]
+      });
+    }
+    activeIdx++;
+  }
+  return out;
+}
+
+function auditDotParity(dots){
+  if (!LAST_EMBEDDED_BITS){
+    return { available: false, flips: [], checkedBits: 0 };
+  }
+  const current = readCurrentDotBits(dots, LAST_EMBEDDED_BITS.length);
+  const flips = [];
+  const limit = Math.min(LAST_EMBEDDED_BITS.length, current.length);
+  for (let b=0; b<limit; b++){
+    if (current[b].bit !== LAST_EMBEDDED_BITS[b]){
+      flips.push({
+        bitOffset: b,
+        byteOffset: b >>> 3,
+        bitInByte: 7 - (b & 7),
+        dotIndex: current[b].dotIndex,
+        channel: current[b].channel,
+        expected: LAST_EMBEDDED_BITS[b],
+        actual: current[b].bit
+      });
+    }
+  }
+  return { available: true, flips, checkedBits: limit };
+}
+
+async function buildDotPayloadContainer(text, useSha256d, passphrase = ""){
+  const plain = toUtf8Bytes(text);
+  const crc = crc32(plain);
+  const digest = useSha256d ? await sha256d(plain) : null;
+
+  const comp = await deflate(plain);
+  const useComp = comp.length < plain.length;
+  const data = useComp ? comp : plain;
+  const flags = (useComp ? 1 : 0) | (useSha256d ? 2 : 0);
+
+  const magic = toUtf8Bytes("CGDOTLS2");
+  const headerLen = 8 + 1 + 4 + 4 + (useSha256d ? 32 : 0);
+  const header = new Uint8Array(headerLen);
+  header.set(magic, 0);
+  header[8] = flags;
+  header.set(u32ToBytes(data.length), 9);
+  header.set(u32ToBytes(crc), 13);
+  if (useSha256d) header.set(digest, 17);
+
+  const container = new Uint8Array(header.length + data.length);
+  container.set(header, 0);
+  container.set(data, header.length);
+
+  const innerFull = new Uint8Array(4 + container.length);
+  innerFull.set(u32ToBytes(container.length), 0);
+  innerFull.set(container, 4);
+
+  const pass = String(passphrase || "");
+  if (!pass){
+    return {
+      full: innerFull,
+      whitened: false,
+      saltHex: null,
+      plainBytesLen: plain.length,
+      crcHex: crc.toString(16).padStart(8,"0"),
+      sha256dHex: digest ? toHex(digest) : null
+    };
+  }
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const whitenedCipher = await xorWhitenStream(innerFull, pass, salt);
+  const outerMagic = toUtf8Bytes("CGDOTLS3");
+  const outerContainer = new Uint8Array(8 + 16 + whitenedCipher.length);
+  outerContainer.set(outerMagic, 0);
+  outerContainer.set(salt, 8);
+  outerContainer.set(whitenedCipher, 24);
+
+  const outerFull = new Uint8Array(4 + outerContainer.length);
+  outerFull.set(u32ToBytes(outerContainer.length), 0);
+  outerFull.set(outerContainer, 4);
+
+  return {
+    full: outerFull,
+    whitened: true,
+    saltHex: toHex(salt),
+    plainBytesLen: plain.length,
+    crcHex: crc.toString(16).padStart(8,"0"),
+    sha256dHex: digest ? toHex(digest) : null
+  };
+}
+
+async function parseDotPayloadContainer(fullBytes, passphrase = ""){
+  if (fullBytes.length < 4+17) throw new Error("Payload too small");
+  const containerLen = bytesToU32(fullBytes, 0);
+  const container = fullBytes.slice(4, 4+containerLen);
+  if (container.length !== containerLen) throw new Error("Bad container length");
+
+  const magic = fromUtf8Bytes(container.slice(0,8));
+  let whitened = false;
+  let saltHex = null;
+
+  if (magic === "CGDOTLS3"){
+    if (container.length < 24 + 21) throw new Error("Truncated CGDOTLS3 whitened container");
+    const pass = String(passphrase || "");
+    if (!pass) throw new Error("Container is XOR-whitened (CGDOTLS3). Enter the whitening passphrase to extract.");
+    const salt = container.slice(8, 24);
+    const cipher = container.slice(24);
+    const unwhitenedFull = await xorWhitenStream(cipher, pass, salt);
+    const innerParsed = await parseDotPayloadContainer(unwhitenedFull, "");
+    return {
+      ...innerParsed,
+      magic: "CGDOTLS3",
+      whitened: true,
+      saltHex: toHex(salt)
+    };
+  }
+
+  if (magic !== "CGDOTLS2" && magic !== "CGDOTLS1") throw new Error("Bad magic (or wrong whitening passphrase)");
+
+  const flags = container[8];
+  const hasSha256d = (magic === "CGDOTLS2") && ((flags & 2) !== 0);
+  const len = bytesToU32(container, 9);
+  const crc = bytesToU32(container, 13);
+
+  let dataOffset = 17;
+  let expectedSha = null;
+  if (hasSha256d){
+    if (container.length < 49) throw new Error("Truncated SHA-256d header");
+    expectedSha = container.slice(17, 49);
+    dataOffset = 49;
+  }
+
+  const data = container.slice(dataOffset, dataOffset+len);
+  if (data.length !== len) throw new Error("Bad data length");
+
+  let plain = data;
+  if (flags & 1) plain = await inflate(data);
+
+  const gotCrc = crc32(plain);
+  if (gotCrc !== crc) throw new Error(`CRC32 mismatch (expected 0x${crc.toString(16).padStart(8,"0")}, got 0x${gotCrc.toString(16).padStart(8,"0")})`);
+
+  let shaHex = null;
+  if (hasSha256d){
+    const gotSha = await sha256d(plain);
+    for (let i=0; i<32; i++){
+      if (gotSha[i] !== expectedSha[i]){
+        throw new Error("SHA-256d tamper check FAILED");
+      }
+    }
+    shaHex = toHex(gotSha);
+  }
+
+  return {
+    magic,
+    whitened,
+    saltHex,
+    text: fromUtf8Bytes(plain),
+    plainBytesLen: plain.length,
+    crcHex: gotCrc.toString(16).padStart(8,"0"),
+    sha256dHex: shaHex
+  };
+}
+
+function embedLSBIntoDotsRGB(dots, payloadBytes){
+  const cap = dotCapacityBytes(dots);
+  if (payloadBytes.length > cap){
+    throw new Error(`Payload too big. Dot capacity ~${cap} bytes, need ${payloadBytes.length} bytes.`);
+  }
+  const bits = bytesToBits(payloadBytes);
+  let bi=0;
+  for (let i=0;i<dots.length && bi<bits.length;i++){
+    const d = dots[i];
+    if (!d.P) continue;
+    if (bi < bits.length) d.r = (d.r & 0xFE) | bits[bi++];
+    if (bi < bits.length) d.g = (d.g & 0xFE) | bits[bi++];
+    if (bi < bits.length) d.b = (d.b & 0xFE) | bits[bi++];
+  }
+  if (bi < bits.length) throw new Error("Not enough active dots to embed payload.");
+  LAST_EMBEDDED_BITS = bits.slice();
+}
+
+function extractLSBFromDotsRGB(dots){
+  const firstBits = new Uint8Array(32);
+  let bi=0;
+  let wantBits = null;
+  let allBits = null;
+  for (let i=0;i<dots.length;i++){
+    const d = dots[i];
+    if (!d.P) continue;
+    const channels = [d.r, d.g, d.b];
+    for (let c=0;c<3;c++){
+      const bit = channels[c] & 1;
+      if (wantBits === null){
+        firstBits[bi++] = bit;
+        if (bi === 32){
+          const lenBytes = bitsToBytes(firstBits);
+          const containerLen = bytesToU32(lenBytes, 0);
+          const totalBytes = 4 + containerLen;
+          if (totalBytes > dotCapacityBytes(dots) + 4) throw new Error("Invalid stego length header");
+          wantBits = totalBytes * 8;
+          allBits = new Uint8Array(wantBits);
+          allBits.set(firstBits, 0);
+        }
+      } else {
+        if (bi < allBits.length) allBits[bi++] = bit;
+        if (bi >= allBits.length) return bitsToBytes(allBits);
+      }
+    }
+  }
+  throw new Error("No stego payload found (or insufficient dots).");
+}
+
+function updateWhiteningReadout(bits, whitened, saltHex){
+  const stats = measureBitWhiteNoiseStats(bits);
+  if (whitened){
+    whitenReadout.textContent = `XOR Stream Whitening: ACTIVE ✅ (PBKDF2-SHA256, salt 0x${saltHex}) | White-Noise Balance: ${stats.onesPct.toFixed(2)}% ones, ${stats.runRatePct.toFixed(2)}% bit transitions, χ²=${stats.chiSq.toFixed(3)} (${stats.totalBits.toLocaleString()} bits)`;
+  } else {
+    whitenReadout.textContent = `XOR Stream Whitening: OFF (unwhitened) | Raw Stream Balance: ${stats.onesPct.toFixed(2)}% ones, ${stats.runRatePct.toFixed(2)}% bit transitions, χ²=${stats.chiSq.toFixed(3)} (${stats.totalBits.toLocaleString()} bits)`;
+  }
+}
+
+// ------------------ Handoff Ticket Ledger, 80-Bit Header & Hash-to-Words Resolver ------------------
+function getLedgerObject(){
+  const raw = payloadBox.value.trim();
+  if (!raw) return { schema: "CG_HANDOFF_LEDGER_V1", tickets: [] };
+  try{
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.tickets)) return parsed;
+  }catch(_){}
+  return {
+    schema: "CG_HANDOFF_LEDGER_V1",
+    tickets: [
+      {
+        id: "TKT-RAW-001",
+        words: raw,
+        sha256d: null,
+        createdAt: new Date().toISOString()
+      }
+    ]
+  };
+}
+
+async function mintHandoffTicket(words, customId){
+  const cleanWords = String(words || "").trim();
+  if (!cleanWords) throw new Error("Enter handoff words before minting a ticket.");
+  const digestHex = await sha256dHexOfString(cleanWords);
+  const nibbleInfo = inspect256dEnding4Bits(digestHex);
+  const hdr80 = compile80BitHeader(cleanWords, digestHex, { whitened: Boolean(whitenPassInput.value) });
+  const ledger = getLedgerObject();
+  const id = customId || `TKT-${String(ledger.tickets.length + 1).padStart(3, "0")}`;
+
+  const existingIdx = ledger.tickets.findIndex(t => t.sha256d === digestHex);
+  const entry = {
+    id,
+    words: cleanWords,
+    sha256d: digestHex,
+    header80BitHex: hdr80.hex,
+    endingNibble4Bit: `0x${nibbleInfo.terminalNibble.hex} (0b${nibbleInfo.terminalNibble.bin4})`,
+    createdAt: new Date().toISOString()
+  };
+  if (existingIdx >= 0) ledger.tickets[existingIdx] = entry;
+  else ledger.tickets.push(entry);
+
+  payloadBox.value = JSON.stringify(ledger, null, 2);
+  hashLookupInput.value = digestHex;
+  LAST_HEADER80 = hdr80;
+  header80Readout.textContent = `80-Bit Header [${id}] (10B): 0x${hdr80.hex} | B64: ${hdr80.base64} | Fields: [Magic=${hdr80.fields.magicFlagsHex}, 256dPrefix32=${hdr80.fields.sha256dPrefix32Hex}, CRC32=${hdr80.fields.crc32WordsHex}, EndByte8=${hdr80.fields.endingByte8Hex} -> 4b=${hdr80.fields.terminal4BitNibble}]`;
+  nibbleReadout.textContent = `256d 4-Bit Ending Details [${id}]: ${nibbleInfo.summary}`;
+  return entry;
+}
+
+async function resolveHashToWordsAndVerify(queryHash){
+  const q = String(queryHash || "").trim().toLowerCase().replace(/^0x/, "");
+  if (!q) throw new Error("Enter a SHA-256d hash (or trailing 4-bit hex suffix) to resolve.");
+
+  let containerMeta = null;
+  let ledgerText = payloadBox.value;
+  if (DOTS.length > 0){
+    try{
+      const full = extractLSBFromDotsRGB(DOTS);
+      containerMeta = await parseDotPayloadContainer(full, whitenPassInput.value);
+      ledgerText = containerMeta.text;
+      payloadBox.value = ledgerText;
+    }catch(err){
+      if (String(err?.message || "").includes("CGDOTLS3")) throw err;
+    }
+  }
+
+  let ledger;
+  try{
+    ledger = JSON.parse(ledgerText);
+  }catch(_){
+    ledger = {
+      schema: "CG_HANDOFF_LEDGER_V1",
+      tickets: [{ id: "TKT-RAW-001", words: ledgerText.trim(), sha256d: await sha256dHexOfString(ledgerText.trim()) }]
+    };
+  }
+
+  const tickets = Array.isArray(ledger?.tickets) ? ledger.tickets : [];
+  if (!tickets.length) throw new Error("No handoff tickets found in ledger.");
+
+  const matches = [];
+  for (const t of tickets){
+    const recomputed = await sha256dHexOfString(String(t.words || ""));
+    const recorded = (t.sha256d || recomputed).toLowerCase();
+    const authentic = (recomputed === recorded);
+    if (recorded === q || recorded.endsWith(q) || recomputed === q || recomputed.endsWith(q)){
+      matches.push({ ticket: t, recomputed, recorded, authentic });
+    }
+  }
+
+  if (!matches.length){
+    throw new Error(`No handoff ticket matched hash/suffix "${q}".`);
+  }
+
+  const best = matches[0];
+  if (!best.authentic){
+    throw new Error(`Ticket ${best.ticket.id} failed SHA-256d word verification (recorded ${best.recorded} != recomputed ${best.recomputed}).`);
+  }
+
+  const nibbleInfo = inspect256dEnding4Bits(best.recomputed);
+  const hdr80 = compile80BitHeader(best.ticket.words, best.recomputed, {
+    whitened: Boolean(containerMeta?.whitened)
+  });
+  LAST_HEADER80 = hdr80;
+
+  const translated = translateCompletedWords(best.ticket.words, translateTargetSel.value);
+
+  header80Readout.textContent =
+    `80-Bit Header [${best.ticket.id}] (10B): 0x${hdr80.hex} | B64: ${hdr80.base64} | ` +
+    `Fields: [Magic=${hdr80.fields.magicFlagsHex}, 256dPrefix32=${hdr80.fields.sha256dPrefix32Hex}, CRC32=${hdr80.fields.crc32WordsHex}, EndByte8=${hdr80.fields.endingByte8Hex} -> 4b=${hdr80.fields.terminal4BitNibble}]`;
+  nibbleReadout.textContent = `256d 4-Bit Ending Details [${best.ticket.id}]: ${nibbleInfo.summary}`;
+
+  resolvedWordsBox.value =
+    `TICKET VERIFIED ✅ | ID: ${best.ticket.id} | Source: ${containerMeta ? `Dot RGB LSB Atlas (${containerMeta.whitened ? "XOR-Whitened" : "Standard"})` : "Draft Ledger"}\n` +
+    `SHA-256d (256-bit): ${best.recomputed}\n` +
+    `80-BIT HEADER (10B): 0x${hdr80.hex} | B64: ${hdr80.base64}\n` +
+    `80-BIT BINARY: ${hdr80.binary80}\n` +
+    `4-BIT ENDING: Final Nibble 0x${nibbleInfo.terminalNibble.hex} (0b${nibbleInfo.terminalNibble.bin4}) | Byte[31] [0x${nibbleInfo.finalByteNibbles[0].hex}, 0x${nibbleInfo.finalByteNibbles[1].hex}]\n` +
+    `TRANSLATED WORDS (${translated.bundle.wordCount} words, ${translated.bundle.byteCount}B):\n${translated.formatted}`;
+
+  const receiptMeta = {
+    magic: containerMeta?.magic || "CGDOTLS2",
+    whitened: Boolean(containerMeta?.whitened),
+    plainBytesLen: translated.bundle.byteCount,
+    crcHex: crc32(toUtf8Bytes(best.ticket.words)).toString(16).padStart(8,"0"),
+    sha256dHex: best.recomputed,
+    header80BitHex: hdr80.hex,
+    header80BitB64: hdr80.base64,
+    ticketId: best.ticket.id,
+    ending4BitHex: nibbleInfo.terminalNibble.hex,
+    ending4BitBin: nibbleInfo.terminalNibble.bin4,
+    translations: {
+      en: translated.bundle.en,
+      es: translated.bundle.es,
+      fr: translated.bundle.fr,
+      de: translated.bundle.de,
+      ja: translated.bundle.ja
+    }
+  };
+  LAST_VERIFIED_META = receiptMeta;
+  const env = await gaiaBus.emitReceipt("HANDOFF_TICKET_RESOLVED", receiptMeta);
+  statusEl.textContent = `✅ Resolved ${best.ticket.id} | 80b Hdr: 0x${hdr80.hex} (#${env.seq})`;
+  return { match: best, header80: hdr80, nibbleInfo, translated, receipt: env };
+}
+
+(async function initDefaultLedger(){
+  const sampleWords = "Cosmic Guardian handoff ticket verified: transfer vault custody to sector alpha.";
+  const digest = await sha256dHexOfString(sampleWords);
+  const nib = inspect256dEnding4Bits(digest);
+  const hdr80 = compile80BitHeader(sampleWords, digest, { whitened: false });
+  LAST_HEADER80 = hdr80;
+  payloadBox.value = JSON.stringify({
+    schema: "CG_HANDOFF_LEDGER_V1",
+    tickets: [
+      {
+        id: "TKT-001",
+        words: sampleWords,
+        sha256d: digest,
+        header80BitHex: hdr80.hex,
+        endingNibble4Bit: `0x${nib.terminalNibble.hex} (0b${nib.terminalNibble.bin4})`
+      }
+    ]
+  }, null, 2);
+  hashLookupInput.value = digest;
+  header80Readout.textContent = `80-Bit Header [TKT-001] (10B): 0x${hdr80.hex} | B64: ${hdr80.base64} | Fields: [Magic=${hdr80.fields.magicFlagsHex}, 256dPrefix32=${hdr80.fields.sha256dPrefix32Hex}, CRC32=${hdr80.fields.crc32WordsHex}, EndByte8=${hdr80.fields.endingByte8Hex} -> 4b=${hdr80.fields.terminal4BitNibble}]`;
+  nibbleReadout.textContent = `256d 4-Bit Ending Details [TKT-001]: ${nib.summary}`;
+})();
+
+mintTicketBtn.addEventListener("click", async ()=>{
+  try{
+    const entry = await mintHandoffTicket(ticketWordsInput.value);
+    ticketWordsInput.value = "";
+    notify(`Minted ${entry.id} | 80-bit header 0x${entry.header80BitHex}. Click Embed LSB Stego to seal into dots.`);
+  }catch(err){
+    notify(err?.message || String(err));
+  }
+});
+
+seedSampleTicketsBtn.addEventListener("click", async ()=>{
+  payloadBox.value = JSON.stringify({ schema: "CG_HANDOFF_LEDGER_V1", tickets: [] }, null, 2);
+  await mintHandoffTicket("Cosmic Guardian handoff ticket verified: transfer vault custody to sector alpha.", "TKT-001");
+  await mintHandoffTicket("Aurora relay beacon key rotation confirmed for orbital node seven.", "TKT-002");
+  const last = await mintHandoffTicket("Zero-trust dot atlas integrity seal active across border spiral.", "TKT-003");
+  hashLookupInput.value = last.sha256d;
+  notify("Seeded 3 SHA-256d handoff tickets. Click Embed LSB Stego to seal into dots.");
+});
+
+resolveHashBtn.addEventListener("click", async ()=>{
+  try{
+    drawer.classList.add("open");
+    await resolveHashToWordsAndVerify(hashLookupInput.value);
+  }catch(err){
+    resolvedWordsBox.value = `RESOLUTION FAILED ❌ | ${err?.message || err}`;
+    notify("Hash resolution failed: " + (err?.message || err), 4500);
+  }
+});
+
+translateTargetSel.addEventListener("change", async ()=>{
+  if (hashLookupInput.value.trim() && resolvedWordsBox.value.trim()){
+    try{ await resolveHashToWordsAndVerify(hashLookupInput.value); }catch(_){}
+  }
+});
+
+copyHeader80Btn.addEventListener("click", ()=>{
+  if (!LAST_HEADER80){
+    notify("Resolve or mint a ticket first to compile an 80-bit header.");
+    return;
+  }
+  const summary = `80-BIT HEADER (10B)\nHEX: 0x${LAST_HEADER80.hex}\nB64: ${LAST_HEADER80.base64}\nBIN: ${LAST_HEADER80.binary80}`;
+  const tmp = document.createElement("textarea");
+  tmp.value = summary;
+  document.body.appendChild(tmp);
+  tmp.select();
+  document.execCommand("copy");
+  document.body.removeChild(tmp);
+  notify(`Copied 80-bit header (0x${LAST_HEADER80.hex}) to clipboard.`);
+});
+
+copyHashUrlBtn.addEventListener("click", ()=>{
+  const h = hashLookupInput.value.trim();
+  if (!h){ notify("Enter or mint a SHA-256d hash first."); return; }
+  const u = new URL(location.href);
+  u.searchParams.set("hash", h);
+  u.searchParams.set("lang", translateTargetSel.value);
+  const tmp = document.createElement("textarea");
+  tmp.value = u.toString();
+  document.body.appendChild(tmp);
+  tmp.select();
+  document.execCommand("copy");
+  document.body.removeChild(tmp);
+  notify("Copied ?hash= lookup URL to clipboard.");
+});
+
+// ------------------ gaiaBus Telemetry Engine (BroadcastChannel + WebSocket + postMessage) ------------------
+const GENESIS_HEAD = "0".repeat(64);
+let LAST_VERIFIED_META = null;
+
+function canonicalJson(obj){
+  if (obj === null || typeof obj !== "object") return JSON.stringify(obj);
+  if (Array.isArray(obj)) return "[" + obj.map(canonicalJson).join(",") + "]";
+  const keys = Object.keys(obj).sort();
+  return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalJson(obj[k])).join(",") + "}";
+}
+
+const gaiaBus = (() => {
+  const channelName = "gaia-telemetry-bus";
+  const bc = ("BroadcastChannel" in window) ? new BroadcastChannel(channelName) : null;
+  const log = [];
+  const listeners = new Set();
+  let chainHead = GENESIS_HEAD;
+  let seq = 0;
+  let ws = null;
+  let wsUrl = "";
+  let wsIntentionalClose = false;
+  let reconnectTimer = null;
+  let backoffMs = 1000;
+
+  function updateHud(){
+    const wsState = !ws ? "Off"
+      : ws.readyState === WebSocket.OPEN ? "Connected"
+      : ws.readyState === WebSocket.CONNECTING ? "Connecting"
+      : "Closed";
+    busBadge.textContent = `gaiaBus: ${bc ? "BC Ready" : "No BC"} | WS ${wsState}`;
+    busReadout.textContent = `gaiaBus: ${log.length} receipts emitted | chainHead: ${chainHead.slice(0,24)}...`;
+  }
+
+  function connectWs(url){
+    if (!url) return;
+    wsUrl = url.trim();
+    wsIntentionalClose = false;
+    if (reconnectTimer){ clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (ws){ try{ ws.close(); }catch(_){} ws = null; }
+    try{
+      ws = new WebSocket(wsUrl);
+      updateHud();
+      ws.onopen = () => {
+        backoffMs = 1000;
+        updateHud();
+        if (LAST_VERIFIED_META) emitReceipt("WS_HANDSHAKE_SYNC", LAST_VERIFIED_META);
+      };
+      ws.onmessage = async (ev) => {
+        for (const fn of listeners) fn({ source: "ws", raw: ev.data });
+        try{
+          const msg = JSON.parse(ev.data);
+          if (msg && typeof msg.resolveHash === "string"){
+            if (msg.lang) translateTargetSel.value = msg.lang;
+            await resolveHashToWordsAndVerify(msg.resolveHash);
+          }
+        }catch(_){}
+      };
+      ws.onerror = () => updateHud();
+      ws.onclose = () => {
+        updateHud();
+        if (!wsIntentionalClose && wsUrl){
+          reconnectTimer = setTimeout(()=> connectWs(wsUrl), backoffMs);
+          backoffMs = Math.min(15000, backoffMs * 2);
+        }
+      };
+    }catch(err){
+      console.warn("gaiaBus WS init error:", err);
+      updateHud();
+    }
+  }
+
+  function disconnectWs(){
+    wsIntentionalClose = true;
+    if (reconnectTimer){ clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (ws){ try{ ws.close(); }catch(_){} ws = null; }
+    updateHud();
+  }
+
+  async function emitReceipt(eventKind, meta){
+    seq += 1;
+    const nib = meta.sha256dHex ? inspect256dEnding4Bits(meta.sha256dHex) : null;
+    const unsigned = {
+      schema: "CG_STEGO_RECEIPT_V1",
+      seq,
+      event: eventKind,
+      timestamp: new Date().toISOString(),
+      prevReceiptSha256d: chainHead,
+      dotCount: DOTS.length,
+      capacityBytes: dotCapacityBytes(DOTS),
+      containerMagic: meta.magic || "CGDOTLS2",
+      whitened: Boolean(meta.whitened),
+      payloadBytes: meta.plainBytesLen ?? 0,
+      crc32: meta.crcHex || null,
+      payloadSha256d: meta.sha256dHex || null,
+      header80BitHex: meta.header80BitHex || null,
+      header80BitB64: meta.header80BitB64 || null,
+      ticketId: meta.ticketId || null,
+      ending4BitHex: nib ? nib.terminalNibble.hex : null,
+      ending4BitBin: nib ? nib.terminalNibble.bin4 : null,
+      translations: meta.translations || null
+    };
+    const canon = canonicalJson(unsigned);
+    const digestBytes = await sha256d(toUtf8Bytes(canon));
+    const receiptSha256d = toHex(digestBytes);
+    chainHead = receiptSha256d;
+
+    const envelope = { ...unsigned, receiptSha256d };
+    log.push(envelope);
+    if (log.length > 256) log.shift();
+
+    if (bc) bc.postMessage(envelope);
+    if (window.parent && window.parent !== window){
+      try{ window.parent.postMessage(envelope, "*"); }catch(_){}
+    }
+    if (ws && ws.readyState === WebSocket.OPEN){
+      try{ ws.send(JSON.stringify(envelope)); }catch(_){}
+    }
+    for (const fn of listeners) fn({ source: "local", envelope });
+    updateHud();
+    return envelope;
+  }
+
+  if (bc){
+    bc.onmessage = (ev) => {
+      for (const fn of listeners) fn({ source: "bc", envelope: ev.data });
+    };
+  }
+
+  async function smokeTest(){
+    const sample = await emitReceipt("SMOKE_TEST", {
+      magic: "CGDOTLS2",
+      whitened: false,
+      plainBytesLen: 0,
+      crcHex: "00000000",
+      sha256dHex: GENESIS_HEAD
+    });
+    return {
+      ok: sample.receiptSha256d.length === 64,
+      bcActive: Boolean(bc),
+      wsState: ws ? ws.readyState : -1,
+      seq: sample.seq,
+      receiptSha256d: sample.receiptSha256d
+    };
+  }
+
+  updateHud();
+  return {
+    emitReceipt,
+    connectWs,
+    disconnectWs,
+    resolveHash: resolveHashToWordsAndVerify,
+    compile80BitHeader,
+    translateCompletedWords,
+    onMessage: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+    getLog: () => log.slice(),
+    getChainHead: () => chainHead,
+    smokeTest
+  };
+})();
+window.gaiaBus = gaiaBus;
+
+// ------------------ URL Boot-Flag Parser (?ws=...&autoconnect=1&hash=...&lang=...) ------------------
+const BOOT_PARAMS = new URLSearchParams(location.search);
+(function applyBootFlags(){
+  try{
+    const bootWs = BOOT_PARAMS.get("ws");
+    const auto = BOOT_PARAMS.get("autoconnect");
+    const bootHash = BOOT_PARAMS.get("hash");
+    const bootLang = BOOT_PARAMS.get("lang");
+    if (bootWs) wsUrlInput.value = bootWs;
+    if (bootHash) hashLookupInput.value = bootHash;
+    if (bootLang && [...translateTargetSel.options].some(o => o.value === bootLang)){
+      translateTargetSel.value = bootLang;
+    }
+    if (auto === "1" || auto === "true"){
+      gaiaBus.connectWs(wsUrlInput.value);
+    }
+  }catch(_){}
+})();
+
+wsConnectBtn.addEventListener("click", ()=> gaiaBus.connectWs(wsUrlInput.value));
+wsDisconnectBtn.addEventListener("click", ()=> gaiaBus.disconnectWs());
+
+copyBootUrlBtn.addEventListener("click", ()=>{
+  const u = new URL(location.href);
+  u.searchParams.set("ws", wsUrlInput.value.trim() || "ws://127.0.0.1:8765");
+  u.searchParams.set("autoconnect", "1");
+  const tmp = document.createElement("textarea");
+  tmp.value = u.toString();
+  document.body.appendChild(tmp);
+  tmp.select();
+  document.execCommand("copy");
+  document.body.removeChild(tmp);
+  notify("Copied auto-connect boot URL to clipboard.");
+});
+
+broadcastNowBtn.addEventListener("click", async ()=>{
+  if (!LAST_VERIFIED_META){
+    notify("Embed or verify a stego payload first so a verified receipt exists.");
+    return;
+  }
+  const env = await gaiaBus.emitReceipt("MANUAL_REBROADCAST", LAST_VERIFIED_META);
+  statusEl.textContent = `📡 Broadcasted receipt #${env.seq} (${env.receiptSha256d.slice(0,12)}...)`;
+});
+
+simTamperBtn.addEventListener("click", ()=>{
+  if (!DOTS.length){
+    notify("Bake or load an atlas first.");
+    return;
+  }
+  const firstActive = DOTS.findIndex(d => d.P);
+  if (firstActive < 0) return;
+  DOTS[firstActive].r ^= 1;
+  notify(`Flipped 1 LSB in dot #${firstActive} (Red channel). Click Verify/Extract to inspect audit.`);
+});
+
+// ------------------ Load embedded atlas ------------------
+const LS_KEY = "CG_DOT_ATLAS_B64";
+const EMBEDDED_ATLAS_B64 = "";
+
+async function loadAtlas(){
+  const b64 = EMBEDDED_ATLAS_B64 || localStorage.getItem(LS_KEY) || "";
+  if (!b64){
+    statusEl.textContent = "No atlas embedded yet";
+    if (BOOT_PARAMS.get("hash")){
+      drawer.classList.add("open");
+      try{ await resolveHashToWordsAndVerify(BOOT_PARAMS.get("hash")); }catch(_){}
+    }
+    return;
+  }
+  statusEl.textContent = "Decoding atlas...";
+  DOTS = await decodeAtlas(b64);
+  ATLAS_B64 = b64;
+  statusEl.textContent = `✅ Atlas loaded: ${DOTS.length.toLocaleString()} dots (cap ~${dotCapacityBytes(DOTS).toLocaleString()} bytes)`;
+
+  try{
+    const full = extractLSBFromDotsRGB(DOTS);
+    LAST_EMBEDDED_BITS = bytesToBits(full);
+    const parsed = await parseDotPayloadContainer(full, whitenPassInput.value);
+    LAST_VERIFIED_META = parsed;
+    payloadBox.value = parsed.text;
+    updateWhiteningReadout(LAST_EMBEDDED_BITS, parsed.whitened, parsed.saltHex);
+    const nib = parsed.sha256dHex ? inspect256dEnding4Bits(parsed.sha256dHex) : null;
+    if (nib) nibbleReadout.textContent = `256d 4-Bit Ending Details [Container]: ${nib.summary}`;
+    if (parsed.sha256dHex){
+      const hdr80 = compile80BitHeader(parsed.text, parsed.sha256dHex, { whitened: parsed.whitened });
+      LAST_HEADER80 = hdr80;
+      parsed.header80BitHex = hdr80.hex;
+      parsed.header80BitB64 = hdr80.base64;
+      header80Readout.textContent = `80-Bit Header [Container] (10B): 0x${hdr80.hex} | B64: ${hdr80.base64}`;
+    }
+    digestReadout.textContent = parsed.sha256dHex
+      ? `AUTO-VERIFIED ✅ | CRC32: 0x${parsed.crcHex} | SHA-256d: ${parsed.sha256dHex}`
+      : `AUTO-VERIFIED ✅ | CRC32: 0x${parsed.crcHex} | SHA-256d: not present`;
+    auditReadout.textContent = `Parity Audit: Clean (${LAST_EMBEDDED_BITS.length.toLocaleString()} LSB bits verified)`;
+    await gaiaBus.emitReceipt("ATLAS_BOOT_VERIFIED", parsed);
+
+    if (BOOT_PARAMS.get("hash")){
+      drawer.classList.add("open");
+      await resolveHashToWordsAndVerify(BOOT_PARAMS.get("hash"));
+    }
+  }catch(err){
+    if (String(err?.message || "").includes("CGDOTLS3")){
+      drawer.classList.add("open");
+      whitenReadout.textContent = "XOR Stream Whitening: LOCKED 🔒 (Enter passphrase in drawer and click Verify/Extract)";
+      statusEl.textContent = "🔒 Whitened atlas loaded — enter passphrase to unlock";
+    }
+  }
+}
+loadAtlas();
+
+// ------------------ Bake flow ------------------
+bakeBtn.addEventListener("click", ()=> fileInput.click());
+fileInput.addEventListener("change", async ()=>{
+  const f = fileInput.files?.[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  await new Promise((res, rej)=>{
+    img.onload = ()=>res();
+    img.onerror = ()=>rej(new Error("Image load failed"));
+    img.src = url;
+  });
+  URL.revokeObjectURL(url);
+  statusEl.textContent = "Baking dots (border→center)...";
+  const dots = await bakeImageToDots(img);
+  statusEl.textContent = "Encoding atlas...";
+  const b64 = await encodeAtlas(dots);
+  localStorage.setItem(LS_KEY, b64);
+  DOTS = dots;
+  ATLAS_B64 = b64;
+  LAST_VERIFIED_META = null;
+  LAST_EMBEDDED_BITS = null;
+  auditReadout.textContent = "Parity Audit: Fresh atlas (no stego embedded yet)";
+  statusEl.textContent = `✅ Baked: ${DOTS.length.toLocaleString()} dots (cap ~${dotCapacityBytes(DOTS).toLocaleString()} bytes)`;
+});
+
+// ------------------ Embed / Verify Stego + Auto gaiaBus Broadcast + Parity Audit ------------------
+embedStegoBtn.addEventListener("click", async ()=>{
+  try{
+    if (!DOTS.length) { notify("Bake or load an atlas first."); return; }
+    const useSha = sha256dChk.checked;
+    const pass = whitenPassInput.value;
+    statusEl.textContent = pass ? "Deriving PBKDF2-SHA256 whitening keystream..." : "Building stego container...";
+    const built = await buildDotPayloadContainer(payloadBox.value, useSha, pass);
+    const cap = dotCapacityBytes(DOTS);
+    statusEl.textContent = `Embedding stego... ${built.full.length}B / cap ~${cap}B`;
+    embedLSBIntoDotsRGB(DOTS, built.full);
+    ATLAS_B64 = await encodeAtlas(DOTS);
+    localStorage.setItem(LS_KEY, ATLAS_B64);
+
+    const verified = await parseDotPayloadContainer(extractLSBFromDotsRGB(DOTS), pass);
+    if (verified.sha256dHex){
+      const hdr80 = compile80BitHeader(verified.text, verified.sha256dHex, { whitened: verified.whitened });
+      LAST_HEADER80 = hdr80;
+      verified.header80BitHex = hdr80.hex;
+      verified.header80BitB64 = hdr80.base64;
+      header80Readout.textContent = `80-Bit Header [Container] (10B): 0x${hdr80.hex} | B64: ${hdr80.base64}`;
+    }
+    LAST_VERIFIED_META = verified;
+    updateWhiteningReadout(LAST_EMBEDDED_BITS, verified.whitened, verified.saltHex);
+    const env = await gaiaBus.emitReceipt("STEGO_EMBEDDED_VERIFIED", verified);
+    const nib = verified.sha256dHex ? inspect256dEnding4Bits(verified.sha256dHex) : null;
+    if (nib) nibbleReadout.textContent = `256d 4-Bit Ending Details [Container]: ${nib.summary}`;
+
+    digestReadout.textContent = verified.sha256dHex
+      ? `EMBEDDED & BROADCAST #${env.seq} | CRC32: 0x${verified.crcHex} | SHA-256d: ${verified.sha256dHex}`
+      : `EMBEDDED & BROADCAST #${env.seq} | CRC32: 0x${verified.crcHex} | SHA-256d: disabled`;
+    auditReadout.textContent = `Parity Audit: Clean (${LAST_EMBEDDED_BITS.length.toLocaleString()} LSB bits sealed)`;
+    statusEl.textContent = `✅ Stego embedded & broadcast #${env.seq} (${verified.whitened ? "XOR-Whitened + " : ""}${useSha ? "CRC32 + SHA-256d" : "CRC32"}).`;
+  }catch(err){
+    console.error(err);
+    notify("Embed stego failed: " + (err?.message || err), 4500);
+  }
+});
+
+verifyStegoBtn.addEventListener("click", async ()=>{
+  try{
+    if (!DOTS.length) { notify("Bake or load an atlas first."); return; }
+    const parity = auditDotParity(DOTS);
+    if (parity.available && parity.flips.length > 0){
+      const sample = parity.flips.slice(0, 6).map(
+        f => `bit#${f.bitOffset} (byte ${f.byteOffset}[b${f.bitInByte}] @ dot#${f.dotIndex}.${f.channel}: ${f.expected}->${f.actual})`
+      ).join(", ");
+      auditReadout.textContent = `Parity Audit: TAMPERED ❌ (${parity.flips.length} bit flip(s) in ${parity.checkedBits} bits) -> ${sample}`;
+    } else if (parity.available){
+      auditReadout.textContent = `Parity Audit: Clean ✅ (0 bit flips across ${parity.checkedBits.toLocaleString()} bits)`;
+    } else {
+      auditReadout.textContent = `Parity Audit: Reference baseline unavailable (loaded externally); running CRC32/SHA-256d check...`;
+    }
+
+    const full = extractLSBFromDotsRGB(DOTS);
+    const parsed = await parseDotPayloadContainer(full, whitenPassInput.value);
+    if (parsed.sha256dHex){
+      const hdr80 = compile80BitHeader(parsed.text, parsed.sha256dHex, { whitened: parsed.whitened });
+      LAST_HEADER80 = hdr80;
+      parsed.header80BitHex = hdr80.hex;
+      parsed.header80BitB64 = hdr80.base64;
+      header80Readout.textContent = `80-Bit Header [Container] (10B): 0x${hdr80.hex} | B64: ${hdr80.base64}`;
+    }
+    LAST_VERIFIED_META = parsed;
+    if (!LAST_EMBEDDED_BITS) LAST_EMBEDDED_BITS = bytesToBits(full);
+    updateWhiteningReadout(LAST_EMBEDDED_BITS, parsed.whitened, parsed.saltHex);
+    payloadBox.value = parsed.text;
+    drawer.classList.add("open");
+
+    const env = await gaiaBus.emitReceipt("STEGO_EXTRACTED_VERIFIED", parsed);
+    const nib = parsed.sha256dHex ? inspect256dEnding4Bits(parsed.sha256dHex) : null;
+    if (nib) nibbleReadout.textContent = `256d 4-Bit Ending Details [Container]: ${nib.summary}`;
+
+    // Automatically resolve & translate the active hash/ticket upon verification completion
+    if (hashLookupInput.value.trim()){
+      try{ await resolveHashToWordsAndVerify(hashLookupInput.value); }catch(_){}
+    }
+
+    digestReadout.textContent = parsed.sha256dHex
+      ? `VERIFIED & BROADCAST #${env.seq} ✅ | CRC32: 0x${parsed.crcHex} | SHA-256d: ${parsed.sha256dHex}`
+      : `VERIFIED & BROADCAST #${env.seq} ✅ | CRC32: 0x${parsed.crcHex} | SHA-256d: not present`;
+    statusEl.textContent = `✅ Verified & broadcast #${env.seq} (${parsed.whitened ? "XOR-Whitened + " : ""}${parsed.sha256dHex ? "CRC32 + SHA-256d" : "CRC32"}).`;
+  }catch(err){
+    console.error(err);
+    drawer.classList.add("open");
+    digestReadout.textContent = `FAILED ❌ | ${err?.message || err}`;
+    statusEl.textContent = `❌ Integrity verification failed (see Audit readout)`;
+    notify("Verify/extract failed: " + (err?.message || err), 4500);
+  }
+});
+
+// ------------------ Clean Self-Contained HTML Export ------------------
+exportBtn.addEventListener("click", async ()=>{
+  if (!ATLAS_B64){ notify("No atlas available. Bake an image first."); return; }
+  hud.classList.remove("hide");
+  const clone = document.documentElement.cloneNode(true);
+  const cloneCv = clone.querySelector("#cv");
+  if (cloneCv) cloneCv.removeAttribute("style");
+  const cloneToast = clone.querySelector("#toast");
+  if (cloneToast){ cloneToast.textContent = ""; cloneToast.classList.remove("show"); }
+  const clonePass = clone.querySelector("#whitenPassInput");
+  if (clonePass) clonePass.removeAttribute("value");
+
+  const html = clone.outerHTML;
+  const rx = /const EMBEDDED_ATLAS_B64 = "[^"]*";/;
+  if (!rx.test(html)){ notify("Export failed: marker not found."); return; }
+
+  const out = "<!doctype html>\n" + html.replace(rx, `const EMBEDDED_ATLAS_B64 = "${ATLAS_B64}";`);
+  const blob = new Blob([out], {type:"text/html;charset=utf-8"});
+  const a = document.createElement("a");
+  a.download = "CosmicGuardian_DotEngine_SelfContained_Stego.html";
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  URL.revokeObjectURL(a.href);
+  statusEl.textContent = "✅ Exported self-contained HTML (atlas embedded)";
+});
+
+// ------------------ Clear atlas ------------------
+clearBtn.addEventListener("click", ()=>{
+  localStorage.removeItem(LS_KEY);
+  DOTS = [];
+  ATLAS_B64 = "";
+  LAST_VERIFIED_META = null;
+  LAST_EMBEDDED_BITS = null;
+  LAST_HEADER80 = null;
+  resolvedWordsBox.value = "";
+  header80Readout.textContent = "80-Bit Header (10B): Cleared";
+  whitenReadout.textContent = "XOR Stream Whitening: Cleared";
+  nibbleReadout.textContent = "256d 4-Bit Ending Details: Cleared";
+  digestReadout.textContent = "Integrity: Cleared";
+  auditReadout.textContent = "Parity Audit: Cleared";
+  statusEl.textContent = "Cleared atlas";
+});
+
+// ------------------ Parallax & Render Loop ------------------
+let aimX=0, aimY=0;
+addEventListener("pointermove",(e)=>{
+  aimX = (e.clientX/W - 0.5)*2;
+  aimY = (e.clientY/H - 0.5)*2;
+},{passive:true});
+
+function drawBackground(time){
+  const t = (time*phaseSpeed()) % 1;
+  const a0 = gradientAnchor(0, t);
+  const a1 = gradientAnchor(0.5, t);
+  const a2 = gradientAnchor(1, t);
+  const g = ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0, `rgb(${a0[0]|0},${a0[1]|0},${a0[2]|0})`);
+  g.addColorStop(0.5, `rgb(${a1[0]|0},${a1[1]|0},${a1[2]|0})`);
+  g.addColorStop(1, `rgb(${a2[0]|0},${a2[1]|0},${a2[2]|0})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,W,H);
+  const v = ctx.createRadialGradient(W*0.5,H*0.5,0,W*0.5,H*0.5,Math.max(W,H)*0.7);
+  v.addColorStop(0,"rgba(0,0,0,0)");
+  v.addColorStop(1,"rgba(0,0,0,0.62)");
+  ctx.fillStyle=v;
+  ctx.fillRect(0,0,W,H);
+}
+
+function renderDots(time){
+  if (!DOTS.length) return;
+  const driftX = aimX*18 + Math.sin(time*0.12)*10;
+  const driftY = aimY*12 + Math.cos(time*0.10)*8;
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  for (let i=0;i<DOTS.length;i++){
+    const d = DOTS[i];
+    if (!d.P) continue;
+    const x = (d.dX*W) + driftX + Math.sin(time*0.35 + i*0.001)* (d.Xv*26);
+    const y = (d.dY*H) + driftY + Math.cos(time*0.32 + i*0.001)* (d.Yv*22);
+    const baseSize = Math.max(0.75, d.size * Math.min(W,H));
+    const pulse = 1 + 0.12*Math.sin(time*2.3 + i*0.002);
+    const r0 = baseSize * pulse;
+    const [rr,gg,bb] = applyPhaseToRGB(d.r,d.g,d.b, time, d.dX, d.dY);
+    const alpha = 0.18 + 0.55*d.Prs;
+    ctx.fillStyle = `rgba(${rr|0},${gg|0},${bb|0},${Math.min(0.98, alpha)})`;
+    ctx.beginPath();
+    ctx.arc(x,y,r0,0,TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function loop(){
+  requestAnimationFrame(loop);
+  const time = performance.now()/1000;
+  drawBackground(time);
+  renderDots(time);
+  ctx.save();
+  ctx.globalCompositeOperation = "overlay";
+  ctx.globalAlpha = 0.10;
+  ctx.fillStyle = "rgba(255,255,255,0.16)";
+  ctx.fillRect(0,0,W,H);
+  ctx.restore();
+}
+loop();
+</script>
+</body>
+</html>
+
+

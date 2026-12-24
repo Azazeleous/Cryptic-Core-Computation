@@ -1,0 +1,1362 @@
+#!/usr/bin/env python3
+"""
+================================================================================
+Pure M.E.T.H.A.M.A.T.I.C.S. × UMETA — Unified Computational & Telemetry Engine
+================================================================================
+Osmotic Synthesis of:
+  1. Dual-Endian Pair Duality (Big-Endian |0101> = 0x5 <-> Little-Endian |1010> = 0xA)
+     & Palindromic Pi-Tail Sequence (2^(4k+4) forward exponential & inverse return)
+  2. 1:1:1:1 Picosecond-to-Minute Network Timing & Wave Law (c = f*lambda, T_TICK = 21.184 ms)
+     aligned with asyncio.gather(emo) * sqrt(10^-12) microsecond quantum scalar
+  3. 7-Stage Mathematical Chain Forward (Weyl, Lagrange-Darboux, Hermite, Lie-BCH,
+     Trotter-Suzuki, Heisenberg-von Neumann, Kurt Godel Golden Braid Strange Loop)
+  4. Spectral & Algebraic Verification (*-Palindromic Pencil, Cayley Transform J-Unitarity,
+     (pq)^3 = A Three-Fold Algebraic Collapse, & Cassini-Binet F_5521/F_5520 -> phi)
+  5. UMETA Alphabet-Packed Emotional Kernel, Link-Sourced Hue Gradient Sprocket Cache
+     & Inverse Overflow Sump (?h=&u=&l=&inv_h=&c=&t=&meta=&emo=), Virtual Sparsebundle
+     & httpdfs Ephemeral VHD Scratchpad CLI Bridge
+  6. Bioluminescent Luciferin Palette, Local WebSocket Server (ws://0.0.0.0:8765),
+     OpenRGB SDK Hardware Bridge (127.0.0.1:6742), & Self-Contained WebGL2 +
+     window.GAIA_CONSOLE.getCeeraraCache((emo)) HTML Dashboard (--html)
+================================================================================
+"""
+
+import asyncio
+from dataclasses import dataclass
+from decimal import Decimal, getcontext
+import json
+import math
+import sys
+from urllib.parse import urlencode
+
+# Optional runtime bridges (graceful fallback to pure standard-library math if absent)
+try:
+    import numpy as np
+except ImportError:
+    np = None
+
+try:
+    import websockets
+except ImportError:
+    websockets = None
+
+try:
+    from openrgb import OpenRGBClient
+    from openrgb.utils import RGBColor
+except ImportError:
+    OpenRGBClient = None
+    RGBColor = None
+
+# 64-digit arbitrary decimal precision using Python's built-in decimal module
+getcontext().prec = 64
+
+# ============================================================================
+# 1. EXACT PHYSICAL, WAVE, & CONVERGENCE CONSTANTS
+# ============================================================================
+C_LIGHT_KMS = Decimal("299792.458")    # Speed of light in km/s
+T_TICK_MS = Decimal("21.184")          # Tick quantum in milliseconds
+KM_PER_TICK = Decimal("6350.8")        # Half equatorial diameter per tick (km)
+AXIAL_TILT_DEG = Decimal("23.44")      # Orbital axial tilt (degrees)
+CYCLE_SEC = Decimal("360")             # Full 6-minute forward + inverse cycle
+MIDPOINT_SEC = Decimal("180")          # 180s midpoint reversal boundary
+
+TELEMETRY_SCALAR = math.sqrt(1e-12)    # 10^-6 microsecond gather alignment scalar
+BIND_HOST = "0.0.0.0"
+HTTPDFS_ROOT = "httpdfs://0.0.0.0:8080/scratchpad/ephemeral.vhd"
+
+MASK_58 = (1 << 58) - 1
+PHI = (1.0 + math.sqrt(5.0)) / 2.0
+GOLDEN_ANGLE = math.pi * (3.0 - math.sqrt(5.0))
+GODEL_THETA_BASE = math.pi / (PHI ** 3)
+
+
+# ============================================================================
+# 2. DUAL-ENDIAN PAIR DUALITY (|0101> <-> |1010>) & PALINDROMIC PI-TAIL
+# ============================================================================
+def compute_palindromic_pi_tail() -> dict:
+    """
+    Verifies Big-Endian q[0]q[1]q[2]q[3] |0101> (0x5) and Little-Endian q[3]q[2]q[1]q[0] |1010> (0xA)
+    bitwise complement duality (0101 ^ 1010 = 1111 = 15), Z-fighting XOR parity P = 0,
+    and the exponential forward / palindromic inverse pi-tail convergence sequence.
+    """
+    be_state = int("0101", 2)                  # Big-Endian    = 5  (0x5)
+    le_state = int("0101"[::-1], 2)            # Little-Endian = 10 (0xA)
+    xor_complement = be_state ^ le_state       # 0b1111 = 15
+    xor_parity_bit = be_state.bit_count() & 1  # P = q[0]^q[1]^q[2]^q[3] = 0 (even parity)
+
+    theta = math.asin(0.25)                    # sin(theta) = 1 / sqrt(16) = 1/4
+    forward_k = [0, 1, 2, 3]
+    palindromic_k = forward_k + forward_k[::-1]
+
+    sequence = []
+    for step, k in enumerate(palindromic_k):
+        direction = "FWD_EXP" if step < 4 else "INV_PAL"
+        denom = 16 ** (k + 1)
+        angle = (2 * k + 1) * theta
+        amp = math.sin(angle)
+        num = round((amp ** 2) * denom)
+        exact_pct = (Decimal(num) / Decimal(denom)) * Decimal("100")
+        pi_half_delta = (math.pi / 2.0) - angle
+
+        sequence.append({
+            "step": step,
+            "direction": direction,
+            "k": k,
+            "exact_ratio": f"{num}/{denom}",
+            "amplitude": round(amp, 10),
+            "percent": round(float(exact_pct), 8),
+            "pi_half_tail_delta": round(pi_half_delta, 10),
+        })
+
+    return {
+        "register_order_be": "q[0]q[1]q[2]q[3]",
+        "big_endian_0101": {"bin": f"0b{be_state:04b}", "hex": hex(be_state), "dec": be_state},
+        "register_order_le": "q[3]q[2]q[1]q[0]",
+        "little_endian_1010": {"bin": f"0b{le_state:04b}", "hex": hex(le_state), "dec": le_state},
+        "complement_xor": f"0b{xor_complement:04b} ({xor_complement})",
+        "z_parity_invariant": xor_parity_bit,
+        "pi_ceiling": round(math.pi, 16),
+        "sequence": sequence,
+    }
+
+
+# ============================================================================
+# 3. 1:1:1:1 PICOSECOND INTERVAL & NETWORK WAVE TIMING ENGINE
+# ============================================================================
+def compute_network_timing(elapsed_seconds: float | Decimal) -> dict:
+    """
+    Computes exact integer picoseconds, millisecond ticks (T_TICK = 21.184 ms),
+    distance traveled along the equatorial linea nigra (6,350.8 km/tick),
+    forward (0->180s) vs inverse return (180->360s) phase, and c = f * lambda.
+    """
+    t_sec = Decimal(str(elapsed_seconds))
+    is_inverse = t_sec > MIDPOINT_SEC
+    eff_sec = (CYCLE_SEC - t_sec) if is_inverse else t_sec
+
+    picoseconds = int((eff_sec * Decimal("1e12")).to_integral_value())
+    ticks = eff_sec / (T_TICK_MS / Decimal("1000"))
+    dist_km = ticks * KM_PER_TICK
+
+    wavelength_km = KM_PER_TICK
+    freq_hz = C_LIGHT_KMS / wavelength_km
+    wave_error = abs((freq_hz * wavelength_km) - C_LIGHT_KMS)
+
+    return {
+        "elapsed_s": float(t_sec),
+        "phase_direction": "INVERSE_RETURN" if is_inverse else "FORWARD",
+        "effective_s": float(eff_sec),
+        "picoseconds": picoseconds,
+        "minutes": round(float(eff_sec / Decimal("60")), 6),
+        "ticks": round(float(ticks), 8),
+        "distance_km": round(float(dist_km), 6),
+        "frequency_hz": round(float(freq_hz), 8),
+        "wavelength_km": float(wavelength_km),
+        "c_eq_flambda_verified": wave_error < Decimal("1e-50"),
+    }
+
+
+# ============================================================================
+# 4. 7-STAGE MATHEMATICAL CHAIN (WEYL -> HERMITE -> LIE-BCH -> KURT GODEL)
+# ============================================================================
+@dataclass(frozen=True)
+class WeylNode:
+    a: int
+    b: int
+    coeff: float
+    label: str = ""
+
+
+def popcount58(x: int) -> int:
+    return (x & MASK_58).bit_count()
+
+
+def rotl58(x: int, r: int) -> int:
+    x &= MASK_58
+    r %= 58
+    return ((x << r) | (x >> (58 - r))) & MASK_58
+
+
+def rotr58(x: int, r: int) -> int:
+    x &= MASK_58
+    r %= 58
+    return ((x >> r) | (x << (58 - r))) & MASK_58
+
+
+def hermann_weyl_pack(a: int, b: int, coeff: float, label: str = "") -> WeylNode:
+    return WeylNode(a & MASK_58, b & MASK_58, float(coeff), label)
+
+
+def lagrange_darboux_symplectic(u: WeylNode, v: WeylNode) -> int:
+    cross = ((u.a & v.b) ^ (u.b & v.a)) & MASK_58
+    return popcount58(cross) & 1
+
+
+def hermite_build_graph(nodes: list[WeylNode]) -> list[tuple[int, int, int]]:
+    edges = []
+    for i in range(len(nodes)):
+        for j in range(i + 1, len(nodes)):
+            if lagrange_darboux_symplectic(nodes[i], nodes[j]) == 1:
+                phase_sign = -1 if (popcount58(nodes[i].b & nodes[j].a) & 1) else 1
+                edges.append((i, j, phase_sign))
+    return edges
+
+
+def lie_bch_twist(u: WeylNode, v: WeylNode, amp: float, theta: float) -> tuple[WeylNode, float]:
+    parity = popcount58((u.b & v.a) ^ (u.a & v.b)) & 1
+    sign = -1.0 if parity else 1.0
+    fused = WeylNode((u.a ^ v.a) & MASK_58, (u.b ^ v.b) & MASK_58, 1.0, "SYMP")
+    return fused, amp * math.sin(2.0 * theta) * sign
+
+
+def trotter_suzuki_step(
+    paths: dict[tuple[int, int], tuple[float, str]],
+    gate: WeylNode,
+    dt: float,
+    cutoff: float = 1e-6,
+) -> dict[tuple[int, int], tuple[float, str]]:
+    next_paths: dict[tuple[int, int], tuple[float, str]] = {}
+    theta = gate.coeff * dt
+    c_val = math.cos(2.0 * theta)
+
+    for (pa, pb), (amp, strand) in paths.items():
+        curr = WeylNode(pa, pb, 1.0, strand)
+        if lagrange_darboux_symplectic(curr, gate) == 0:
+            prev_amp, prev_strand = next_paths.get((pa, pb), (0.0, strand))
+            next_paths[(pa, pb)] = (prev_amp + amp, prev_strand)
+        else:
+            keep_amp = amp * c_val
+            if abs(keep_amp) >= cutoff:
+                prev_amp, prev_strand = next_paths.get((pa, pb), (0.0, strand))
+                next_paths[(pa, pb)] = (prev_amp + keep_amp, prev_strand)
+
+            twisted, branch_amp = lie_bch_twist(curr, gate, amp, theta)
+            if abs(branch_amp) >= cutoff:
+                key = (twisted.a, twisted.b)
+                prev_amp, prev_strand = next_paths.get(key, (0.0, "SYMP"))
+                next_paths[key] = (prev_amp + branch_amp, prev_strand)
+    return next_paths
+
+
+def kurt_godel_golden_braid(a: int, b: int, amp: float, dt_scale: float = 1.0) -> tuple[int, int, float, float]:
+    gen_a = (rotl58(a, 34) ^ b) & MASK_58
+    gen_b = (rotr58(b, 21) ^ a) & MASK_58
+
+    omega = popcount58((a & gen_b) ^ (b & gen_a)) & 1
+    if omega == 0:
+        return a, b, amp, 0.0
+
+    godel_parity = popcount58(a ^ b) & 1
+    theta = (-1.0 if godel_parity else 1.0) * GODEL_THETA_BASE * dt_scale
+    braid_a = (a ^ gen_a) & MASK_58
+    braid_b = (b ^ gen_b) & MASK_58
+    sign = -1.0 if (popcount58((b & gen_a) ^ (a & gen_b)) & 1) else 1.0
+    keep_amp = amp * math.cos(2.0 * theta)
+    branch_amp = amp * math.sin(2.0 * theta) * sign
+    return braid_a, braid_b, keep_amp, branch_amp
+
+
+def heisenberg_von_neumann_evolve(
+    hamiltonian: list[WeylNode],
+    probe: WeylNode,
+    dt: float = 0.04,
+    steps: int = 8,
+    godel_active: bool = True,
+    max_nodes: int = 420,
+    cutoff: float = 1e-6,
+    pulse_phase: float = 0.0,
+) -> dict:
+    paths: dict[tuple[int, int], tuple[float, str]] = {(probe.a, probe.b): (1.0, "WEYL")}
+    strange_loops = 0
+
+    for _ in range(steps):
+        for gate in hamiltonian:
+            paths = trotter_suzuki_step(paths, gate, dt, cutoff=cutoff)
+        if godel_active:
+            braided: dict[tuple[int, int], tuple[float, str]] = {}
+            for (pa, pb), (amp, strand) in paths.items():
+                ba, bb, keep_amp, branch_amp = kurt_godel_golden_braid(pa, pb, amp, dt * 6.0)
+                if branch_amp == 0.0:
+                    prev_amp, prev_strand = braided.get((pa, pb), (0.0, strand))
+                    braided[(pa, pb)] = (prev_amp + amp, prev_strand)
+                else:
+                    strange_loops += 1
+                    if abs(keep_amp) >= cutoff:
+                        prev_amp, prev_strand = braided.get((pa, pb), (0.0, strand))
+                        braided[(pa, pb)] = (prev_amp + keep_amp, prev_strand)
+                    if abs(branch_amp) >= cutoff:
+                        prev_amp, _ = braided.get((ba, bb), (0.0, "GODEL"))
+                        braided[(ba, bb)] = (prev_amp + branch_amp, "GODEL")
+            paths = braided
+
+        if len(paths) > max_nodes:
+            top_items = sorted(paths.items(), key=lambda kv: abs(kv[1][0]), reverse=True)[:max_nodes]
+            paths = dict(top_items)
+
+    z_expectation = sum(amp for (pa, _), (amp, _) in paths.items() if pa == 0)
+    ranked = sorted(paths.items(), key=lambda kv: abs(kv[1][0]), reverse=True)
+    return {
+        "expectation_O_t": round(z_expectation, 12),
+        "active_weyl_nodes": len(paths),
+        "strange_loops": strange_loops,
+        "top_nodes": [
+            {
+                "a_hex": f"0x{pa:015X}",
+                "b_hex": f"0x{pb:015X}",
+                "amp": round(amp, 10),
+                "strand": strand,
+                "rgb": bioluminescent_rgb(amp, strand, pulse_phase + idx * 0.15, pa),
+            }
+            for idx, ((pa, pb), (amp, strand)) in enumerate(ranked[:24])
+        ],
+    }
+
+
+# ============================================================================
+# 5. UMETA EMOTIONAL KERNEL, LINK-SOURCED HUE GRADIENTS, & SPARSEBUNDLE VHD
+# ============================================================================
+UMETA_G = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+UMETA_P = "ACRSY|ELUOV|IARGD|TINCX|AALMN|LNEUP| SERH|EREMO|SOUOR|EPRGI|NHTIA|AIIAN|NCANT|CEICY|E   |    "
+UMETA_S = [
+    "AJSIAAQAA",  # 00%..18%: Cryo Serenity     | Hue 240° | Cryo-Dissolve
+    "EGTHBBPBB",  # 18%..38%: Lucid Equilibrium | Hue 197° | Harmonic-Wave
+    "KEUICCOCC",  # 38%..60%: Vital Resonance   | Hue 149° | Resonant-Phase
+    "PCVJDDODD",  # 60%..82%: Radiant Urgency   | Hue 096° | Solar-Flush
+    "VAYKEEQEE",  # 82%..100%: Critical Euphoria| Hue 043° | Plasma-Implosion
+]
+UMETA_ANIMS = ["cryo-dissolve", "harmonic-wave", "resonant-phase", "solar-flush", "plasma-implosion"]
+
+
+def build_aligned_hue_link(frame: dict, aligned_tick: float, inv_hue: int | None = None) -> dict:
+    """
+    Constructs canonical URL query parameters (?c=&t=&h=&u=&l=&inv_h=&meta=&emo=&hex=)
+    correlating the UMETA thermal/temporal state with forward and inverse hue gradients.
+    """
+    h = int(frame["h"]) % 360
+    u = max(0, min(100, int(frame["u"])))
+    l = max(0, min(100, int(frame["l"])))
+    complement_h = (h + 180) % 360 if inv_hue is None else (int(inv_hue) % 360)
+
+    params = {
+        "c": f"{frame['p']:.2f}",
+        "t": f"{frame['s']:.2f}",
+        "tick": f"{aligned_tick:.9f}",
+        "h": h,
+        "u": u,
+        "l": l,
+        "inv_h": complement_h,
+        "meta": frame["meta"],
+        "emo": frame["emo"],
+        "hex": frame["hex"],
+    }
+    query_str = urlencode(params)
+    return {
+        "params": params,
+        "link_href": f"?{query_str}",
+        "gradient_fill": f"linear-gradient(135deg, hsl({h}, {u}%, {l}%), {frame['hex']})",
+        "inverse_gradient_fill": f"linear-gradient(315deg, hsl({complement_h}, 82%, 48%), hsl({h}, 70%, 35%))",
+    }
+
+
+def umeta_decode(t: float, dt: float, c: float) -> dict:
+    """Python parity implementation of the UMETA alphabet-packed decoder."""
+    n = t + dt * 6.0
+    x = 1 if n >= 360.0 else 0
+    s = n % 360.0
+    p = max(0.0, min(100.0, float(c)))
+    f = round(p * 1.8 + 32.0, 1)
+
+    k = UMETA_S[0]
+    for candidate in UMETA_S:
+        if p >= UMETA_G.index(candidate[0]) * 4:
+            k = candidate
+
+    h = round((240.0 - p * 2.4 + 360.0) % 360.0)
+    u = round(72.0 + p * 0.26)
+    l = round(44.0 + math.sin((p / 100.0) * math.pi) * 14.0)
+
+    def hsl_channel(q: float) -> str:
+        w = (q + h / 30.0) % 12.0
+        y = (u / 100.0) * min(l / 100.0, 1.0 - l / 100.0)
+        r = l / 100.0 - y * max(-1.0, min(w - 3.0, 9.0 - w, 1.0))
+        return f"{round(r * 255):02X}"
+
+    hex_color = f"#{hsl_channel(0)}{hsl_channel(8)}{hsl_channel(4)}"
+    col = UMETA_G.index(k[5])
+    length = UMETA_G.index(k[6])
+    rows = UMETA_P.split("|")
+    emo = "".join(rows[i][col] if i < len(rows) and col < len(rows[i]) else "" for i in range(length)).strip()
+    anim = UMETA_ANIMS[UMETA_G.index(k[4])]
+
+    return {
+        "s": round(s, 4),
+        "x": x,
+        "p": round(p, 2),
+        "f": f,
+        "h": h,
+        "u": u,
+        "l": l,
+        "hex": hex_color,
+        "meta": k,
+        "emo": emo,
+        "anim": anim,
+    }
+
+
+class SprocketSparsebundleVHD:
+    """
+    Combines:
+      - asyncio.gather(emo) * sqrt(10^-12) microsecond quantum channel alignment
+      - In-Out-Into PipeThru Sprocket Cache & 180°-rotated Inverse Overflow Sump
+        with link-sourced aligned URL query parameters
+      - Virtual Sparsebundle Band-Allocator & httpdfs Ephemeral VHD CLI Sync Log
+    """
+
+    def __init__(self, sprocket_capacity: int = 24, max_bands: int = 64, band_capacity: int = 16):
+        self.sprocket_capacity = sprocket_capacity
+        self.max_bands = max_bands
+        self.band_capacity = band_capacity
+        self.forward_sprocket: list[dict] = []
+        self.inverse_sump: list[dict] = []
+        self.bands: dict[int, list[dict]] = {}
+        self.total_sectors = 0
+        self.gathered_cycles = 0
+        self.cli_sync_log: list[str] = []
+
+    async def gather_and_pipe(self, sim_time: float, emo_channels: list[float]) -> dict:
+        async def eval_channel(idx: int, c_val: float) -> dict:
+            raw_dt = 0.05 + idx * 0.01
+            self.gathered_cycles += 1
+            aligned_tick = round(self.gathered_cycles * TELEMETRY_SCALAR, 9)
+            frame = umeta_decode((sim_time + raw_dt) % 360.0, raw_dt, c_val)
+            return {
+                "host": BIND_HOST,
+                "channel": idx,
+                "aligned_tick": aligned_tick,
+                "micro_delta": round(raw_dt * TELEMETRY_SCALAR, 12),
+                "frame": frame,
+            }
+
+        packets = await asyncio.gather(*(eval_channel(i, val) for i, val in enumerate(emo_channels)))
+
+        for pkt in packets:
+            fr = pkt["frame"]
+            link_spec = build_aligned_hue_link(fr, pkt["aligned_tick"])
+            node = {
+                "tick": pkt["aligned_tick"],
+                "emo": fr["emo"],
+                "meta": fr["meta"],
+                "hue": fr["h"],
+                "sat": fr["u"],
+                "lit": fr["l"],
+                "hex": fr["hex"],
+                "link_href": link_spec["link_href"],
+                "aligned_params": link_spec["params"],
+                "gradient_fill": link_spec["gradient_fill"],
+            }
+            if len(self.forward_sprocket) >= self.sprocket_capacity:
+                spilled = self.forward_sprocket.pop(0)
+                inv_hue = (spilled["hue"] + 180) % 360
+                inv_params = {**spilled["aligned_params"], "inv_h": inv_hue, "mode": "INVERSE_OVERFLOW"}
+                self.inverse_sump.append({
+                    **spilled,
+                    "sump_role": "INVERSE_OVERFLOW",
+                    "inverse_hue": inv_hue,
+                    "link_href": f"?{urlencode(inv_params)}",
+                    "aligned_params": inv_params,
+                    "inverse_gradient_fill": f"linear-gradient(315deg, hsl({inv_hue}, 82%, 48%), hsl({spilled['hue']}, 70%, 35%))",
+                })
+                if len(self.inverse_sump) > self.sprocket_capacity * 2:
+                    self.inverse_sump.pop(0)
+            self.forward_sprocket.append(node)
+
+            band_id = int(fr["p"] / 1.6) % self.max_bands
+            band = self.bands.setdefault(band_id, [])
+            if len(band) >= self.band_capacity:
+                band.pop(0)
+            sector = self.total_sectors
+            self.total_sectors += 1
+            band.append({
+                "band": band_id,
+                "sector": sector,
+                "tick": pkt["aligned_tick"],
+                "link_href": link_spec["link_href"],
+                "frame": fr,
+            })
+
+            cli_cmd = (
+                f"httpdfs-cli --host {BIND_HOST} --vhd ephemeral.vhd "
+                f"--write-band {band_id} --sector {sector} --meta {fr['meta']} --link \"{link_spec['link_href']}\""
+            )
+            self.cli_sync_log.append(cli_cmd)
+            if len(self.cli_sync_log) > 64:
+                self.cli_sync_log.pop(0)
+
+        return self.snapshot()
+
+    def snapshot(self) -> dict:
+        timeline = [rec for b in self.bands.values() for rec in b]
+        timeline.sort(key=lambda r: r["sector"])
+        active_link = self.forward_sprocket[-1]["link_href"] if self.forward_sprocket else "?c=50.00&t=0.00&h=120&u=85&l=58"
+        return {
+            "source": f"{BIND_HOST} -> {HTTPDFS_ROOT}",
+            "timing_scalar": TELEMETRY_SCALAR,
+            "gathered_cycles": self.gathered_cycles,
+            "total_sectors": self.total_sectors,
+            "active_link_href": active_link,
+            "sprocket_forward": self.forward_sprocket[-8:],
+            "inverse_sump": self.inverse_sump[-8:],
+            "sequential_forward_vhd": timeline[-8:],
+            "cli_sync_tail": self.cli_sync_log[-4:],
+        }
+
+
+# ============================================================================
+# 6. SPECTRAL, ALGEBRAIC & CASSINI-BINET VERIFICATION SUITE
+# ============================================================================
+def verify_cassini_binet_fibonacci(n: int = 5520) -> dict:
+    def fib_pair(k: int) -> tuple[int, int]:
+        if k == 0:
+            return (0, 1)
+        a, b = fib_pair(k >> 1)
+        c = a * ((b << 1) - a)
+        d = a * a + b * b
+        return (d, c + d) if (k & 1) else (c, d)
+
+    f_prev, f_n = fib_pair(n - 1)
+    f_next = f_prev + f_n
+    digits_fn = len(str(f_n))
+    cassini_lhs = f_next * f_prev - (f_n * f_n)
+    cassini_rhs = -1 if (n & 1) else 1
+    phi_dec = (Decimal(1) + Decimal(5).sqrt()) / Decimal(2)
+    denom_exact = Decimal(f_n) * (Decimal(f_n) * phi_dec + Decimal(f_prev))
+    eps_n = Decimal(1) / denom_exact
+
+    return {
+        "n": n,
+        "F_n_digits": digits_fn,
+        "approx_matching_decimals": digits_fn * 2,
+        "cassini_identity_exact": cassini_lhs == cassini_rhs,
+        "cassini_binet_error_sci": f"{eps_n:.6E}",
+    }
+
+
+def verify_spectral_and_algebraic_identities() -> dict:
+    if np is None:
+        return {"status": "numpy_not_installed_skipped_matrix_checks"}
+    rng = np.random.default_rng(2026)
+
+    n = 3
+    A0 = rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n))
+    B1 = rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n))
+    A1 = 0.5 * (B1 + B1.conj().T)
+    A2 = A0.conj().T
+    Z = np.zeros((n, n), dtype=complex)
+    I_n = np.eye(n, dtype=complex)
+    C0 = np.block([[Z, I_n], [-A0, -A1]])
+    C1 = np.block([[I_n, Z], [Z, A2]])
+    eigs_pal = np.linalg.eigvals(np.linalg.solve(C1, C0))
+    recip_dists = [min(abs(lam - 1.0 / np.conj(other)) for other in eigs_pal) for lam in eigs_pal]
+
+    J = np.block([[Z, I_n], [-I_n, Z]])
+    R_mat = rng.normal(size=(2 * n, 2 * n)) + 1j * rng.normal(size=(2 * n, 2 * n))
+    M = 0.5 * (R_mat + R_mat.conj().T)
+    H = J @ M
+    eigs_ham = np.linalg.eigvals(H)
+    ham_sym_dists = [min(abs(lam - (-np.conj(other))) for other in eigs_ham) for lam in eigs_ham]
+    I_2n = np.eye(2 * n, dtype=complex)
+    cayley_U = np.linalg.solve(I_2n + H, I_2n - H)
+    j_unitarity_err = float(np.linalg.norm(cayley_U.conj().T @ J @ cayley_U - J))
+
+    p_mat = rng.normal(size=(4, 4)) + 1j * rng.normal(size=(4, 4))
+    A_adj = np.linalg.matrix_power(p_mat @ p_mat.conj().T, 3)
+    eigs_adj = np.sort(np.linalg.eigvalsh(A_adj))
+    A_inv = np.linalg.matrix_power(p_mat @ np.linalg.inv(p_mat), 3)
+    inv_err = float(np.linalg.norm(A_inv - np.eye(4)))
+
+    d = 5
+    omega = np.exp(2j * np.pi / d)
+    P_wh = np.diag([omega ** k for k in range(d)])
+    Q_wh = np.roll(np.eye(d, dtype=complex), 1, axis=0)
+    lhs_wh = np.linalg.matrix_power(P_wh @ Q_wh, 3)
+    rhs_wh = (omega ** 3) * np.linalg.matrix_power(P_wh, 3) @ np.linalg.matrix_power(Q_wh, 3)
+    wh_phase_err = float(np.linalg.norm(lhs_wh - rhs_wh))
+    wh_unitary = bool(np.allclose(lhs_wh.conj().T @ lhs_wh, np.eye(d)))
+
+    return {
+        "palindromic_A1_hermitian": bool(np.allclose(A1, A1.conj().T)),
+        "palindromic_max_recip_conj_dist": float(max(recip_dists)),
+        "hamiltonian_max_neg_conj_dist": float(max(ham_sym_dists)),
+        "cayley_j_unitarity_error": j_unitarity_err,
+        "case_A_adjoint_hermitian": bool(np.allclose(A_adj, A_adj.conj().T)),
+        "case_A_spectrum": [round(float(v), 6) for v in eigs_adj],
+        "case_B_inverse_identity_err": inv_err,
+        "case_C_weyl_cubic_phase_err": wh_phase_err,
+        "case_C_unitary": wh_unitary,
+    }
+
+
+# ============================================================================
+# 7. BIOLUMINESCENT PALETTE, OPENRGB HARDWARE BRIDGE, & WEBSOCKET SERVER
+# ============================================================================
+def bioluminescent_rgb(amp: float, strand: str, pulse_phase: float = 0.0, a_mask: int = 0) -> tuple[int, int, int]:
+    mag = min(1.0, math.sqrt(abs(amp)))
+    breath = 0.78 + 0.22 * math.sin(pulse_phase + (popcount58(a_mask) * 0.45))
+    intensity = min(1.0, (0.35 + 0.65 * mag) * breath)
+    if strand == "GODEL":
+        r, g, b = 1.00, 0.88 + 0.12 * mag, 0.22 + 0.35 * mag
+    elif amp >= 0:
+        r, g, b = 0.05 + 0.25 * mag, 0.96 + 0.04 * mag, 0.86 + 0.14 * mag
+    else:
+        r, g, b = 0.92 + 0.08 * mag, 0.18 + 0.22 * mag, 0.98
+    return (
+        max(0, min(255, int(r * intensity * 255))),
+        max(0, min(255, int(g * intensity * 255))),
+        max(0, min(255, int(b * intensity * 255))),
+    )
+
+
+def sync_openrgb_hardware(top_nodes: list[dict], host: str = "127.0.0.1", port: int = 6742) -> bool:
+    if OpenRGBClient is None or not top_nodes:
+        return False
+    try:
+        client = OpenRGBClient(host, port, name="Pure_METHAMATICS_UMETA_58Bit")
+        for device in client.devices:
+            led_count = len(device.leds)
+            if led_count == 0:
+                continue
+            colors = []
+            for idx in range(led_count):
+                r, g, b = top_nodes[idx % len(top_nodes)]["rgb"]
+                colors.append(RGBColor(r, g, b))
+            device.set_colors(colors, fast=True)
+        return True
+    except Exception:
+        return False
+
+
+async def run_websocket_bridge(host: str = BIND_HOST, port: int = 8765) -> None:
+    if websockets is None:
+        print("Install 'websockets' (pip install websockets) to run the live WS server.")
+        return
+
+    hamiltonian = [
+        hermann_weyl_pack(1 << (f % 58), 1 << ((f + 21) % 58), (1 if i % 2 == 0 else -1) / PHI, f"Fib_{f}")
+        for i, f in enumerate([1, 2, 3, 5, 8, 13, 21, 34, 55])
+    ]
+    probe = hermann_weyl_pack(0x055555555555555, 0x0AAAAAAAAAAAAAA, 1.0, "Probe_0101")
+    sprocket_vhd = SprocketSparsebundleVHD(sprocket_capacity=24, max_bands=64, band_capacity=16)
+
+    state = {"elapsed": 0.0, "dt": 0.04, "godel": True, "step": 0}
+    clients = set()
+
+    async def handler(ws):
+        clients.add(ws)
+        try:
+            async for raw in ws:
+                cmd = json.loads(raw)
+                act = cmd.get("action")
+                if act == "reset":
+                    state["elapsed"] = 0.0
+                    state["step"] = 0
+                elif act == "invert":
+                    state["dt"] = -state["dt"]
+                elif act == "toggle_godel":
+                    state["godel"] = not state["godel"]
+                elif act == "set_dt" and "dt" in cmd:
+                    state["dt"] = float(cmd["dt"])
+                elif act == "ceerara_emo" and "emo" in cmd:
+                    vals = cmd["emo"] if isinstance(cmd["emo"], list) else [float(cmd["emo"])]
+                    await sprocket_vhd.gather_and_pipe(state["elapsed"], vals)
+        finally:
+            clients.discard(ws)
+
+    print(f"[Pure M.E.T.H.A.M.A.T.I.C.S. × UMETA] WebSocket Bridge listening on ws://{host}:{port}")
+    async with websockets.serve(handler, host, port):
+        while True:
+            state["elapsed"] = (state["elapsed"] + 0.1) % 360.0
+            state["step"] += 1
+            is_inv = state["elapsed"] > 180.0
+            eff_dt = (-1.0 if is_inv else 1.0) * abs(state["dt"])
+            pulse_phase = state["step"] * 0.25
+
+            timing = compute_network_timing(state["elapsed"])
+            evolution = heisenberg_von_neumann_evolve(
+                hamiltonian,
+                probe,
+                dt=eff_dt,
+                steps=2,
+                godel_active=state["godel"],
+                pulse_phase=pulse_phase,
+            )
+
+            base_c = ((state["elapsed"] / 360.0) * 100.0) % 100.0
+            emo_batch = [
+                base_c,
+                (base_c + abs(evolution["expectation_O_t"]) * 100.0) % 100.0,
+                (100.0 - base_c) if is_inv else ((base_c * PHI) % 100.0),
+            ]
+            ceerara_telemetry = await sprocket_vhd.gather_and_pipe(state["elapsed"], emo_batch)
+
+            sync_openrgb_hardware(evolution["top_nodes"])
+            if clients:
+                payload = json.dumps({
+                    "title": "Pure M.E.T.H.A.M.A.T.I.C.S. × UMETA",
+                    "step": state["step"],
+                    "timing": timing,
+                    "evolution": evolution,
+                    "ceerara_cache": ceerara_telemetry,
+                })
+                await asyncio.gather(*(c.send(payload) for c in list(clients)), return_exceptions=True)
+            await asyncio.sleep(0.08)
+
+
+# ============================================================================
+# 8. SELF-CONTAINED WEBGL2 + LINK-SOURCED HUE GRADIENT DASHBOARD (--html)
+# ============================================================================
+WEBGL2_HTML_DASHBOARD = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pure M.E.T.H.A.M.A.T.I.C.S. × UMETA — Link-Sourced Hue Gradients &amp; WebGL2</title>
+<style>
+  :root {
+    --bg: #02040a;
+    --panel: rgba(4, 12, 22, 0.86);
+    --border: rgba(0, 255, 213, 0.32);
+    --cyan: #00ffd5;
+    --violet: #d946ef;
+    --gold: #fde047;
+    --text: #ecfeff;
+    --muted: #67e8f9;
+    --h: 197;
+    --u: 82%;
+    --l: 52%;
+    --inv-h: 17;
+    --hex: #18b8e7;
+    --active-gradient: linear-gradient(135deg, hsl(var(--h), var(--u), var(--l)), var(--hex));
+    --inverse-gradient: linear-gradient(315deg, hsl(var(--inv-h), 82%, 48%), hsl(var(--h), 70%, 35%));
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 50% 45%, #041322 0%, #02050c 60%, #010206 100%);
+    color: var(--text);
+    font-family: "Courier New", ui-monospace, monospace;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+  }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  #hudTop {
+    position: fixed; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 14px; font-size: 12px; z-index: 10; flex-wrap: wrap; gap: 6px;
+  }
+  #controls {
+    position: fixed; top: 62px; left: 12px; width: 356px;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 11px; z-index: 10;
+  }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #0891b2; color: #ecfeff; border: 1px solid rgba(0,255,213,0.35);
+    border-radius: 4px; padding: 6px 8px; font-family: inherit; font-size: 11px; font-weight: bold; cursor: pointer;
+  }
+  button.gold { background: #854d0e; color: #fef08a; border-color: rgba(253,224,71,0.5); }
+  button.warn { background: #9f1239; border-color: rgba(251,113,133,0.45); }
+  .sprocket-strip {
+    display: flex; height: 18px; border-radius: 4px; overflow: hidden;
+    border: 1px solid rgba(0,255,213,0.35); background: #020614;
+  }
+  .sprocket-link {
+    flex: 1; height: 100%; display: block; text-decoration: none;
+    border-right: 1px solid rgba(2, 6, 20, 0.45);
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  .sprocket-link:hover { filter: brightness(1.25); transform: scaleY(1.12); }
+  .link-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: rgba(2, 6, 14, 0.9); border: 1px solid rgba(0,255,213,0.25);
+    border-radius: 4px; padding: 5px 8px; font-size: 10px;
+  }
+  .link-bar a {
+    color: var(--gold); text-decoration: underline; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
+  }
+  .copy-btn {
+    padding: 3px 7px; font-size: 10px; white-space: nowrap; flex-shrink: 0;
+    background: #0f766e; border-color: rgba(0,255,213,0.45);
+  }
+  #telemetryPanel {
+    position: fixed; bottom: 12px; left: 12px; right: 12px; height: 148px;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 12px; display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 10px; font-size: 11px; z-index: 10;
+  }
+  pre {
+    background: rgba(2, 6, 14, 0.92); border: 1px solid rgba(0,255,213,0.2);
+    border-radius: 4px; padding: 6px; overflow-y: auto; height: 108px;
+    color: var(--cyan); font-size: 10.5px; line-height: 1.35;
+  }
+  .ui-hidden #hudTop, .ui-hidden #controls, .ui-hidden #telemetryPanel { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="glCanvas"></canvas>
+
+<div id="hudTop">
+  <div><strong>Pure M.E.T.H.A.M.A.T.I.C.S. × UMETA</strong> | BE |0101⟩ (0x5) ↔ LE |1010⟩ (0xA) | LINK-SOURCED HUE GRADIENTS</div>
+  <div id="metricsLine">WS: Connecting to ws://127.0.0.1:8765 (Link-Sourced UMETA Active)...</div>
+</div>
+
+<div id="controls">
+  <div><strong>Lockstep WS &amp; Link-Aligned Hue Gradients</strong></div>
+  <div class="btn-grid">
+    <button class="gold" onclick="sendCmd('toggle_godel')">∞ Toggle Gödel Braid</button>
+    <button onclick="sendCmd('invert')">⇄ Invert Time (-dt)</button>
+    <button class="warn" onclick="sendCmd('reset')">↺ Reset Cycle (0s)</button>
+    <button onclick="pulseCeerara()">⚡ Pulse Ceerara (emo)</button>
+  </div>
+  <div class="link-bar">
+    <span>Aligned Link:</span>
+    <a id="alignedHueLink" href="?c=50.00&t=0.00&h=120&u=85&l=58&inv_h=300" title="Click to apply aligned hue params">?c=50.00&amp;t=0.00&amp;h=120</a>
+    <button id="copyAlignedLinkBtn" class="copy-btn" type="button" onclick="copyAlignedLink()">📋 Copy</button>
+  </div>
+  <div>Forward Sprocket Hue Links (Click cell to lock link params):</div>
+  <div id="forwardStrip" class="sprocket-strip"></div>
+  <div>Inverse Overflow Sump Links (180° Complement):</div>
+  <div id="inverseStrip" class="sprocket-strip"></div>
+</div>
+
+<div id="telemetryPanel">
+  <div>
+    <div><strong>1:1:1:1 PICOSECOND &amp; NETWORK WAVE TIMING</strong></div>
+    <pre id="timingLog">Awaiting telemetry...</pre>
+  </div>
+  <div>
+    <div><strong>LIVE 58-BIT WEYL–GÖDEL STRANDS</strong></div>
+    <pre id="nodeList">Awaiting Weyl-Gödel strands...</pre>
+  </div>
+  <div>
+    <div><strong>LINK-SOURCED SPROCKET &amp; HTTPDFS VHD</strong></div>
+    <pre id="ceeraraLog">Initializing link-sourced GAIA_CONSOLE.getCeeraraCache...</pre>
+  </div>
+</div>
+
+<script>
+(() => {
+  // 1. EMBEDDED UMETA KERNEL & LINK-SOURCED PARAMETER RESOLVER
+  const G = "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        V = c => G.indexOf(c),
+        P = "ACRSY|ELUOV|IARGD|TINCX|AALMN|LNEUP| SERH|EREMO|SOUOR|EPRGI|NHTIA|AIIAN|NCANT|CEICY|E   |    ",
+        S = ["AJSIAAQAA", "EGTHBBPBB", "KEUICCOCC", "PCVJDDODD", "VAYKEEQEE"],
+        SCALAR = Math.sqrt(1e-12);
+
+  /**
+   * Builds canonical URLSearchParams and linear-gradient strings correlated to aligned UMETA state
+   */
+  function buildAlignedHueLink(frame, alignedTick, forcedInvHue = null) {
+    const h = ((Math.round(frame.h) % 360) + 360) % 360;
+    const u = Math.max(0, Math.min(100, Math.round(frame.u)));
+    const l = Math.max(0, Math.min(100, Math.round(frame.l)));
+    const invH = forcedInvHue !== null ? (((Math.round(forcedInvHue) % 360) + 360) % 360) : ((h + 180) % 360);
+
+    const params = new URLSearchParams({
+      c: Number(frame.p).toFixed(2),
+      t: Number(frame.s).toFixed(2),
+      tick: Number(alignedTick).toFixed(9),
+      h: String(h),
+      u: String(u),
+      l: String(l),
+      inv_h: String(invH),
+      meta: frame.meta,
+      emo: frame.emo,
+      hex: frame.hex
+    });
+
+    const linkHref = `?${params.toString()}`;
+    return {
+      params: Object.fromEntries(params.entries()),
+      link_href: linkHref,
+      gradient_fill: `linear-gradient(135deg, hsl(${h}, ${u}%, ${l}%), ${frame.hex})`,
+      inverse_gradient_fill: `linear-gradient(315deg, hsl(${invH}, 82%, 48%), hsl(${h}, 70%, 35%))`
+    };
+  }
+
+  /**
+   * Applies link-sourced hue gradient parameters to root CSS variables and URL history state
+   */
+  function applyLinkGradientState(linkHref, pushHistory = false) {
+    const query = linkHref.startsWith("?") ? linkHref.slice(1) : linkHref;
+    const sp = new URLSearchParams(query);
+    const h = Number(sp.get("h"));
+    const u = Number(sp.get("u"));
+    const l = Number(sp.get("l"));
+    const invH = Number(sp.get("inv_h"));
+    const hex = sp.get("hex");
+
+    if (!Number.isNaN(h)) {
+      const normH = ((h % 360) + 360) % 360;
+      const normU = Number.isNaN(u) ? 82 : Math.max(0, Math.min(100, u));
+      const normL = Number.isNaN(l) ? 52 : Math.max(0, Math.min(100, l));
+      const normInv = Number.isNaN(invH) ? ((normH + 180) % 360) : (((invH % 360) + 360) % 360);
+      const validHex = (hex && /^#[0-9A-Fa-f]{6}$/.test(hex)) ? hex : `hsl(${normH}, ${normU}%, ${normL}%)`;
+
+      const root = document.documentElement;
+      root.style.setProperty("--h", String(normH));
+      root.style.setProperty("--u", `${normU}%`);
+      root.style.setProperty("--l", `${normL}%`);
+      root.style.setProperty("--inv-h", String(normInv));
+      root.style.setProperty("--hex", validHex);
+      root.style.setProperty("--active-gradient", `linear-gradient(135deg, hsl(${normH}, ${normU}%, ${normL}%), ${validHex})`);
+      root.style.setProperty("--inverse-gradient", `linear-gradient(315deg, hsl(${normInv}, 82%, 48%), hsl(${normH}, 70%, 35%))`);
+      document.getElementById("controls").style.borderImage = `var(--active-gradient) 1`;
+    }
+
+    const anchor = document.getElementById("alignedHueLink");
+    if (anchor) {
+      anchor.href = `?${query}`;
+      anchor.textContent = `?${query}`;
+    }
+
+    if (pushHistory && window.history && window.location.protocol !== "about:") {
+      try {
+        window.history.replaceState(null, "", `?${query}`);
+      } catch (_) {
+        // Ignore security error in sandboxed iframes
+      }
+    }
+  }
+
+  /**
+   * Copies the full aligned hue gradient link to the clipboard
+   */
+  window.copyAlignedLink = () => {
+    const anchor = document.getElementById("alignedHueLink");
+    const btn = document.getElementById("copyAlignedLinkBtn");
+    if (!anchor) return;
+    const hrefAttr = anchor.getAttribute("href") || "";
+    const fullUrl = window.location.href && window.location.href !== "about:blank"
+      ? `${window.location.href.split("?")[0]}${hrefAttr}`
+      : hrefAttr;
+
+    const tmp = document.createElement("textarea");
+    tmp.value = fullUrl;
+    tmp.style.position = "fixed";
+    tmp.style.opacity = "0";
+    document.body.appendChild(tmp);
+    tmp.select();
+    try {
+      document.execCommand("copy");
+      if (btn) {
+        btn.textContent = "✓ Copied";
+        setTimeout(() => { btn.textContent = "📋 Copy"; }, 1400);
+      }
+    } finally {
+      document.body.removeChild(tmp);
+    }
+  };
+
+  const M = (t, dt, c, d = document.body) => {
+    let n = t + dt * 6, x = n >= 360 ? 1 : 0, s = n % 360,
+        p = Math.max(0, Math.min(100, c)), f = +(p * 1.8 + 32).toFixed(1),
+        k = S.reduce((a, b) => (p >= V(b[0]) * 4 ? b : a), S[0]),
+        h = Math.round((240 - p * 2.4 + 360) % 360),
+        u = Math.round(72 + p * 0.26),
+        l = Math.round(44 + Math.sin((p / 100) * Math.PI) * 14),
+        z = q => {
+          let w = (q + h / 30) % 12,
+              y = (u / 100) * Math.min(l / 100, 1 - l / 100),
+              r = l / 100 - y * Math.max(-1, Math.min(w - 3, 9 - w, 1));
+          return Math.round(r * 255).toString(16).padStart(2, "0");
+        },
+        hex = `#${z(0)}${z(8)}${z(4)}`.toUpperCase(),
+        col = V(k[5]), len = V(k[6]),
+        emo = Array.from({ length: len }, (_, i) => P.split("|")[i]?.[col] || "").join("").trim(),
+        anim = ["cryo-dissolve", "harmonic-wave", "resonant-phase", "solar-flush", "plasma-implosion"][V(k[4])];
+
+    if (d && d.style) {
+      d.dataset.meta = k;
+      d.dataset.emotion = emo;
+    }
+    return { s, x, p, f, h, u, l, hex, meta: k, emo, anim };
+  };
+
+  class LocalCeeraraEngine {
+    constructor() {
+      this.forwardSprocket = [];
+      this.inverseSump = [];
+      this.vhdSectors = [];
+      this.cliLog = [];
+      this.simTime = 0;
+      this.cycles = 0;
+    }
+    async gather(emoInputs) {
+      const arr = Array.isArray(emoInputs) ? emoInputs : [emoInputs];
+      const frames = await Promise.all(arr.map(async (val, idx) => {
+        const c = typeof val === "number" ? val : ([...String(val)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 101);
+        const dt = 0.05 + idx * 0.01;
+        this.simTime = (this.simTime + dt) % 360;
+        this.cycles += 1;
+        const tick = +(this.cycles * SCALAR).toFixed(9);
+        return { tick, frame: M(this.simTime, dt, c) };
+      }));
+
+      for (const pkt of frames) {
+        const linkSpec = buildAlignedHueLink(pkt.frame, pkt.tick);
+        const node = {
+          tick: pkt.tick,
+          emo: pkt.frame.emo,
+          meta: pkt.frame.meta,
+          hue: pkt.frame.h,
+          sat: pkt.frame.u,
+          lit: pkt.frame.l,
+          hex: pkt.frame.hex,
+          link_href: linkSpec.link_href,
+          aligned_params: linkSpec.params,
+          gradient_fill: linkSpec.gradient_fill
+        };
+        if (this.forwardSprocket.length >= 16) {
+          const spilled = this.forwardSprocket.shift();
+          const invHue = (spilled.hue + 180) % 360;
+          const invParams = new URLSearchParams({ ...spilled.aligned_params, inv_h: String(invHue), mode: "INVERSE_OVERFLOW" });
+          const invHref = `?${invParams.toString()}`;
+          this.inverseSump.push({
+            ...spilled,
+            inverse_hue: invHue,
+            link_href: invHref,
+            inverse_gradient_fill: `linear-gradient(315deg, hsl(${invHue},82%,48%), hsl(${spilled.hue},70%,35%))`
+          });
+          if (this.inverseSump.length > 32) this.inverseSump.shift();
+        }
+        this.forwardSprocket.push(node);
+        const sector = this.vhdSectors.length;
+        const band = Math.floor(pkt.frame.p / 1.6) % 64;
+        this.vhdSectors.push({ band, sector, tick: pkt.tick, link_href: linkSpec.link_href, frame: pkt.frame });
+        this.cliLog.push(`httpdfs-cli --host 0.0.0.0 --vhd ephemeral.vhd --write-band ${band} --sector ${sector} --link "${linkSpec.link_href}"`);
+        if (this.cliLog.length > 32) this.cliLog.shift();
+      }
+      return this.snapshot();
+    }
+    snapshot() {
+      const latest = this.forwardSprocket[this.forwardSprocket.length - 1];
+      return {
+        source: "0.0.0.0 -> httpdfs://0.0.0.0:8080/scratchpad/ephemeral.vhd",
+        timing_scalar: SCALAR,
+        gathered_cycles: this.cycles,
+        active_link_href: latest ? latest.link_href : "?c=50.00&t=0.00&h=120&u=85&l=58",
+        sprocket_forward: this.forwardSprocket.slice(-12),
+        inverse_sump: this.inverseSump.slice(-12),
+        cli_sync_tail: this.cliLog.slice(-4)
+      };
+    }
+  }
+
+  const localCeerara = new LocalCeeraraEngine();
+  window.GAIA_CONSOLE = window.GAIA_CONSOLE || {};
+  window.GAIA_CONSOLE.UMETA = M;
+  window.GAIA_CONSOLE.applyLinkGradientState = applyLinkGradientState;
+  window.GAIA_CONSOLE.getCeeraraCache = (emo = [18.5, 52.0, 84.0]) => {
+    const promise = localCeerara.gather(emo);
+    promise.then(renderCeeraraUI);
+    if (ws && ws.readyState === 1) {
+      ws.send(JSON.stringify({ action: "ceerara_emo", emo }));
+    }
+    return { ...localCeerara.snapshot(), syncPromise: promise };
+  };
+
+  function handleSprocketLinkClick(ev, href) {
+    ev.preventDefault();
+    applyLinkGradientState(href, true);
+    const sp = new URLSearchParams(href.startsWith("?") ? href.slice(1) : href);
+    const cVal = Number(sp.get("c"));
+    if (!Number.isNaN(cVal)) {
+      window.GAIA_CONSOLE.getCeeraraCache([cVal]);
+    }
+  }
+
+  document.getElementById("alignedHueLink").addEventListener("click", (ev) => {
+    handleSprocketLinkClick(ev, ev.currentTarget.getAttribute("href"));
+  });
+
+  function renderCeeraraUI(cache) {
+    if (cache.active_link_href) {
+      applyLinkGradientState(cache.active_link_href, false);
+    }
+
+    const fwdEl = document.getElementById("forwardStrip");
+    const invEl = document.getElementById("inverseStrip");
+
+    fwdEl.innerHTML = (cache.sprocket_forward || []).map(n => {
+      const href = n.link_href || `?h=${n.hue}&u=${n.sat || 85}&l=${n.lit || 54}`;
+      return `<a class="sprocket-link" href="${href}" style="background:${n.gradient_fill}" title="${n.emo} | ${href}"></a>`;
+    }).join("");
+
+    invEl.innerHTML = (cache.inverse_sump || []).map(n => {
+      const href = n.link_href || `?inv_h=${n.inverse_hue}`;
+      return `<a class="sprocket-link" href="${href}" style="background:${n.inverse_gradient_fill}" title="INV ${n.emo} | ${href}"></a>`;
+    }).join("");
+
+    fwdEl.querySelectorAll("a.sprocket-link").forEach(a => {
+      a.addEventListener("click", ev => handleSprocketLinkClick(ev, a.getAttribute("href")));
+    });
+    invEl.querySelectorAll("a.sprocket-link").forEach(a => {
+      a.addEventListener("click", ev => handleSprocketLinkClick(ev, a.getAttribute("href")));
+    });
+
+    const latest = (cache.sprocket_forward || []).slice(-1)[0];
+    document.getElementById("ceeraraLog").textContent =
+      `Scalar: ${cache.timing_scalar} | Cycles: ${cache.gathered_cycles}\n` +
+      (latest ? `Active: ${latest.emo} [${latest.meta}] ${latest.link_href}\n` : "") +
+      (cache.cli_sync_tail || []).join("\n");
+  }
+
+  window.pulseCeerara = () => {
+    const batch = [Math.random() * 100, Math.random() * 100, Math.random() * 100];
+    window.GAIA_CONSOLE.getCeeraraCache(batch);
+  };
+
+  // 2. WEBGL2 58-BIT WEYL-GODEL RENDERER
+  const canvas = document.getElementById("glCanvas");
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
+  const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+  let liveNodes = [];
+  let yaw = 0.5;
+
+  const vs = gl.createShader(gl.VERTEX_SHADER);
+  gl.shaderSource(vs, `#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aCol;
+    layout(location=2) in float aSize;
+    uniform float uYaw;
+    out vec3 vCol;
+    void main() {
+      float c = cos(uYaw), s = sin(uYaw);
+      vec3 p = vec3(aPos.x*c - aPos.z*s, aPos.y, aPos.x*s + aPos.z*c);
+      gl_Position = vec4(p.x * 0.55, p.y * 0.65, p.z * 0.2, p.z + 4.2);
+      gl_PointSize = aSize;
+      vCol = aCol;
+    }`);
+  gl.compileShader(vs);
+
+  const fs = gl.createShader(gl.FRAGMENT_SHADER);
+  gl.shaderSource(fs, `#version 300 es
+    precision highp float;
+    in vec3 vCol;
+    out vec4 fragColor;
+    void main() {
+      vec2 d = gl_PointCoord - 0.5;
+      float r = length(d);
+      if (r > 0.5) discard;
+      float glow = exp(-r * r * 18.0);
+      fragColor = vec4(mix(vCol, vec3(1.0), glow * 0.6), smoothstep(0.5, 0.0, r));
+    }`);
+  gl.compileShader(fs);
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  const buf = gl.createBuffer();
+
+  function popcountBig(hexStr) {
+    let v = BigInt(hexStr), c = 0;
+    while (v > 0n) { v &= v - 1n; c++; }
+    return c;
+  }
+
+  let ws;
+  function connectWS() {
+    ws = new WebSocket("ws://127.0.0.1:8765");
+    ws.onopen = () => { document.getElementById("metricsLine").textContent = "WS: LOCKED (ws://127.0.0.1:8765)"; };
+    ws.onmessage = ev => {
+      const data = JSON.parse(ev.data);
+      const t = data.timing, e = data.evolution;
+      document.getElementById("metricsLine").textContent =
+        `Step #${data.step} | t=${t.elapsed_s.toFixed(1)}s [${t.phase_direction}] | ps=${t.picoseconds} | Loops=${e.strange_loops}`;
+      document.getElementById("timingLog").textContent =
+        `Phase       : ${t.phase_direction} (eff=${t.effective_s.toFixed(2)}s)\n` +
+        `Picoseconds : ${t.picoseconds.toLocaleString()} ps\n` +
+        `Ticks/Dist  : ${t.ticks.toFixed(4)} ticks -> ${t.distance_km.toLocaleString()} km\n` +
+        `Wave Law    : c = f*lambda verified (${t.c_eq_flambda_verified})`;
+      document.getElementById("nodeList").textContent = e.top_nodes.slice(0, 8).map((n, i) =>
+        `#${i+1} [${n.a_hex}:${n.b_hex}] ${n.amp >= 0 ? "+" : ""}${n.amp.toFixed(5)} [${n.strand}] RGB(${n.rgb.join(",")})`
+      ).join("\n");
+
+      if (data.ceerara_cache) {
+        renderCeeraraUI(data.ceerara_cache);
+      }
+
+      liveNodes = e.top_nodes.map((n, idx) => {
+        const wA = popcountBig(n.a_hex), wB = popcountBig(n.b_hex);
+        const th = idx * GOLDEN_ANGLE + wA * 0.25;
+        const ph = ((wB % 19) / 19 - 0.5) * Math.PI;
+        const R = 1.4 + (wA / 58) * 1.1, r = 0.4 + (wB / 58) * 0.8;
+        return [
+          (R + r * Math.cos(ph)) * Math.cos(th),
+          r * Math.sin(ph) * 1.3,
+          (R + r * Math.cos(ph)) * Math.sin(th),
+          n.rgb[0] / 255, n.rgb[1] / 255, n.rgb[2] / 255,
+          14 + Math.min(28, Math.sqrt(Math.abs(n.amp)) * 32)
+        ];
+      });
+    };
+    ws.onclose = () => {
+      document.getElementById("metricsLine").textContent = "WS: Disconnected (Link-Sourced GAIA_CONSOLE Fallback Active)";
+      setTimeout(connectWS, 2000);
+    };
+  }
+
+  window.sendCmd = (action) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ action })); };
+  document.getElementById("hudTop").addEventListener("dblclick", () => document.body.classList.toggle("ui-hidden"));
+
+  function frame() {
+    if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
+      canvas.width = innerWidth; canvas.height = innerHeight;
+    }
+    yaw += 0.005;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    if (liveNodes.length > 0) {
+      const flat = new Float32Array(liveNodes.flat());
+      gl.useProgram(prog);
+      gl.uniform1f(gl.getUniformLocation(prog, "uYaw"), yaw);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, flat, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
+      gl.drawArrays(gl.POINTS, 0, liveNodes.length);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // Hydrate initial state from incoming URL query parameters if present, else prime default spectrum
+  const initialSearch = window.location.search;
+  if (initialSearch && initialSearch.length > 1) {
+    applyLinkGradientState(initialSearch, false);
+    const sp = new URLSearchParams(initialSearch.slice(1));
+    const initC = Number(sp.get("c"));
+    window.GAIA_CONSOLE.getCeeraraCache(!Number.isNaN(initC) ? [initC] : [12.0, 28.5, 52.0, 74.5, 94.0]);
+  } else {
+    window.GAIA_CONSOLE.getCeeraraCache([12.0, 28.5, 52.0, 74.5, 94.0]);
+  }
+  connectWS();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
+"""
+
+
+def export_html_dashboard(filename: str = "pure_methamatics_umeta_webgl2.html") -> None:
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(WEBGL2_HTML_DASHBOARD)
+    print(f"[Pure M.E.T.H.A.M.A.T.I.C.S. × UMETA] Exported WebGL2 + Link-Sourced Hue Gradient dashboard -> {filename}")
+
+
+# ============================================================================
+# 9. UNIFIED CLI ENTRYPOINT
+# ============================================================================
+async def run_full_audit(as_json: bool = False) -> None:
+    hamiltonian = [
+        hermann_weyl_pack(1 << (f % 58), 1 << ((f + 21) % 58), (1 if i % 2 == 0 else -1) / PHI, f"Fib_{f}")
+        for i, f in enumerate([1, 2, 3, 5, 8, 13, 21, 34, 55])
+    ]
+    frustration_edges = hermite_build_graph(hamiltonian)
+    probe = hermann_weyl_pack(0x055555555555555, 0x0AAAAAAAAAAAAAA, 1.0, "Probe_0101")
+
+    sprocket_vhd = SprocketSparsebundleVHD()
+    ceerara_audit = await sprocket_vhd.gather_and_pipe(74.5, [12.0, 28.5, 52.0, 74.5, 94.0])
+
+    report = {
+        "title": "Pure M.E.T.H.A.M.A.T.I.C.S. × UMETA",
+        "dual_endian_palindromic_pi_tail": compute_palindromic_pi_tail(),
+        "network_timing_checkpoints": [
+            compute_network_timing(t)
+            for t in [0, Decimal("21.184") / Decimal("1000"), 1, 60, 180, 240, 359, 360]
+        ],
+        "weyl_hermite_godel_chain": {
+            "generators": len(hamiltonian),
+            "hermite_frustration_edges": len(frustration_edges),
+            "evolution": heisenberg_von_neumann_evolve(hamiltonian, probe, dt=0.04, steps=6, godel_active=True),
+        },
+        "umeta_ceerara_sprocket_vhd": ceerara_audit,
+        "cassini_binet_fibonacci_5520": verify_cassini_binet_fibonacci(5520),
+        "spectral_and_algebraic_identities": verify_spectral_and_algebraic_identities(),
+    }
+    if as_json:
+        print(json.dumps(report, indent=2))
+        return
+
+    print("================================================================================")
+    print("  Pure M.E.T.H.A.M.A.T.I.C.S. × UMETA — UNIFIED COMPUTATIONAL & SPECTRAL AUDIT")
+    print("================================================================================")
+    pi_sec = report["dual_endian_palindromic_pi_tail"]
+    print(
+        f"\n[1] DUAL-ENDIAN & PALINDROMIC PI-TAIL | BE {pi_sec['big_endian_0101']['bin']} (0x5) "
+        f"<-> LE {pi_sec['little_endian_1010']['bin']} (0xA) | XOR={pi_sec['complement_xor']} | P={pi_sec['z_parity_invariant']}"
+    )
+    for row in pi_sec["sequence"]:
+        print(
+            f"    Step {row['step']} [{row['direction']}] k={row['k']} | "
+            f"{row['exact_ratio']:11s} = {row['percent']:11.6f}% | pi/2 delta = {row['pi_half_tail_delta']:+.8f}"
+        )
+
+    print("\n[2] 1:1:1:1 PICOSECOND & NETWORK WAVE TIMING (0s -> 180s -> 360s)")
+    for row in report["network_timing_checkpoints"]:
+        print(
+            f"    t={row['elapsed_s']:6.3f}s [{row['phase_direction']:14s}] | "
+            f"ps={row['picoseconds']:15d} | ticks={row['ticks']:10.4f} | "
+            f"dist={row['distance_km']:12.3f} km | c=f*lam:{row['c_eq_flambda_verified']}"
+        )
+
+    chain = report["weyl_hermite_godel_chain"]
+    evo = chain["evolution"]
+    print(
+        f"\n[3] 58-BIT WEYL-HERMITE & GODEL GOLDEN BRAID | Edges={chain['hermite_frustration_edges']} | "
+        f"Nodes={evo['active_weyl_nodes']} | StrangeLoops={evo['strange_loops']} | <O(t)>={evo['expectation_O_t']}"
+    )
+    for node in evo["top_nodes"][:6]:
+        print(
+            f"    [{node['a_hex']} : {node['b_hex']}] amp={node['amp']:+.8f} "
+            f"strand={node['strand']:5s} rgb={node['rgb']}"
+        )
+
+    ceer = report["umeta_ceerara_sprocket_vhd"]
+    print(
+        f"\n[4] UMETA SPROCKET & VIRTUAL SPARSEBUNDLE VHD | Scalar={ceer['timing_scalar']} | "
+        f"Cycles={ceer['gathered_cycles']} | Sectors={ceer['total_sectors']}"
+    )
+    for item in ceer["sprocket_forward"]:
+        print(f"    tick={item['tick']:.9f} | {item['emo']:18s} [{item['meta']}] {item['link_href']}")
+    for cmd in ceer["cli_sync_tail"]:
+        print(f"    CLI> {cmd}")
+
+    fib = report["cassini_binet_fibonacci_5520"]
+    print(
+        f"\n[5] CASSINI-BINET FIBONACCI (n={fib['n']}) | Digits={fib['F_n_digits']} | "
+        f"ExactCassini={fib['cassini_identity_exact']} | Error={fib['cassini_binet_error_sci']}"
+    )
+
+    spec = report["spectral_and_algebraic_identities"]
+    if "palindromic_A1_hermitian" in spec:
+        print("\n[6] SPECTRAL & ALGEBRAIC IDENTITIES")
+        print(f"    *-Palindromic A1 Hermitian: {spec['palindromic_A1_hermitian']} | max |lam - 1/conj(lam)| = {spec['palindromic_max_recip_conj_dist']:.2e}")
+        print(f"    Hamiltonian H=JM symmetry:  max |lam + conj(lam)| = {spec['hamiltonian_max_neg_conj_dist']:.2e} | Cayley J-err = {spec['cayley_j_unitarity_error']:.2e}")
+        print(f"    (pq)^3=A [Case A Adjoint]:  Hermitian={spec['case_A_adjoint_hermitian']} | Spectrum={spec['case_A_spectrum']}")
+        print(f"    (pq)^3=A [Case B Inverse]:  ||A - I|| = {spec['case_B_inverse_identity_err']:.2e}")
+        print(f"    (pq)^3=A [Case C Weyl-H]:   PhaseErr = {spec['case_C_weyl_cubic_phase_err']:.2e} | Unitary={spec['case_C_unitary']}")
+
+
+if __name__ == "__main__":
+    if "--serve" in sys.argv:
+        asyncio.run(run_websocket_bridge())
+    elif "--html" in sys.argv:
+        export_html_dashboard()
+    else:
+        asyncio.run(run_full_audit(as_json="--json" in sys.argv))

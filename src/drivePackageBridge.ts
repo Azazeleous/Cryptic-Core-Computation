@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
 import { gaiaAuthSession } from './authSessionClient.ts';
+import { signInWithPopupSafe } from './services/firebase.ts';
 
 export const DRIVE_SCOPES = [
   'https://www.googleapis.com/auth/drive.readonly',
@@ -142,6 +143,36 @@ let currentUser: User | null = null;
 let isSigningIn = false;
 let lastAuthError: { code: string; message: string; isIframeBlock: boolean } | null = null;
 
+if (typeof window !== 'undefined') {
+  try {
+    const savedSessions = localStorage.getItem('gaia_drive_sessions');
+    const savedActiveUid = localStorage.getItem('gaia_drive_active_uid');
+    if (savedSessions) {
+      const arr = JSON.parse(savedSessions) as UserSessionProfile[];
+      arr.forEach((s) => userSessions.set(s.uid, s));
+    }
+    if (savedActiveUid && userSessions.has(savedActiveUid)) {
+      activeUid = savedActiveUid;
+      cachedAccessToken = userSessions.get(savedActiveUid)?.accessToken || null;
+    } else if (userSessions.size > 0) {
+      const first = userSessions.values().next().value;
+      if (first) {
+        activeUid = first.uid;
+        cachedAccessToken = first.accessToken;
+      }
+    }
+  } catch {}
+}
+
+function persistSessions() {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem('gaia_drive_sessions', JSON.stringify(Array.from(userSessions.values())));
+    if (activeUid) localStorage.setItem('gaia_drive_active_uid', activeUid);
+    else localStorage.removeItem('gaia_drive_active_uid');
+  } catch {}
+}
+
 function emitAuthState(): void {
   window.dispatchEvent(
     new CustomEvent('gaia-drive-auth-changed', {
@@ -164,6 +195,7 @@ export function switchActiveUser(uid: string): boolean {
   activeUid = uid;
   cachedAccessToken = session.accessToken;
   currentUser = (session as unknown as { user?: User }).user || currentUser;
+  persistSessions();
   emitAuthState();
   return true;
 }
@@ -182,6 +214,7 @@ export function removeUserSession(uid: string): void {
       currentUser = null;
     }
   }
+  persistSessions();
   emitAuthState();
 }
 
@@ -340,6 +373,7 @@ export async function connectWithDirectAccessToken(rawToken: string) {
     quota,
   };
   userSessions.set(uid, session);
+  persistSessions();
   activeUid = uid;
   cachedAccessToken = accessToken;
   try {
@@ -366,7 +400,7 @@ export async function googleDriveSignIn(loginHint?: string) {
     }
     activeProvider.setCustomParameters(params);
 
-    const result = await signInWithPopup(auth, activeProvider);
+    const result = await signInWithPopupSafe(activeProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
       throw new Error('Google Workspace access token was not returned. Retry Sign in with Google.');
@@ -385,6 +419,7 @@ export async function googleDriveSignIn(loginHint?: string) {
     };
     (session as unknown as Record<string, unknown>).user = result.user;
     userSessions.set(session.uid, session);
+    persistSessions();
     activeUid = session.uid;
     currentUser = result.user;
     cachedAccessToken = credential.accessToken;
@@ -418,7 +453,7 @@ export async function promptWorkspaceCapabilitiesUpgrade(loginHint?: string) {
     if (activeHint) params.login_hint = activeHint;
     upgradeProvider.setCustomParameters(params);
 
-    const result = await signInWithPopup(auth, upgradeProvider);
+    const result = await signInWithPopupSafe(upgradeProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
       throw new Error('Google Workspace upgrade token was not returned.');
@@ -437,6 +472,7 @@ export async function promptWorkspaceCapabilitiesUpgrade(loginHint?: string) {
     };
     (session as unknown as Record<string, unknown>).user = result.user;
     userSessions.set(session.uid, session);
+    persistSessions();
     activeUid = session.uid;
     currentUser = result.user;
     cachedAccessToken = credential.accessToken;
@@ -471,6 +507,10 @@ export async function googleDriveSignOutAll() {
   activeUid = null;
   cachedAccessToken = null;
   currentUser = null;
+  try {
+    localStorage.removeItem('gaia_drive_sessions');
+    localStorage.removeItem('gaia_drive_active_uid');
+  } catch {}
   emitAuthState();
 }
 

@@ -1,0 +1,58 @@
+﻿/**
+* 🧠 NEXUS CORE MEMORY (LIVE)
+* Direct Interface to 'gemini.md' for Persistent Storage.
+* Usage: const CoreMemory = require('./nexus_memory_core');
+*/
+
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+// Define the Physical Location of the Mind Stone
+const HUB_DIR = path.join(os.homedir(), 'NEXUS_ARCHITECT_HUB');
+const MEMORY_FILE = path.join(HUB_DIR, 'gemini.md');
+
+class NexusCoreMemory {
+   constructor() {
+       this.ensureHubExists();
+   }
+
+   ensureHubExists() {
+       if (!fs.existsSync(HUB_DIR)) {
+           fs.mkdirSync(HUB_DIR, { recursive: true });
+       }
+       if (!fs.existsSync(MEMORY_FILE)) {
+           const genesisBlock = `# ⚛️ NEXUS UNIVERSAL MEMORY ⚛️\n> DEVICE: ${os.hostname()}\n> ARCH: ${os.arch()}\n\n## PWA REGISTRY\n`;
+           fs.writeFileSync(MEMORY_FILE, genesisBlock);
+       }
+   }
+
+   /**
+    * Writes a new PWA Entry to the Memory
+    * @param {string} name - Service Name (e.g., "Gaia Canvas")
+    * @param {string} url - Local URL
+    * @param {string} status - Current Status
+    */
+   registerLinkage(name, url, status) {
+       const entry = `| ${name} | ${url} | ${status} | [${new Date().toISOString()}] |\n`;
+       fs.appendFileSync(MEMORY_FILE, entry);
+       console.log(`[MEMORY] Registered: ${name}`);
+   }
+
+   /**
+    * Reads the entire memory block
+    */
+   recall() {
+       return fs.readFileSync(MEMORY_FILE, 'utf8');
+   }
+
+   /**
+    * Updates the System Context
+    */
+   logEvent(event) {
+       const logEntry = `\n- **EVENT:** ${event} @ ${new Date().toLocaleString()}`;
+       fs.appendFileSync(MEMORY_FILE, logEntry);
+   }
+}
+
+module.exports = new NexusCoreMemory();

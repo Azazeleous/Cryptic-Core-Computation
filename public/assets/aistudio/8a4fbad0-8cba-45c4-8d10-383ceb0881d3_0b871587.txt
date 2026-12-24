@@ -1,0 +1,124 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional
+import copy
+import random
+import time
+import traceback
+
+
+@dataclass
+class Context:
+    run_id: str = ""
+    minute_tick: int = 0
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class Result:
+    ok: bool
+    value: Any = None
+    error: Optional[str] = None
+    details: Dict[str, Any] = field(default_factory=dict)
+
+
+class MirrorEngine:
+    def __init__(self) -> None:
+        self.state: Dict[str, Any] = {
+            "sources": [],
+            "selected": [],
+            "transformed": [],
+            "ingest": [],
+        }
+
+    def load_sources(self, sources: List[str]) -> None:
+        self.state["sources"] = copy.deepcopy(sources)
+
+    def search(self, query_fn: Callable[[List[str]], List[str]]) -> List[str]:
+        selected = query_fn(self.state["sources"])
+        self.state["selected"] = copy.deepcopy(selected)
+        return selected
+
+    def transmute(self, items: List[str], transform_fn: Callable[[str], str]) -> List[str]:
+        transformed = [transform_fn(item) for item in items]
+        self.state["transformed"] = copy.deepcopy(transformed)
+        return transformed
+
+    def ingest(self, items: List[str]) -> List[str]:
+        self.state["ingest"] = copy.deepcopy(items)
+        return items
+
+
+class EvolutionLoop:
+    def __init__(self, mirror: MirrorEngine) -> None:
+        self.mirror = mirror
+        self.macros: List[Callable[[Context], None]] = []
+        self.extensions: List[Callable[[Context], None]] = []
+        self.automation: List[Callable[[Context], None]] = []
+        self.shortcut_queue: List[Callable[[Context], None]] = []
+        self.history: List[Dict[str, Any]] = []
+
+    def add_macro(self, fn: Callable[[Context], None]) -> None:
+        self.macros.append(fn)
+
+    def add_extension(self, fn: Callable[[Context], None]) -> None:
+        self.extensions.append(fn)
+
+    def add_automation(self, fn: Callable[[Context], None]) -> None:
+        self.automation.append(fn)
+
+    def add_shortcut(self, fn: Callable[[Context], None]) -> None:
+        self.shortcut_queue.append(fn)
+
+    def tick(self, ctx: Context) -> Result:
+        try:
+            start = time.time()
+
+            pool = self.macros + self.extensions + self.automation + self.shortcut_queue
+            if not pool:
+                return Result(ok=True, value=None, details={"message": "no tasks"})
+
+            picked = random.sample(pool, k=min(3, len(pool)))
+
+            for task in picked:
+                task(ctx)
+
+            snapshot = copy.deepcopy(self.mirror.state)
+            self.history.append({
+                "tick": ctx.minute_tick,
+                "snapshot": snapshot,
+                "runtime": time.time() - start,
+            })
+
+            return Result(ok=True, value=snapshot, details={"tick": ctx.minute_tick})
+
+        except Exception as e:
+            return Result(ok=False, error=str(e), details={"traceback": traceback.format_exc()})
+
+
+def example_search(sources: List[str]) -> List[str]:
+    return [s for s in sources if "update" in s.lower() or "macro" in s.lower()]
+
+
+def example_transform(item: str) -> str:
+    return f"{item}::enhanced"
+
+
+mirror = MirrorEngine()
+mirror.load_sources([
+    "automation scripts",
+    "macros pack",
+    "shortcuts library",
+    "extensions list",
+    "ingest update source",
+])
+
+loop = EvolutionLoop(mirror)
+
+loop.add_macro(lambda ctx: mirror.search(example_search))
+loop.add_extension(lambda ctx: mirror.transmute(mirror.state["selected"], example_transform))
+loop.add_automation(lambda ctx: mirror.ingest(mirror.state["transformed"]))
+
+ctx = Context(run_id="run-001", minute_tick=1)
+result = loop.tick(ctx)

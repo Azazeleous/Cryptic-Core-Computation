@@ -1,1 +1,71 @@
 @import "tailwindcss";
+
+#polymorphic-audio-spectrum-4d-ring {
+  --ring-scale: 1;
+  --ring-bass-scale: 1;
+  --ring-mid-scale: 1;
+  --ring-treble-scale: 1;
+  --ring-energy: 0.25;
+  --ring-opacity: 1;
+  --ring-hue-shift: 0deg;
+  opacity: var(--ring-opacity);
+  transition: opacity 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#polymorphic-audio-spectrum-4d-ring .ring-webgl-stage {
+  transform: scale3d(var(--ring-scale), var(--ring-scale), 1);
+  filter: drop-shadow(0 0 calc(8px + var(--ring-energy) * 18px) rgba(56, 189, 248, calc(0.18 + var(--ring-energy) * 0.32)));
+  will-change: transform, filter;
+  transform-origin: center center;
+}
+
+#polymorphic-audio-spectrum-4d-ring .ring-css-aura {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform-origin: center center;
+}
+
+#polymorphic-audio-spectrum-4d-ring .ring-css-aura--bass {
+  width: min(56vmin, 520px);
+  height: min(56vmin, 520px);
+  margin-left: calc(min(56vmin, 520px) / -2);
+  margin-top: calc(min(56vmin, 520px) / -2);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow: 0 0 28px rgba(56, 189, 248, 0.14), inset 0 0 24px rgba(56, 189, 248, 0.08);
+  transform: scale3d(var(--ring-bass-scale), var(--ring-bass-scale), 1);
+  opacity: calc(0.16 + var(--ring-energy) * 0.42);
+}
+
+#polymorphic-audio-spectrum-4d-ring .ring-css-aura--mid {
+  width: min(70vmin, 660px);
+  height: min(70vmin, 660px);
+  margin-left: calc(min(70vmin, 660px) / -2);
+  margin-top: calc(min(70vmin, 660px) / -2);
+  border: 1px solid rgba(167, 139, 250, 0.24);
+  box-shadow: 0 0 32px rgba(167, 139, 250, 0.12), inset 0 0 20px rgba(167, 139, 250, 0.06);
+  transform: scale3d(var(--ring-mid-scale), var(--ring-mid-scale), 1) rotate(var(--ring-hue-shift));
+  opacity: calc(0.14 + var(--ring-energy) * 0.36);
+}
+
+#polymorphic-audio-spectrum-4d-ring .ring-css-aura--treble {
+  width: min(84vmin, 800px);
+  height: min(84vmin, 800px);
+  margin-left: calc(min(84vmin, 800px) / -2);
+  margin-top: calc(min(84vmin, 800px) / -2);
+  border: 1px dashed rgba(245, 158, 11, 0.22);
+  transform: scale3d(var(--ring-treble-scale), var(--ring-treble-scale), 1);
+  opacity: calc(0.12 + var(--ring-energy) * 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #polymorphic-audio-spectrum-4d-ring .ring-webgl-stage,
+  #polymorphic-audio-spectrum-4d-ring .ring-css-aura {
+    transition: none;
+    filter: none;
+  }
+}
+

@@ -1,0 +1,123 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2022.7">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">&lt;!DOCTYPE html&gt;</p>
+<p class="p1">&lt;html lang="en"&gt;</p>
+<p class="p1">&lt;head&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;meta charset="UTF-8" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;title&gt;Three.js Interactive Canvas&lt;/title&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;style&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>* { box-sizing: border-box; margin: 0; padding: 0; }</p>
+<p class="p1"><span class="Apple-converted-space">    </span>body { background: #090d16; color: #e2e8f0; font-family: system-ui, sans-serif; overflow: hidden; }</p>
+<p class="p1"><span class="Apple-converted-space">    </span>canvas { display: block; width: 100vw; height: 100vh; }</p>
+<p class="p1"><span class="Apple-converted-space">    </span>#controls {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>position: absolute; top: 16px; right: 16px; width: 260px;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>padding: 16px; display: flex; flex-direction: column; gap: 12px;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>label { font-size: 12px; display: flex; justify-content: space-between; align-items: center; }</p>
+<p class="p1"><span class="Apple-converted-space">    </span>input[type="range"] { width: 120px; accent-color: #38bdf8; }</p>
+<p class="p1"><span class="Apple-converted-space">    </span>select, input[type="color"] { background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 6px; padding: 4px; }</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;/style&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;script type="importmap"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>{</p>
+<p class="p1"><span class="Apple-converted-space">      </span>"imports": {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>"three": "https://unpkg.com",</p>
+<p class="p1"><span class="Apple-converted-space">        </span>"three/addons/": "https://unpkg.com"</p>
+<p class="p1"><span class="Apple-converted-space">      </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;/script&gt;</p>
+<p class="p1">&lt;/head&gt;</p>
+<p class="p1">&lt;body&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;div id="controls"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;label&gt;Geometry</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;select id="shape"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;option value="torusKnot"&gt;Torus Knot&lt;/option&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;option value="icosahedron"&gt;Icosahedron&lt;/option&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;option value="box"&gt;Cube&lt;/option&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/select&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;label&gt;Color &lt;input type="color" id="color" value="#38bdf8" /&gt;&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;label&gt;Wireframe &lt;input type="checkbox" id="wireframe" /&gt;&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;label&gt;Speed &lt;input type="range" id="speed" min="0" max="0.05" step="0.002" value="0.01" /&gt;&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;label&gt;Metalness &lt;input type="range" id="metalness" min="0" max="1" step="0.05" value="0.4" /&gt;&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;script type="module"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>import * as THREE from 'three';</p>
+<p class="p1"><span class="Apple-converted-space">    </span>import { OrbitControls } from 'three/addons/controls/OrbitControls.js';</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const scene = new THREE.Scene();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>camera.position.set(0, 0, 4.5);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const renderer = new THREE.WebGLRenderer({ antialias: true });</p>
+<p class="p1"><span class="Apple-converted-space">    </span>renderer.setSize(window.innerWidth, window.innerHeight);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));</p>
+<p class="p1"><span class="Apple-converted-space">    </span>document.body.appendChild(renderer.domElement);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const controls = new OrbitControls(camera, renderer.domElement);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>controls.enableDamping = true;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const pointLight = new THREE.PointLight(0xffffff, 40);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>pointLight.position.set(4, 4, 4);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>scene.add(ambientLight, pointLight);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const geometries = {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>torusKnot: new THREE.TorusKnotGeometry(1, 0.32, 128, 32),</p>
+<p class="p1"><span class="Apple-converted-space">      </span>icosahedron: new THREE.IcosahedronGeometry(1.4, 1),</p>
+<p class="p1"><span class="Apple-converted-space">      </span>box: new THREE.BoxGeometry(1.8, 1.8, 1.8)</p>
+<p class="p1"><span class="Apple-converted-space">    </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const material = new THREE.MeshStandardMaterial({</p>
+<p class="p1"><span class="Apple-converted-space">      </span>color: 0x38bdf8,</p>
+<p class="p1"><span class="Apple-converted-space">      </span>metalness: 0.4,</p>
+<p class="p1"><span class="Apple-converted-space">      </span>roughness: 0.25</p>
+<p class="p1"><span class="Apple-converted-space">    </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>let mesh = new THREE.Mesh(geometries.torusKnot, material);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>scene.add(mesh);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>let rotSpeed = 0.01;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>document.getElementById('shape').addEventListener('change', (e) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>mesh.geometry = geometries[e.target.value];</p>
+<p class="p1"><span class="Apple-converted-space">    </span>});</p>
+<p class="p1"><span class="Apple-converted-space">    </span>document.getElementById('color').addEventListener('input', (e) =&gt; material.color.set(e.target.value));</p>
+<p class="p1"><span class="Apple-converted-space">    </span>document.getElementById('wireframe').addEventListener('change', (e) =&gt; material.wireframe = e.target.checked);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>document.getElementById('speed').addEventListener('input', (e) =&gt; rotSpeed = parseFloat(e.target.value));</p>
+<p class="p1"><span class="Apple-converted-space">    </span>document.getElementById('metalness').addEventListener('input', (e) =&gt; material.metalness = parseFloat(e.target.value));</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>window.addEventListener('resize', () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>camera.aspect = window.innerWidth / window.innerHeight;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>camera.updateProjectionMatrix();</p>
+<p class="p1"><span class="Apple-converted-space">      </span>renderer.setSize(window.innerWidth, window.innerHeight);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>function animate() {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>requestAnimationFrame(animate);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>mesh.rotation.x += rotSpeed * 0.7;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>mesh.rotation.y += rotSpeed;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>controls.update();</p>
+<p class="p1"><span class="Apple-converted-space">      </span>renderer.render(scene, camera);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>animate();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;/script&gt;</p>
+<p class="p1">&lt;/body&gt;</p>
+<p class="p1">&lt;/html&gt;</p>
+</body>
+</html>

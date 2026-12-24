@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "userState": {
+      "title": "User State",
+      "description": "Persistence of user UI configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID" },
+        "theme": { "type": "string" },
+        "terminalSettings": { "type": "object" },
+        "activeModules": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "updatedAt"]
+    },
+    "atcStreamConfig": {
+      "title": "ATC Stream Configuration",
+      "description": "User configuration for ATC audio streams.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "streamId": { "type": "string" },
+        "url": { "type": "string" },
+        "type": { "type": "string", "enum": ["liveatc", "icecast", "opensky"] },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "streamId", "url", "enabled", "updatedAt"]
+    },
+    "vaultConfig": {
+      "title": "Google Vault Configuration",
+      "description": "Configuration for Google Vault archival access.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "serviceAccountKey": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "enabled", "updatedAt"]
+    },
+    "waybackConfig": {
+      "title": "Wayback Machine Configuration",
+      "description": "Configuration for Wayback Machine access.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "enabled", "updatedAt"]
+    },
+    "personalityProfile": {
+      "title": "Personality Profile",
+      "description": "Dynamic personality configuration for the AI assistant.",
+      "type": "object",
+      "properties": {
+        "profileName": { "type": "string" },
+        "traits": { "type": "array", "items": { "type": "string" } },
+        "tone": { "type": "string" },
+        "fallbackResponses": { "type": "array", "items": { "type": "string" } },
+        "visualPresets": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["profileName", "traits", "updatedAt"]
+    },
+    "userScore": {
+      "title": "User Score",
+      "description": "Aggregated user score for media trivia.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "totalScore": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "totalScore", "updatedAt"]
+    },
+    "history": {
+      "title": "User History",
+      "description": "Action history per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "action": { "type": "string" },
+        "metadata": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "timestamp", "action", "updatedAt"]
+    },
+    "publicKey": {
+      "title": "Public Key",
+      "description": "User public key for E2EE.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "key": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "key", "updatedAt"]
+    },
+    "connectorConfig": {
+      "title": "Workspace & Personal Connector Config",
+      "description": "Persistent enablement and sync telemetry for Google Workspace and personal account connectors.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "connectorId": { "type": "string" },
+        "provider": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "status": { "type": "string" },
+        "indexedCount": { "type": "number" },
+        "scopes": { "type": "array", "items": { "type": "string" } },
+        "lastSyncedAt": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "connectorId", "provider", "enabled", "status", "indexedCount", "scopes", "updatedAt"]
+    },
+    "workspaceSearchIndexEntry": {
+      "title": "Unified Workspace Search Index Entry",
+      "description": "Indexed searchable records from Google Drive, Gmail, Calendar, Contacts, Tasks, Docs, Sheets, Slides, Forms, Classroom, YouTube, and Archives.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "entryId": { "type": "string" },
+        "source": { "type": "string" },
+        "externalId": { "type": "string" },
+        "title": { "type": "string", "maxLength": 240 },
+        "snippet": { "type": "string", "maxLength": 1200 },
+        "url": { "type": "string", "maxLength": 512 },
+        "mimeType": { "type": "string", "maxLength": 128 },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "entryId", "source", "externalId", "title", "snippet", "tags", "updatedAt"]
+    },
+    "metadataRecord": {
+      "title": "System & VFS Metadata Record",
+      "description": "Synchronized environment, VFS file metadata, and lifecycle records.",
+      "type": "object",
+      "properties": {
+        "env": { "type": "object" },
+        "filePath": { "type": "string" },
+        "metadata": { "type": "object" },
+        "lifecycle": { "type": "object" },
+        "userEmail": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    }
+  },
+  "firestore": {
+    "/userStates/{userId}": {
+      "schema": { "$ref": "userState" },
+      "description": "User specific state document"
+    },
+    "/userStates/{userId}/atcStreams/{streamId}": {
+      "schema": { "$ref": "atcStreamConfig" },
+      "description": "User ATC stream configurations"
+    },
+    "/userStates/{userId}/vaultConfigs/{configId}": {
+      "schema": { "$ref": "vaultConfig" },
+      "description": "User Google Vault configurations"
+    },
+    "/userStates/{userId}/waybackConfigs/{configId}": {
+      "schema": { "$ref": "waybackConfig" },
+      "description": "User Wayback Machine configurations"
+    },
+    "/userStates/{userId}/connectorConfigs/{connectorId}": {
+      "schema": { "$ref": "connectorConfig" },
+      "description": "User Google Workspace and personal account connector configurations"
+    },
+    "/userStates/{userId}/workspaceSearchIndex/{entryId}": {
+      "schema": { "$ref": "workspaceSearchIndexEntry" },
+      "description": "User indexed workspace and personal connector records for unified search"
+    },
+    "/userStates/{userId}/metadata/{metaId}": {
+      "schema": { "$ref": "metadataRecord" },
+      "description": "User environment, VFS, and lifecycle metadata"
+    },
+    "/personalityProfiles/{profileId}": {
+      "schema": { "$ref": "personalityProfile" },
+      "description": "Dynamic personality profiles"
+    },
+    "/userStates/{userId}/score": {
+      "schema": { "$ref": "userScore" },
+      "description": "User trivia score"
+    },
+    "/userStates/{userId}/history/{historyId}": {
+      "schema": { "$ref": "history" },
+      "description": "User history log"
+    },
+    "/publicKeys/{userId}": {
+      "schema": { "$ref": "publicKey" },
+      "description": "User public keys for E2EE"
+    },
+    "/userStates/{userId}/hashReceipts/{receiptId}": {
+      "schema": { "$ref": "history" },
+      "description": "Tamper-proof hash receipts"
+    }
+  }
+}

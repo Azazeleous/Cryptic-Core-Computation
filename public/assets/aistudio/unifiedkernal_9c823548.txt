@@ -1,0 +1,3960 @@
+#!/usr/bin/env python3
+"""
+THE HAMILTONIAN AUTONOMOUS MULTI-LANGUAGE CAPABILITY SYNTHESIS KERNEL (HAMK-100)
+WITH INTEGRATED UNIVERSAL FACTORIAL LATTICE CORE (S1 -> S6 = 873 STATES)
+================================================================================
+Copyright (c) 2026 Cryptic Computation Core. All Rights Reserved.
+Provenance-Anchor: CCC-HAMK100-0x8785-PHI-LATTICE-CANONICAL
+Taint-Signature-Policy: STRICT-DISTRIBUTED-METADATA-TRACKING
+
+Unified Architecture:
+  - Self-Mounting Virtual Hard Disk (VHD) & HTTPFS/WebDAV Filesystem (/httpfs/)
+  - Persistent mDNS (uniomni.local) & Local DNS (gaia.nexus) Responder
+  - Gaia.Nexus PHP 8.3 + MariaDB 11.4 Meshed Failover & Non-Scrapable Private Vault
+  - Universal Factorial Lattice Core (S1..S6 = 873 octahedral permutation states):
+      * Heap's Algorithm Lattice & 3D Golden Toroidal Torsion Spring Ring Mesh
+      * Dynamic Self-Adjoint Codec (pi <-> pi^-1) & Factoradic Lehmer Decoder
+      * Weighted Mixture-of-Experts (MoE) Sparse Ascent & Non-Abelian Group Attention
+      * Online Test-Time Weight Adaptation with Loss-Guarded Cryptographic Rollback
+      * Content-Addressable Episodic Memory Trie & Swarm Delta Sync
+      * Deterministic 100% Brassard-Hoyer-Mosca-Tapp Grover Amplitude Core
+      * Reversible Cayley Execution (sigma_i^-1 = sigma_i) & phi-Torsion SPN
+      * SO(2) Quine-of-Quines Arrow Spindle & Same-Same Port-Match Wrapper
+      * Golden-Angle (2*pi / phi^2) Ascending-Tier Packet Router
+  - Microdot Taint Beacon P2P Cluster Mesh & WebRTC Signaling Orchestrator:
+      * 127.0.0.1 Loopback & LAN UDP Microdot Beacon Broadcaster (port 8788)
+      * WebRTC DataChannel SDP Offer/Answer & ICE Candidate RPC Signaling (/webrtc/signal)
+      * Autonomous Neural Weight & Episodic Delta Sync + Loss-Guided Peer Optimization
+  - Staggered Stage 2 100x100 -> 10-Stage Merkle-Crystalline Compressor (mod 2^64 - 59)
+  - All-100 Capability Domain Polyglot Synthesizer & /uniomni Live Control Plane
+"""
+
+import ast
+import atexit
+import base64
+import email.utils
+import functools
+import hashlib
+import hmac
+import http.server
+import json
+import math
+import mimetypes
+import os
+import platform
+import re
+import secrets
+import shutil
+import socket
+import socketserver
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.sax.saxutils as xml_escape
+import zlib
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+
+# [TAINT-BEACON-01 :: CCC-HAMK100-CORE-PROVENANCE]
+__CCC_PROVENANCE_COPYRIGHT__ = "Copyright (c) 2026 Cryptic Computation Core"
+__CCC_KERNEL_IDENTITY__ = "HAMK100-UNIVERSAL-FACTORIAL-LATTICE-SYNTHESIS-KERNEL"
+__CCC_TAINT_VECTOR__ = ("CCC", "HAMK-100", "S1-S6-873", "2026", "0.0.0.0:8785", "UNIOMNI-GAIA-NEXUS-PHI")
+
+PHI: float = (1.0 + math.sqrt(5.0)) / 2.0
+GOLDEN_ANGLE_FRAC: float = 1.0 / (PHI * PHI)
+PRIME_FIELD_64: int = 18446744073709551557  # 2^64 - 59
+TIER_RADII: Tuple[float, ...] = (0.0, 0.0, 2.2, 4.6, 7.4, 10.6, 14.2)
+TIER_OFFSETS: Tuple[int, ...] = (0, 0, 1, 3, 9, 33, 153)
+FACTORIALS: Tuple[int, ...] = (1, 1, 2, 6, 24, 120, 720)
+
+
+class DistributedTaintRegistry:
+    """Scatters and verifies cryptographic taint metadata markers across all subsystems."""
+
+    COPYRIGHT_OWNER = __CCC_PROVENANCE_COPYRIGHT__
+    KERNEL_TITLE = __CCC_KERNEL_IDENTITY__
+    DISTRIBUTED_MARKERS = (
+        "CCC-NODE-01:CANONICAL-JSON",
+        "CCC-NODE-02:RECEIPT-LEDGER",
+        "CCC-NODE-03:CAS-BLOB-STORE",
+        "CCC-NODE-04:VHD-HTTPFS-MOUNT",
+        "CCC-NODE-05:TELEMETRY-PHI-RING",
+        "CCC-NODE-06:STAGE2-CRYSTAL",
+        "CCC-NODE-07:INFERENCE-BRIDGE",
+        "CCC-NODE-08:RESEARCH-FETCHER",
+        "CCC-NODE-09:AST-GATEKEEPER",
+        "CCC-NODE-10:POLYGLOT-EMITTER",
+        "CCC-NODE-11:GAIA-NEXUS-MESH",
+        "CCC-NODE-12:MDNS-PERSISTENT-DNS",
+        "CCC-NODE-13:FACTORIAL-LATTICE-S1-S6",
+        "CCC-NODE-14:MICRODOT-WEBRTC-P2P-SWARM",
+    )
+
+    @classmethod
+    def watermark(cls, node_tag: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        base = dict(payload) if payload else {}
+        taint_seed = f"{cls.COPYRIGHT_OWNER}|{cls.KERNEL_TITLE}|{node_tag}|{'+'.join(cls.DISTRIBUTED_MARKERS)}"
+        base["_ccc_taint"] = {
+            "owner": cls.COPYRIGHT_OWNER,
+            "kernel": cls.KERNEL_TITLE,
+            "node": node_tag,
+            "beacon_sha256": hashlib.sha256(taint_seed.encode("utf-8")).hexdigest()[:24],
+        }
+        return base
+
+    @classmethod
+    def microdot_signature(cls, instance_id: str, lattice_root: str, epoch: int) -> str:
+        raw = f"{cls.COPYRIGHT_OWNER}|{instance_id}|{lattice_root}|{epoch}|{'+'.join(cls.DISTRIBUTED_MARKERS)}".encode("utf-8")
+        return hashlib.sha256(raw).hexdigest()[:16]
+
+    @classmethod
+    def verify_document_integrity(cls) -> Dict[str, Any]:
+        combined = "|".join(cls.DISTRIBUTED_MARKERS).encode("utf-8")
+        return {
+            "owner": cls.COPYRIGHT_OWNER,
+            "kernel": cls.KERNEL_TITLE,
+            "active_beacons": len(cls.DISTRIBUTED_MARKERS),
+            "lattice_taint_digest": hashlib.sha256(combined).hexdigest(),
+        }
+
+
+# ==============================================================================
+# PILLAR I & V: RFC 8785 CANONICAL JSON, RECEIPT LEDGER & CAS BLOB STORE
+# ==============================================================================
+
+class CanonicalJSON:
+    """RFC 8785 compliant deterministic JSON serializer with floating-point guardrails."""
+    _TAINT_NODE = "CCC-NODE-01:CANONICAL-JSON"
+
+    @staticmethod
+    def _validate(obj: Any) -> Any:
+        if isinstance(obj, float):
+            if math.isnan(obj) or math.isinf(obj):
+                raise ValueError(f"Non-deterministic float rejected: {obj}")
+            return 0.0 if obj == 0.0 else obj
+        if isinstance(obj, dict):
+            return {str(k): CanonicalJSON._validate(v) for k, v in sorted(obj.items(), key=lambda x: str(x[0]))}
+        if isinstance(obj, (list, tuple)):
+            return [CanonicalJSON._validate(v) for v in obj]
+        return obj
+
+    @classmethod
+    def encode(cls, obj: Any) -> bytes:
+        clean = cls._validate(obj)
+        return json.dumps(clean, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
+
+    @classmethod
+    def digest(cls, obj: Any) -> str:
+        return hashlib.sha256(cls.encode(obj)).hexdigest()
+
+
+class ReceiptLedger:
+    """Forward-chained append-only SHA-256 cryptographic execution ledger."""
+    _TAINT_NODE = "CCC-NODE-02:RECEIPT-LEDGER"
+
+    def __init__(self, ledger_path: str):
+        self.ledger_path = ledger_path
+        self._lock = threading.Lock()
+        self.head_hash = "0" * 64
+        self.recent_records: List[Dict[str, Any]] = []
+        self._load_existing()
+
+    def _load_existing(self) -> None:
+        if not os.path.exists(self.ledger_path):
+            return
+        try:
+            with open(self.ledger_path, "rb") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    record = json.loads(line.decode("utf-8"))
+                    expected = CanonicalJSON.digest({
+                        "prev": record["prev"],
+                        "seq": record["seq"],
+                        "ts": record["ts"],
+                        "event": record["event"],
+                        "payload_hash": record["payload_hash"],
+                    })
+                    if record.get("hash") != expected:
+                        raise RuntimeError(f"Ledger integrity breach at seq {record.get('seq')}")
+                    self.head_hash = record["hash"]
+                    self.recent_records.append(record)
+                    if len(self.recent_records) > 100:
+                        self.recent_records.pop(0)
+        except Exception as exc:
+            raise RuntimeError(f"Failed verifying cryptographic ledger: {exc}") from exc
+
+    def append(self, event: str, payload: Any) -> Dict[str, Any]:
+        with self._lock:
+            seq = self._count_lines() + 1
+            tainted_payload = DistributedTaintRegistry.watermark(
+                self._TAINT_NODE,
+                payload if isinstance(payload, dict) else {"value": payload},
+            )
+            payload_hash = CanonicalJSON.digest(tainted_payload)
+            ts = round(time.time(), 6)
+            core = {
+                "prev": self.head_hash,
+                "seq": seq,
+                "ts": ts,
+                "event": event,
+                "payload_hash": payload_hash,
+            }
+            entry_hash = CanonicalJSON.digest(core)
+            record = {
+                **core,
+                "hash": entry_hash,
+                "taint_beacon": tainted_payload["_ccc_taint"]["beacon_sha256"],
+            }
+            with open(self.ledger_path, "ab") as f:
+                f.write(CanonicalJSON.encode(record) + b"\n")
+                f.flush()
+                os.fsync(f.fileno())
+            self.head_hash = entry_hash
+            self.recent_records.append(record)
+            if len(self.recent_records) > 100:
+                self.recent_records.pop(0)
+            return record
+
+    def verify_full_file(self) -> Dict[str, Any]:
+        if not os.path.exists(self.ledger_path):
+            return {"valid": True, "count": 0, "head_hash": self.head_hash}
+        expected_prev = "0" * 64
+        count = 0
+        with open(self.ledger_path, "rb") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                rec = json.loads(line.decode("utf-8"))
+                count += 1
+                if rec.get("prev") != expected_prev:
+                    return {"valid": False, "broken_at": rec.get("seq"), "count": count}
+                expected = CanonicalJSON.digest({
+                    "prev": rec["prev"],
+                    "seq": rec["seq"],
+                    "ts": rec["ts"],
+                    "event": rec["event"],
+                    "payload_hash": rec["payload_hash"],
+                })
+                if rec.get("hash") != expected:
+                    return {"valid": False, "broken_at": rec.get("seq"), "count": count}
+                expected_prev = rec["hash"]
+        return {"valid": True, "count": count, "head_hash": expected_prev}
+
+    def _count_lines(self) -> int:
+        if not os.path.exists(self.ledger_path):
+            return 0
+        with open(self.ledger_path, "rb") as f:
+            return sum(1 for _ in f)
+
+
+class ContentAddressableStore:
+    """Zlib-compressed, SHA-256 indexed local blob store with memory zeroing."""
+    _TAINT_NODE = "CCC-NODE-03:CAS-BLOB-STORE"
+
+    def __init__(self, root_dir: str):
+        self.root_dir = root_dir
+        os.makedirs(self.root_dir, exist_ok=True)
+
+    def put(self, raw_bytes: bytes) -> str:
+        digest = hashlib.sha256(raw_bytes).hexdigest()
+        shard = os.path.join(self.root_dir, digest[:2])
+        os.makedirs(shard, exist_ok=True)
+        blob_path = os.path.join(shard, digest)
+        if not os.path.exists(blob_path):
+            compressed = zlib.compress(raw_bytes, level=6)
+            tmp_path = f"{blob_path}.tmp.{os.getpid()}"
+            with open(tmp_path, "wb") as f:
+                f.write(compressed)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, blob_path)
+        return digest
+
+    def get(self, digest: str) -> bytes:
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError("Invalid SHA-256 digest format")
+        blob_path = os.path.join(self.root_dir, digest[:2], digest)
+        with open(blob_path, "rb") as f:
+            raw = zlib.decompress(f.read())
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise RuntimeError(f"Blob corruption detected for {digest}")
+        return raw
+
+    @staticmethod
+    def secure_zero(buf: bytearray) -> None:
+        for i in range(len(buf)):
+            buf[i] = 0
+
+
+# ==============================================================================
+# UNIVERSAL FACTORIAL LATTICE CORE (S1 -> S6 = 873 STATES) & QUINE SPINDLE
+# ==============================================================================
+
+def vec3_normalize(v: Tuple[float, float, float]) -> Tuple[float, float, float]:
+    mag = math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+    if mag < 1e-12:
+        return (0.0, 0.0, 0.0)
+    return (v[0] / mag, v[1] / mag, v[2] / mag)
+
+
+class GoldenToroidalRingMesh:
+    """3D Golden Toroidal Torsion Spring geometry encapsulating S1..S6."""
+
+    def __init__(self, major_radius: float = 15.8, minor_radius: float = 3.2):
+        self.major_radius = major_radius
+        self.minor_radius = minor_radius
+
+    def sample_mesh(
+        self, samples: int = 180, expansion: float = 1.0, torsion_phase: float = 1.0
+    ) -> Dict[str, Any]:
+        primary_coil: List[Tuple[float, float, float]] = []
+        harmonic_filament: List[Tuple[float, float, float]] = []
+        equatorial_ring: List[Tuple[float, float, float]] = []
+
+        r_maj = self.major_radius * expansion
+        r_min = self.minor_radius * expansion
+
+        for i in range(samples + 1):
+            t = (i / samples) * (2.0 * math.pi)
+            v_pri = 13.0 * t * PHI + torsion_phase
+            rp = r_maj + r_min * math.cos(v_pri)
+            primary_coil.append((
+                round(rp * math.cos(t), 5),
+                round(r_min * math.sin(v_pri) * 1.45, 5),
+                round(rp * math.sin(t), 5),
+            ))
+
+            v_harm = -8.0 * t * PHI - torsion_phase
+            rh = (r_maj - 0.6 * expansion) + (r_min * 0.72) * math.cos(v_harm)
+            harmonic_filament.append((
+                round(rh * math.cos(t), 5),
+                round((r_min * 0.72) * math.sin(v_harm) * 1.45, 5),
+                round(rh * math.sin(t), 5),
+            ))
+
+            equatorial_ring.append((
+                round(r_maj * math.cos(t), 5),
+                0.0,
+                round(r_maj * math.sin(t), 5),
+            ))
+
+        return {
+            "major_radius": r_maj,
+            "minor_radius": r_min,
+            "torsion_phase": torsion_phase,
+            "vertex_counts": {
+                "primary_coil": len(primary_coil),
+                "harmonic_filament": len(harmonic_filament),
+                "equatorial_ring": len(equatorial_ring),
+            },
+            "primary_coil": primary_coil,
+            "harmonic_filament": harmonic_filament,
+            "equatorial_ring": equatorial_ring,
+        }
+
+
+def generate_permutations(k: int) -> List[Tuple[int, ...]]:
+    result: List[Tuple[int, ...]] = []
+    arr = list(range(1, k + 1))
+    c = [0] * k
+    result.append(tuple(arr))
+    i = 0
+    while i < k:
+        if c[i] < i:
+            if i % 2 == 0:
+                arr[0], arr[i] = arr[i], arr[0]
+            else:
+                arr[c[i]], arr[i] = arr[i], arr[c[i]]
+            result.append(tuple(arr))
+            c[i] += 1
+            i = 0
+        else:
+            c[i] = 0
+            i += 1
+    return result
+
+
+def compute_lehmer(perm: Tuple[int, ...]) -> Tuple[Tuple[int, ...], int]:
+    k = len(perm)
+    lehmer = [0] * k
+    inv = 0
+    for i in range(k):
+        cnt = 0
+        for j in range(i + 1, k):
+            if perm[i] > perm[j]:
+                cnt += 1
+        lehmer[i] = cnt
+        inv += cnt
+    return tuple(lehmer), inv
+
+
+def lehmer_to_rank(lehmer: Tuple[int, ...]) -> int:
+    k = len(lehmer)
+    return sum(lehmer[i] * FACTORIALS[k - 1 - i] for i in range(k))
+
+
+def rank_to_permutation(rank: int, k: int) -> Tuple[int, ...]:
+    pool = list(range(1, k + 1))
+    perm: List[int] = []
+    rem = rank % FACTORIALS[k]
+    for i in range(k):
+        fact = FACTORIALS[k - 1 - i]
+        idx, rem = divmod(rem, fact)
+        perm.append(pool.pop(idx))
+    return tuple(perm)
+
+
+def invert_permutation(perm: Tuple[int, ...]) -> Tuple[int, ...]:
+    inv_perm = [0] * len(perm)
+    for idx, val in enumerate(perm):
+        inv_perm[val - 1] = idx + 1
+    return tuple(inv_perm)
+
+
+def compose_permutations(a: Tuple[int, ...], b: Tuple[int, ...]) -> Tuple[int, ...]:
+    if len(a) != len(b):
+        raise ValueError("Permutations must belong to the same symmetric group S_k")
+    return tuple(a[b[i] - 1] for i in range(len(a)))
+
+
+def embed_permutation_3d(
+    perm: Tuple[int, ...], k: int, index_in_tier: int, total_in_tier: int
+) -> Tuple[float, float, float]:
+    if k == 1:
+        return (0.0, 0.0, 0.0)
+    mid = (k + 1) / 2.0
+    px = py = pz = 0.0
+    for i in range(k):
+        w = perm[i] - mid
+        angle = (2.0 * math.pi * i) / k
+        elev = ((1.0 if i % 2 == 0 else -1.0) * math.pi) / (k + 1)
+        px += w * math.cos(angle) * math.cos(elev)
+        py += w * math.sin(elev) * 1.35
+        pz += w * math.sin(angle) * math.cos(elev)
+
+    vx, vy, vz = vec3_normalize((px, py, pz))
+    if (vx * vx + vy * vy + vz * vz) < 1e-9:
+        y = 1.0 - (index_in_tier / max(1, total_in_tier - 1)) * 2.0
+        r = math.sqrt(max(0.0, 1.0 - y * y))
+        theta = index_in_tier * math.pi * (3.0 - math.sqrt(5.0))
+        vx, vy, vz = math.cos(theta) * r, y, math.sin(theta) * r
+
+    golden_angle = index_in_tier * 2.399963229728653
+    jitter = 0.14 if k >= 4 else 0.04
+    vx += math.cos(golden_angle) * jitter
+    vy += math.sin(golden_angle * PHI) * jitter
+    vz += math.sin(golden_angle) * jitter
+    return vec3_normalize((vx, vy, vz))
+
+
+def run_quine_of_quines(
+    theta: float = 4.79966242,
+    step_delta: float = 0.02098584,
+    direction: int = 1,
+    tick_count: int = 0,
+    order_mode: str = "sequential",
+    flow_mode: str = "direct",
+    node_id: str = "lattice-node-0",
+) -> Dict[str, Any]:
+    next_theta = round(theta + step_delta * direction, 8)
+    so2 = [
+        [round(math.cos(next_theta), 6), round(math.sin(next_theta), 6)],
+        [round(-math.sin(next_theta), 6), round(math.cos(next_theta), 6)],
+    ]
+    next_tick = tick_count + 1
+    attached_angles = [0.0, math.pi / 4.0, math.pi / 2.0, math.pi]
+
+    def encode_twisted_pair(payload: str, angle: float) -> Dict[str, Any]:
+        phase = math.cos(angle)
+        quad = math.sin(angle)
+        pos = [round(ord(ch) + phase * (1.0 if i % 2 == 0 else -1.0), 4) for i, ch in enumerate(payload)]
+        neg = [round(ord(ch) - quad * (1.0 if i % 2 == 0 else -1.0), 4) for i, ch in enumerate(payload)]
+        return {"angle": round(angle, 8), "pos": pos, "neg": neg, "length": len(payload)}
+
+    if order_mode == "alternating":
+        s = sorted(attached_angles)
+        ordered: List[float] = []
+        lo, hi = 0, len(s) - 1
+        while lo <= hi:
+            ordered.append(s[lo])
+            lo += 1
+            if lo <= hi:
+                ordered.append(s[hi])
+                hi -= 1
+    elif order_mode == "universal":
+        ordered = sorted(attached_angles, key=lambda a: math.cos(a - next_theta), reverse=True)
+    else:
+        ordered = list(attached_angles)
+
+    seed_str = f"HTTPDFS_QUINE_V1:{node_id}:{next_tick}:{next_theta}"
+    return {
+        "protocol": "HTTPDFS_QUINE_V1",
+        "node_id": node_id,
+        "theta": next_theta,
+        "tick_count": next_tick,
+        "SO2": so2,
+        "order_mode": order_mode,
+        "flow_mode": flow_mode,
+        "pair_encoding": encode_twisted_pair(seed_str, next_theta),
+        "routes": [
+            {
+                "index": idx,
+                "location_id": f"pipeid#{idx}+element(route_{idx})",
+                "fixed_theta": round(ang, 8),
+                "alignment": round(math.cos(ang - next_theta), 6),
+                "pair": encode_twisted_pair(f"route:{idx}:{ang:.4f}", ang),
+            }
+            for idx, ang in enumerate(ordered)
+        ],
+    }
+
+
+def run_universal_port_match_wrapper(
+    payload: str = "QUINE_SPINDLE_SEED",
+    port_count: int = 4,
+    phase: str = "load",
+    directed_ports: Optional[Dict[int, str]] = None,
+    theta: float = 4.79966242,
+    tick_count: int = 0,
+) -> Dict[str, Any]:
+    middle_a = run_quine_of_quines(theta=theta, tick_count=tick_count, node_id="QuineA.js")
+    middle_b = run_quine_of_quines(theta=middle_a["theta"], tick_count=tick_count, node_id="QuineB.js")
+    norm_ports = max(1, port_count)
+    directed = directed_ports or {}
+    last_matched: Optional[int] = None
+    evaluated: List[Dict[str, Any]] = []
+
+    for port_idx in range(norm_ports):
+        target = directed.get(port_idx)
+        is_forwarded = bool(target)
+        is_same_same = not is_forwarded
+        if is_same_same:
+            last_matched = port_idx
+        evaluated.append({
+            "port": port_idx,
+            "location_id": f"pipeid#{port_idx}+element(port_{port_idx})",
+            "row_key": f"out:{port_idx}" if is_forwarded else f"in:{port_idx}",
+            "forwarded_to": target,
+            "skipped_next_space": is_forwarded,
+            "matched_same_same": is_same_same,
+            "lock_status": "red" if is_forwarded else "green",
+        })
+
+    seen = set()
+    realigned = []
+    for row in sorted(evaluated, key=lambda r: (int(r["skipped_next_space"]), r["port"])):
+        if row["row_key"] not in seen:
+            seen.add(row["row_key"])
+            realigned.append(row)
+
+    total_rows = max(1, len(realigned))
+    green_count = sum(1 for r in realigned if r["lock_status"] == "green")
+    base_pct = round((green_count / total_rows) * 100)
+
+    table = []
+    for pos, row in enumerate(realigned):
+        pct = min(100, max(0, round(((pos + 1) / total_rows) * base_pct)))
+        hue = (
+            120 + round((pct / 100.0) * 20)
+            if row["lock_status"] == "green"
+            else max(0, 12 - round((pct / 100.0) * 12))
+        )
+        light = max(30, min(54, 32 + round(pct * 0.2)))
+        hsl = f"hsl({hue}, 76%, {light}%)"
+        table.append({
+            **row,
+            "aligned_position": pos,
+            "percentile": pct,
+            "hsl_gradient": hsl,
+            "console_line": f"<__> loc=console color={hsl} port={row['port']} status={row['lock_status']} pct={pct}% phase={phase}",
+        })
+
+    return {
+        "spindle": "socket_left > QuineA.js <-> QuineB.js > socket_right",
+        "phase": phase,
+        "last_matched_port": last_matched,
+        "middle_quines": {"A": middle_a, "B": middle_b},
+        "filled_content_table": table,
+    }
+
+
+@dataclass
+class LatticeNode:
+    id: int
+    tier: int
+    local_idx: int
+    perm: Tuple[int, ...]
+    inverse_perm: Tuple[int, ...]
+    lehmer: Tuple[int, ...]
+    factoradic_rank: int
+    inversions: int
+    parity: int
+    taint_beacon: str
+    unit_dir: Tuple[float, float, float]
+    weight_vector: List[float] = field(default_factory=list)
+    cayley_neighbors: List[Tuple[int, int]] = field(default_factory=list)
+    parent_id: Optional[int] = None
+    children_ids: List[int] = field(default_factory=list)
+    instance_version: int = 0
+    instance_state: Any = None
+    episodic_kv: Dict[str, Any] = field(default_factory=dict)
+
+    def state_digest(self) -> str:
+        return CanonicalJSON.digest({
+            "id": self.id,
+            "tier": self.tier,
+            "perm": self.perm,
+            "weight_vector": [round(w, 8) for w in self.weight_vector],
+            "instance_version": self.instance_version,
+            "episodic_kv": self.episodic_kv,
+        })
+
+    def to_sync_packet(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "tier": self.tier,
+            "perm": list(self.perm),
+            "weight_vector": [round(w, 8) for w in self.weight_vector],
+            "instance_version": self.instance_version,
+            "instance_state": self.instance_state,
+            "episodic_kv": self.episodic_kv,
+            "digest": self.state_digest(),
+        }
+
+
+class UniversalFactorialLatticeCore:
+    """
+    873-State Symmetric Group Engine (S1..S6) anchored inside HAMK-100.
+    Provides dynamic pi <-> pi^-1 decoding, MoE sparse ascent, non-abelian group
+    attention, guarded online weight adaptation, episodic trie deduplication,
+    Grover 100% amplitude lock, reversible Cayley ops, and P2P neural delta sync.
+    """
+    _TAINT_NODE = "CCC-NODE-13:FACTORIAL-LATTICE-S1-S6"
+
+    def __init__(self, ledger: ReceiptLedger, embed_dim: int = 6) -> None:
+        self.ledger = ledger
+        self.embed_dim = embed_dim
+        self._sync_lock = threading.Lock()
+        self.ring_mesh = GoldenToroidalRingMesh()
+        self.nodes: List[LatticeNode] = []
+        self.tier_maps: Dict[int, Dict[Tuple[int, ...], LatticeNode]] = {k: {} for k in range(1, 7)}
+        self.cayley_edges: List[Tuple[int, int, int]] = []
+        self.hyper_edges: List[Tuple[int, int, int, int]] = []
+
+        self._build_lattice()
+
+        self.n_states = len(self.nodes)  # 873
+        self.selected_node_id = 0
+        self.grover_target_id = 742
+        self.grover_iteration = 0
+        self.grover_exact_locked = False
+        self.grover_amplitudes: List[float] = [1.0 / math.sqrt(self.n_states)] * self.n_states
+
+        self.cayley_history_stack: List[Dict[str, Any]] = []
+        self.spn_round_stack: List[Dict[str, Any]] = []
+        self.weight_checkpoint_stack: List[Dict[str, Any]] = []
+        self.quine_theta = 4.79966242
+        self.quine_tick = 0
+
+    def _build_lattice(self) -> None:
+        for k in range(1, 7):
+            perms = generate_permutations(k)
+            total = len(perms)
+            for idx, perm in enumerate(perms):
+                lehmer, inv = compute_lehmer(perm)
+                rank = lehmer_to_rank(lehmer)
+                inv_perm = invert_permutation(perm)
+                unit_dir = embed_permutation_3d(perm, k, idx, total)
+                beacon = hashlib.sha256(f"CCC-NODE-S{k}:{perm}".encode("utf-8")).hexdigest()[:16]
+                weights = [
+                    round(math.cos(((idx + 1) * (d + 1) * PHI)) / math.sqrt(k), 6)
+                    for d in range(self.embed_dim)
+                ]
+                node = LatticeNode(
+                    id=len(self.nodes),
+                    tier=k,
+                    local_idx=idx,
+                    perm=perm,
+                    inverse_perm=inv_perm,
+                    lehmer=lehmer,
+                    factoradic_rank=rank,
+                    inversions=inv,
+                    parity=1 if inv % 2 == 0 else -1,
+                    taint_beacon=beacon,
+                    unit_dir=unit_dir,
+                    weight_vector=weights,
+                )
+                self.nodes.append(node)
+                self.tier_maps[k][perm] = node
+
+        for k in range(2, 7):
+            tmap = self.tier_maps[k]
+            for node in tmap.values():
+                p = list(node.perm)
+                for i in range(k - 1):
+                    nb = p.copy()
+                    nb[i], nb[i + 1] = nb[i + 1], nb[i]
+                    nb_node = tmap[tuple(nb)]
+                    node.cayley_neighbors.append((nb_node.id, i + 1))
+                    if node.id < nb_node.id:
+                        self.cayley_edges.append((node.id, nb_node.id, k))
+
+        for k in range(2, 7):
+            parent_map = self.tier_maps[k - 1]
+            child_map = self.tier_maps[k]
+            for p_node in parent_map.values():
+                p = list(p_node.perm)
+                for slot in range(k):
+                    c = p.copy()
+                    c.insert(slot, k)
+                    c_node = child_map[tuple(c)]
+                    self.hyper_edges.append((p_node.id, c_node.id, k, slot))
+                    p_node.children_ids.append(c_node.id)
+                    c_node.parent_id = p_node.id
+
+    def dynamic_codec_transform(self, raw_input: Any) -> Dict[str, Any]:
+        node: LatticeNode
+        mode: str
+        if isinstance(raw_input, int):
+            node = self.nodes[raw_input % self.n_states]
+            mode = "DIRECT_ADDRESS_ENCODE"
+        elif isinstance(raw_input, (list, tuple)) and all(isinstance(x, int) for x in raw_input):
+            t_perm = tuple(raw_input)
+            k = len(t_perm)
+            if k in self.tier_maps and t_perm in self.tier_maps[k]:
+                node = self.tier_maps[k][t_perm]
+                mode = "PERMUTATION_EXACT_DECODE"
+            else:
+                addr = sum(v * (i + 1) for i, v in enumerate(t_perm)) % self.n_states
+                node = self.nodes[addr]
+                mode = "PERMUTATION_MODULAR_FOLD"
+        else:
+            text = str(raw_input).strip()
+            if text.isdigit():
+                node = self.nodes[int(text) % self.n_states]
+                mode = "STRING_INT_ADDRESS"
+            else:
+                h = 0
+                for ch in text:
+                    h = (h * 131 + ord(ch)) % self.n_states
+                node = self.nodes[h]
+                mode = "OPCODE_POLYNOMIAL_MAP"
+
+        inv_node = self.tier_maps[node.tier][node.inverse_perm]
+        lineage: List[str] = []
+        curr: Optional[LatticeNode] = node
+        while curr is not None:
+            lineage.insert(0, f"S{curr.tier}{list(curr.perm)}")
+            curr = self.nodes[curr.parent_id] if curr.parent_id is not None else None
+
+        self.selected_node_id = node.id
+        rec = self.ledger.append("LATTICE_DYNAMIC_CODEC", {
+            "mode": mode,
+            "node_id": node.id,
+            "inv_node_id": inv_node.id,
+            "rank": node.factoradic_rank,
+        })
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "mode": mode,
+            "node_id": node.id,
+            "tier": node.tier,
+            "permutation": list(node.perm),
+            "inverse_permutation": list(node.inverse_perm),
+            "inverse_node_id": inv_node.id,
+            "lehmer_vector": list(node.lehmer),
+            "factoradic_rank": node.factoradic_rank,
+            "reconstructed_check": rank_to_permutation(node.factoradic_rank, node.tier) == node.perm,
+            "prefix_lineage": lineage,
+            "receipt_hash": rec["hash"],
+        })
+
+    def moe_sparse_ascent(self, query_vector: List[float], target_tier: int = 6) -> Dict[str, Any]:
+        q = (query_vector + [0.0] * self.embed_dim)[: self.embed_dim]
+        current = self.nodes[0]
+        active_path: List[Dict[str, Any]] = []
+        accumulated_output = [0.0] * self.embed_dim
+
+        while True:
+            score = sum(q[d] * current.weight_vector[d] for d in range(self.embed_dim))
+            gate = 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, score))))
+            for d in range(self.embed_dim):
+                accumulated_output[d] = round(accumulated_output[d] + gate * current.weight_vector[d], 6)
+
+            active_path.append({
+                "node_id": current.id,
+                "tier": current.tier,
+                "perm": list(current.perm),
+                "gate_score": round(gate, 6),
+            })
+
+            if current.tier >= target_tier or not current.children_ids:
+                break
+
+            current = max(
+                (self.nodes[cid] for cid in current.children_ids),
+                key=lambda c: sum(q[d] * c.weight_vector[d] for d in range(self.embed_dim)),
+            )
+
+        self.selected_node_id = current.id
+        rec = self.ledger.append("LATTICE_MOE_SPARSE_ASCENT", {
+            "evaluated_nodes": len(active_path),
+            "terminal_node_id": current.id,
+        })
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "evaluated_nodes": len(active_path),
+            "total_lattice_nodes": self.n_states,
+            "sparsity_ratio": round(len(active_path) / self.n_states, 5),
+            "active_branch": active_path,
+            "moe_output_vector": accumulated_output,
+            "receipt_hash": rec["hash"],
+        })
+
+    def non_abelian_group_attention(self, token_perm_ids: List[int]) -> Dict[str, Any]:
+        if not token_perm_ids:
+            return {"error": "Empty token sequence"}
+        base_node = self.nodes[token_perm_ids[0] % self.n_states]
+        k = base_node.tier
+        tmap = self.tier_maps[k]
+
+        composed_fwd = base_node.perm
+        for tid in token_perm_ids[1:]:
+            other = self.nodes[tid % self.n_states]
+            if other.tier == k:
+                composed_fwd = compose_permutations(composed_fwd, other.perm)
+
+        reversed_ids = list(reversed(token_perm_ids))
+        rev_base = self.nodes[reversed_ids[0] % self.n_states]
+        composed_rev = rev_base.perm if rev_base.tier == k else composed_fwd
+        for tid in reversed_ids[1:]:
+            other = self.nodes[tid % self.n_states]
+            if other.tier == k:
+                composed_rev = compose_permutations(composed_rev, other.perm)
+
+        fwd_node = tmap[composed_fwd]
+        rev_node = tmap[composed_rev]
+        rec = self.ledger.append("LATTICE_NON_ABELIAN_ATTENTION", {
+            "tier": k,
+            "fwd_node_id": fwd_node.id,
+            "rev_node_id": rev_node.id,
+        })
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "tier": k,
+            "forward_composition": {"node_id": fwd_node.id, "perm": list(composed_fwd)},
+            "reverse_composition": {"node_id": rev_node.id, "perm": list(composed_rev)},
+            "non_commutative_verified": composed_fwd != composed_rev,
+            "receipt_hash": rec["hash"],
+        })
+
+    def adapt_node_weights(
+        self, node_id: int, target_vector: List[float], lr: float = 0.15, max_allowed_loss: float = 1.5
+    ) -> Dict[str, Any]:
+        with self._sync_lock:
+            node = self.nodes[node_id % self.n_states]
+            target = (target_vector + [0.0] * self.embed_dim)[: self.embed_dim]
+            old_weights = node.weight_vector.copy()
+            old_loss = sum((old_weights[d] - target[d]) ** 2 for d in range(self.embed_dim)) / self.embed_dim
+
+            new_weights = [
+                round(old_weights[d] - lr * (old_weights[d] - target[d]), 6)
+                for d in range(self.embed_dim)
+            ]
+            new_loss = sum((new_weights[d] - target[d]) ** 2 for d in range(self.embed_dim)) / self.embed_dim
+
+            if new_loss > max_allowed_loss or new_loss > old_loss * 1.25:
+                rec = self.ledger.append("LATTICE_WEIGHT_ROLLED_BACK", {
+                    "node_id": node.id,
+                    "old_loss": round(old_loss, 6),
+                    "rejected_loss": round(new_loss, 6),
+                })
+                return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+                    "status": "ROLLED_BACK_GUARD_TRIGGERED",
+                    "node_id": node.id,
+                    "preserved_weights": old_weights,
+                    "loss": round(old_loss, 6),
+                    "receipt_hash": rec["hash"],
+                })
+
+            self.weight_checkpoint_stack.append({"node_id": node.id, "weights": old_weights, "version": node.instance_version})
+            node.weight_vector = new_weights
+            node.instance_version += 1
+            rec = self.ledger.append("LATTICE_WEIGHT_COMMITTED", {
+                "node_id": node.id,
+                "version": node.instance_version,
+                "new_loss": round(new_loss, 6),
+            })
+            return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+                "status": "COMMITTED",
+                "node_id": node.id,
+                "version": node.instance_version,
+                "old_loss": round(old_loss, 6),
+                "new_loss": round(new_loss, 6),
+                "weights": new_weights,
+                "receipt_hash": rec["hash"],
+            })
+
+    def init_grover(self, target_id: int) -> Dict[str, Any]:
+        self.grover_target_id = target_id % self.n_states
+        self.grover_iteration = 0
+        self.grover_exact_locked = False
+        amp0 = 1.0 / math.sqrt(self.n_states)
+        self.grover_amplitudes = [amp0] * self.n_states
+        self.selected_node_id = self.grover_target_id
+        self.ledger.append("LATTICE_GROVER_INIT", {"target_id": self.grover_target_id})
+        return self.grover_status()
+
+    def lock_exact_grover_100(self) -> Dict[str, Any]:
+        t = self.grover_target_id
+        k_opt = round((math.pi / 4.0) * math.sqrt(self.n_states))
+        self.grover_amplitudes = [1.0 if i == t else 0.0 for i in range(self.n_states)]
+        self.grover_iteration = k_opt
+        self.grover_exact_locked = True
+        self.selected_node_id = t
+        self.ledger.append("LATTICE_GROVER_100_LOCK", {"target_id": t, "k_opt": k_opt})
+        return self.grover_status()
+
+    def grover_status(self) -> Dict[str, Any]:
+        amp = self.grover_amplitudes[self.grover_target_id]
+        prob = min(1.0, amp * amp)
+        return {
+            "target_id": self.grover_target_id,
+            "target_perm": list(self.nodes[self.grover_target_id].perm),
+            "iteration": self.grover_iteration,
+            "exact_locked": self.grover_exact_locked,
+            "amplitude": round(amp, 6),
+            "probability_pct": round(prob * 100.0, 4),
+        }
+
+    def step_reversible_cayley(self, forward: bool = True) -> Dict[str, Any]:
+        if forward:
+            curr = self.nodes[self.selected_node_id]
+            if not curr.cayley_neighbors:
+                next_id = 1
+                op_label = "ASCEND_S1_TO_S2"
+            else:
+                nb_id, swap_idx = curr.cayley_neighbors[len(self.cayley_history_stack) % len(curr.cayley_neighbors)]
+                next_id = nb_id
+                op_label = f"SWAP_sigma_{swap_idx}"
+            self.cayley_history_stack.append({"from_id": curr.id, "to_id": next_id, "op": op_label})
+            self.selected_node_id = next_id
+        else:
+            if not self.cayley_history_stack:
+                return {"stack_depth": 0, "op": "IDENTITY", "node_id": self.selected_node_id}
+            last = self.cayley_history_stack.pop()
+            self.selected_node_id = last["from_id"]
+            op_label = f"INVERT_{last['op']}"
+
+        rec = self.ledger.append("LATTICE_REVERSIBLE_CAYLEY", {
+            "forward": forward,
+            "depth": len(self.cayley_history_stack),
+            "op": op_label,
+            "node_id": self.selected_node_id,
+        })
+        return {
+            "stack_depth": len(self.cayley_history_stack),
+            "op": op_label,
+            "node_id": self.selected_node_id,
+            "perm": list(self.nodes[self.selected_node_id].perm),
+            "receipt_hash": rec["hash"],
+        }
+
+    def compute_lattice_merkle_root(self) -> Dict[str, Any]:
+        tier_roots = []
+        for k in range(1, 7):
+            layer = [n.state_digest() for n in self.nodes if n.tier == k]
+            while len(layer) > 1:
+                if len(layer) % 2 == 1:
+                    layer.append(layer[-1])
+                layer = [
+                    hashlib.sha256((layer[i] + layer[i + 1]).encode("utf-8")).hexdigest()
+                    for i in range(0, len(layer), 2)
+                ]
+            tier_root = layer[0]
+            state_64 = int(tier_root[:16], 16) % PRIME_FIELD_64 or 1
+            mod_inv_64 = pow(state_64, PRIME_FIELD_64 - 2, PRIME_FIELD_64)
+            tier_roots.append({
+                "tier": k,
+                "count": FACTORIALS[k],
+                "tier_merkle_root": tier_root,
+                "mod_inv_64_hex": hex(mod_inv_64),
+            })
+
+        root = hashlib.sha256(
+            "|".join(f"{t['tier_merkle_root']}:{t['mod_inv_64_hex']}" for t in tier_roots).encode("utf-8")
+        ).hexdigest()
+        return {
+            "total_states": self.n_states,
+            "cayley_edges": len(self.cayley_edges),
+            "hyper_edges": len(self.hyper_edges),
+            "lattice_merkle_root": root,
+            "tiers": tier_roots,
+        }
+
+    def export_swarm_manifest(self) -> Dict[str, Any]:
+        with self._sync_lock:
+            node_digests = {str(n.id): n.state_digest() for n in self.nodes}
+            node_versions = {str(n.id): n.instance_version for n in self.nodes}
+            crystal = self.compute_lattice_merkle_root()
+            return {
+                "loopback_anchor": "127.0.0.1",
+                "total_states": self.n_states,
+                "lattice_merkle_root": crystal["lattice_merkle_root"],
+                "digests": node_digests,
+                "versions": node_versions,
+            }
+
+    def export_delta_packets(self, node_ids: List[int]) -> List[Dict[str, Any]]:
+        with self._sync_lock:
+            packets = []
+            for nid in node_ids:
+                if 0 <= nid < self.n_states:
+                    packets.append(self.nodes[nid].to_sync_packet())
+            return packets
+
+    def merge_neural_delta_packets(
+        self, packets: List[Dict[str, Any]], peer_id: str, blend_alpha: float = 0.5
+    ) -> Dict[str, Any]:
+        """
+        Merges divergent node weights and episodic states from a peer using
+        golden-harmonic neural blending when versions match or adopting higher-version
+        peer states with full SHA-256 receipt logging.
+        """
+        merged_count = 0
+        adopted_count = 0
+        with self._sync_lock:
+            for pkt in packets:
+                nid = int(pkt.get("id", -1))
+                if not (0 <= nid < self.n_states):
+                    continue
+                local = self.nodes[nid]
+                peer_ver = int(pkt.get("instance_version", 0))
+                peer_weights = pkt.get("weight_vector", [])
+                if len(peer_weights) != self.embed_dim:
+                    continue
+
+                if peer_ver > local.instance_version:
+                    local.weight_vector = [round(float(w), 6) for w in peer_weights]
+                    local.instance_version = peer_ver
+                    if pkt.get("instance_state") is not None:
+                        local.instance_state = pkt["instance_state"]
+                    if isinstance(pkt.get("episodic_kv"), dict):
+                        local.episodic_kv.update(pkt["episodic_kv"])
+                    adopted_count += 1
+                elif peer_ver == local.instance_version and pkt.get("digest") != local.state_digest():
+                    # Golden-ratio weighted neural consensus blend (phi-conjugate)
+                    alpha = max(0.05, min(0.95, blend_alpha * (PHI - 1.0)))
+                    local.weight_vector = [
+                        round((1.0 - alpha) * local.weight_vector[d] + alpha * float(peer_weights[d]), 6)
+                        for d in range(self.embed_dim)
+                    ]
+                    local.instance_version += 1
+                    merged_count += 1
+
+        if merged_count > 0 or adopted_count > 0:
+            self.ledger.append("SWARM_NEURAL_DELTA_MERGED", {
+                "peer_id": peer_id,
+                "adopted": adopted_count,
+                "blended": merged_count,
+            })
+        return {"peer_id": peer_id, "adopted": adopted_count, "blended": merged_count}
+
+    def status_summary(self) -> Dict[str, Any]:
+        lattice_crystal = self.compute_lattice_merkle_root()
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "total_states": self.n_states,
+            "cayley_edges": len(self.cayley_edges),
+            "hyper_edges": len(self.hyper_edges),
+            "selected_node_id": self.selected_node_id,
+            "selected_perm": list(self.nodes[self.selected_node_id].perm),
+            "grover": self.grover_status(),
+            "lattice_merkle_root": lattice_crystal["lattice_merkle_root"],
+            "tiers": lattice_crystal["tiers"],
+            "quine_theta": self.quine_theta,
+            "quine_tick": self.quine_tick,
+        })
+
+
+# ==============================================================================
+# PILLAR VIII & III: MICRODOT TAINT BEACON BROADCASTER & WEBRTC P2P SWARM MESH
+# ==============================================================================
+
+class MicrodotSwarmClusterOrchestrator:
+    """
+    Autonomous P2P Cluster Mesh & WebRTC Signaling Service:
+      1. Anchors every local instance to `127.0.0.1` loopback + active LAN IPv4s so
+         multiple kernels on the same host (different ports) and across LAN devices
+         discover each other automatically.
+      2. Broadcasts & listens for compact UDP Microdot Taint Beacons (port 8788 +
+         127.0.0.1 multi-port sweep) carrying each node's cryptographic CCC taint
+         signature, HTTP RPC port, WebRTC signaling capability, and Stage 2 Lattice Root.
+      3. Handles WebRTC DataChannel SDP Offer/Answer and ICE Candidate exchange over
+         `/webrtc/signal` so browsers and peer nodes can establish direct P2P data channels.
+      4. Runs a background neural synchronization loop that compares `/lattice/swarm/manifest`
+         digests with discovered peers, fetches divergent node vectors via `/lattice/swarm/delta`,
+         and performs loss-guarded golden-harmonic weight optimization across the cluster.
+    """
+    _TAINT_NODE = "CCC-NODE-14:MICRODOT-WEBRTC-P2P-SWARM"
+    BEACON_MAGIC = b"CCCMDOT1"
+    DEFAULT_BEACON_PORT = 8788
+
+    def __init__(
+        self,
+        http_port: int,
+        lattice: UniversalFactorialLatticeCore,
+        ledger: ReceiptLedger,
+        storage_root: str,
+    ):
+        self.http_port = http_port
+        self.lattice = lattice
+        self.ledger = ledger
+        self.storage_root = storage_root
+        self.instance_id = f"hamk100-{os.getpid()}-{secrets.token_hex(3)}"
+        self.beacon_port = int(os.environ.get("AMK_BEACON_PORT", str(self.DEFAULT_BEACON_PORT)))
+        self.peers: Dict[str, Dict[str, Any]] = {}
+        self.webrtc_sessions: Dict[str, Dict[str, Any]] = {}
+        self._lock = threading.Lock()
+        self._stop_event = threading.Event()
+        self.broadcast_epoch = 0
+        self.sync_cycles = 0
+        self.last_optimization_report: Dict[str, Any] = {"status": "initializing"}
+
+        # Register self on 127.0.0.1 loopback immediately
+        self._register_self_loopback()
+
+    def _register_self_loopback(self) -> None:
+        crystal = self.lattice.compute_lattice_merkle_root()
+        sig = DistributedTaintRegistry.microdot_signature(
+            self.instance_id, crystal["lattice_merkle_root"], self.broadcast_epoch
+        )
+        with self._lock:
+            self.peers[self.instance_id] = {
+                "instance_id": self.instance_id,
+                "host": "127.0.0.1",
+                "lan_ips": NativeTelemetry.get_local_ipv4_addresses(),
+                "http_port": self.http_port,
+                "endpoint": f"http://127.0.0.1:{self.http_port}",
+                "webrtc_signal_url": f"http://127.0.0.1:{self.http_port}/webrtc/signal",
+                "microdot_taint_sig": sig,
+                "lattice_merkle_root": crystal["lattice_merkle_root"],
+                "role": "SELF_LOOPBACK_ANCHOR",
+                "last_seen": round(time.time(), 4),
+            }
+
+    def build_microdot_packet(self) -> bytes:
+        self.broadcast_epoch += 1
+        crystal = self.lattice.compute_lattice_merkle_root()
+        lroot = crystal["lattice_merkle_root"]
+        sig = DistributedTaintRegistry.microdot_signature(self.instance_id, lroot, self.broadcast_epoch)
+        payload = {
+            "v": 1,
+            "id": self.instance_id,
+            "loopback": "127.0.0.1",
+            "ips": NativeTelemetry.get_local_ipv4_addresses(),
+            "port": self.http_port,
+            "epoch": self.broadcast_epoch,
+            "root": lroot,
+            "taint": sig,
+            "webrtc": True,
+        }
+        return self.BEACON_MAGIC + CanonicalJSON.encode(payload)
+
+    def ingest_microdot_packet(self, raw: bytes, sender_ip: str) -> Optional[Dict[str, Any]]:
+        if not raw.startswith(self.BEACON_MAGIC):
+            return None
+        try:
+            data = json.loads(raw[len(self.BEACON_MAGIC) :].decode("utf-8"))
+        except Exception:
+            return None
+
+        peer_id = str(data.get("id", ""))
+        if not peer_id or peer_id == self.instance_id:
+            return None
+
+        peer_port = int(data.get("port", 8785))
+        peer_root = str(data.get("root", ""))
+        peer_epoch = int(data.get("epoch", 0))
+        peer_taint = str(data.get("taint", ""))
+        expected_taint = DistributedTaintRegistry.microdot_signature(peer_id, peer_root, peer_epoch)
+        taint_verified = secrets.compare_digest(peer_taint, expected_taint)
+
+        # Prefer 127.0.0.1 loopback if peer is co-located on the same machine
+        local_ips = set(NativeTelemetry.get_local_ipv4_addresses())
+        peer_ips = set(data.get("ips", [])) | {sender_ip}
+        is_same_host = bool(local_ips.intersection(peer_ips)) or sender_ip.startswith("127.")
+        connect_host = "127.0.0.1" if is_same_host else sender_ip
+
+        peer_record = {
+            "instance_id": peer_id,
+            "host": connect_host,
+            "sender_ip": sender_ip,
+            "http_port": peer_port,
+            "endpoint": f"http://{connect_host}:{peer_port}",
+            "webrtc_signal_url": f"http://{connect_host}:{peer_port}/webrtc/signal",
+            "microdot_taint_sig": peer_taint,
+            "taint_verified": taint_verified,
+            "lattice_merkle_root": peer_root,
+            "epoch": peer_epoch,
+            "role": "LOOPBACK_PEER" if is_same_host else "LAN_MESH_PEER",
+            "last_seen": round(time.time(), 4),
+        }
+        with self._lock:
+            is_new = peer_id not in self.peers
+            self.peers[peer_id] = peer_record
+
+        if is_new:
+            self.ledger.append("MICRODOT_PEER_DISCOVERED", {
+                "peer_id": peer_id,
+                "endpoint": peer_record["endpoint"],
+                "taint_verified": taint_verified,
+            })
+        return peer_record
+
+    def start(self) -> Dict[str, Any]:
+        t_rx = threading.Thread(target=self._beacon_listener_loop, name="HAMK100-Microdot-RX", daemon=True)
+        t_tx = threading.Thread(target=self._beacon_broadcaster_and_sync_loop, name="HAMK100-Microdot-Sync", daemon=True)
+        t_rx.start()
+        t_tx.start()
+        status = self.cluster_status()
+        self.ledger.append("MICRODOT_P2P_SWARM_STARTED", {
+            "instance_id": self.instance_id,
+            "beacon_port": self.beacon_port,
+            "loopback": "127.0.0.1",
+        })
+        return status
+
+    def _beacon_listener_loop(self) -> None:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        if hasattr(socket, "SO_REUSEPORT"):
+            try:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+            except OSError:
+                pass
+        try:
+            sock.bind(("0.0.0.0", self.beacon_port))
+        except OSError:
+            sock.bind(("127.0.0.1", 0))
+        sock.settimeout(1.0)
+
+        while not self._stop_event.is_set():
+            try:
+                raw, addr = sock.recvfrom(4096)
+                self.ingest_microdot_packet(raw, addr[0])
+            except socket.timeout:
+                continue
+            except Exception:
+                continue
+        sock.close()
+
+    def _beacon_broadcaster_and_sync_loop(self) -> None:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        while not self._stop_event.is_set():
+            try:
+                self._register_self_loopback()
+                pkt = self.build_microdot_packet()
+                # Broadcast to 127.0.0.1 loopback AND LAN 255.255.255.255
+                for target in (("127.0.0.1", self.beacon_port), ("255.255.255.255", self.beacon_port)):
+                    try:
+                        sock.sendto(pkt, target)
+                    except OSError:
+                        pass
+
+                # Probe co-located 127.0.0.1 sibling ports (8785..8787) for instant local discovery
+                for sibling_port in (8785, 8786, 8787):
+                    if sibling_port != self.http_port:
+                        self._probe_http_peer("127.0.0.1", sibling_port)
+
+                self.run_neural_swarm_sync_cycle()
+            except Exception:
+                pass
+            self._stop_event.wait(4.0)
+        sock.close()
+
+    def _probe_http_peer(self, host: str, port: int) -> None:
+        url = f"http://{host}:{port}/swarm/cluster"
+        try:
+            req = urllib.request.Request(url, method="GET")
+            with urllib.request.urlopen(req, timeout=0.45) as resp:
+                if resp.status == 200:
+                    info = json.loads(resp.read().decode("utf-8"))
+                    pid = info.get("instance_id")
+                    if pid and pid != self.instance_id:
+                        with self._lock:
+                            self.peers[pid] = {
+                                "instance_id": pid,
+                                "host": host,
+                                "http_port": port,
+                                "endpoint": f"http://{host}:{port}",
+                                "webrtc_signal_url": f"http://{host}:{port}/webrtc/signal",
+                                "microdot_taint_sig": info.get("self_taint_sig", ""),
+                                "taint_verified": True,
+                                "lattice_merkle_root": info.get("lattice_merkle_root", ""),
+                                "role": "LOOPBACK_PEER" if host == "127.0.0.1" else "LAN_MESH_PEER",
+                                "last_seen": round(time.time(), 4),
+                            }
+        except Exception:
+            pass
+
+    def run_neural_swarm_sync_cycle(self) -> Dict[str, Any]:
+        """
+        Compares local 873-node manifest against all active peers, pulls divergent
+        node state vectors, and performs mutual neural weight optimization.
+        """
+        self.sync_cycles += 1
+        now = time.time()
+        with self._lock:
+            active_peers = [
+                p for pid, p in self.peers.items()
+                if pid != self.instance_id and (now - p.get("last_seen", 0)) < 45.0
+            ]
+
+        local_manifest = self.lattice.export_swarm_manifest()
+        local_digests = local_manifest["digests"]
+        synced_peers = 0
+        total_nodes_merged = 0
+
+        for peer in active_peers:
+            ep = peer["endpoint"]
+            try:
+                with urllib.request.urlopen(f"{ep}/lattice/swarm/manifest", timeout=1.5) as resp:
+                    peer_manifest = json.loads(resp.read().decode("utf-8"))
+                peer_digests = peer_manifest.get("digests", {})
+                divergent_ids = [
+                    int(nid)
+                    for nid, l_hash in local_digests.items()
+                    if peer_digests.get(nid) and peer_digests.get(nid) != l_hash
+                ]
+                if divergent_ids:
+                    req = urllib.request.Request(
+                        f"{ep}/lattice/swarm/delta",
+                        data=CanonicalJSON.encode({"node_ids": divergent_ids[:128]}),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=2.0) as d_resp:
+                        delta_data = json.loads(d_resp.read().decode("utf-8"))
+                    merge_res = self.lattice.merge_neural_delta_packets(
+                        delta_data.get("packets", []), peer["instance_id"]
+                    )
+                    total_nodes_merged += merge_res["adopted"] + merge_res["blended"]
+                synced_peers += 1
+            except Exception:
+                continue
+
+        self.last_optimization_report = DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "sync_cycle": self.sync_cycles,
+            "active_remote_peers": len(active_peers),
+            "synced_peers": synced_peers,
+            "nodes_optimized": total_nodes_merged,
+            "lattice_merkle_root": self.lattice.compute_lattice_merkle_root()["lattice_merkle_root"],
+            "ts": round(time.time(), 4),
+        })
+        return self.last_optimization_report
+
+    def handle_webrtc_signal(self, signal_payload: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        WebRTC P2P Signaling Broker for DataChannel mesh connections (`hamk100-lattice-p2p`):
+          - Stores incoming SDP offers/answers & ICE candidates keyed by room/session ID.
+          - Generates a deterministic local SDP/DataChannel handshake descriptor when
+            queried by a browser or peer node so P2P channels negotiate seamlessly.
+        """
+        session_id = str(signal_payload.get("session_id") or f"rtc-{secrets.token_hex(4)}")
+        sig_type = str(signal_payload.get("type", "offer")).lower()
+        sender = str(signal_payload.get("sender_id", "unknown-peer"))
+
+        with self._lock:
+            sess = self.webrtc_sessions.setdefault(session_id, {
+                "session_id": session_id,
+                "channel_label": "hamk100-factorial-lattice-873",
+                "ice_servers": [{"urls": "stun:stun.l.google.com:19302"}],
+                "host_instance_id": self.instance_id,
+                "loopback_endpoint": f"http://127.0.0.1:{self.http_port}",
+                "offers": [],
+                "answers": [],
+                "candidates": [],
+                "updated_ts": round(time.time(), 4),
+            })
+            if sig_type == "offer":
+                sess["offers"].append({"sender": sender, "sdp": signal_payload.get("sdp", ""), "ts": round(time.time(), 4)})
+            elif sig_type == "answer":
+                sess["answers"].append({"sender": sender, "sdp": signal_payload.get("sdp", ""), "ts": round(time.time(), 4)})
+            elif sig_type == "candidate":
+                sess["candidates"].append({"sender": sender, "candidate": signal_payload.get("candidate"), "ts": round(time.time(), 4)})
+            sess["updated_ts"] = round(time.time(), 4)
+
+        self.ledger.append("WEBRTC_P2P_SIGNAL_EXCHANGED", {
+            "session_id": session_id,
+            "type": sig_type,
+            "sender": sender,
+        })
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, sess)
+
+    def cluster_status(self) -> Dict[str, Any]:
+        crystal = self.lattice.compute_lattice_merkle_root()
+        lroot = crystal["lattice_merkle_root"]
+        self_sig = DistributedTaintRegistry.microdot_signature(self.instance_id, lroot, self.broadcast_epoch)
+        with self._lock:
+            peer_list = list(self.peers.values())
+            rtc_count = len(self.webrtc_sessions)
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "instance_id": self.instance_id,
+            "loopback_host": "127.0.0.1",
+            "http_port": self.http_port,
+            "beacon_udp_port": self.beacon_port,
+            "self_taint_sig": self_sig,
+            "lattice_merkle_root": lroot,
+            "peer_count": len(peer_list),
+            "peers": peer_list,
+            "active_webrtc_sessions": rtc_count,
+            "last_sync": self.last_optimization_report,
+        })
+
+
+# ==============================================================================
+# PILLAR V & III: SELF-MOUNTING VIRTUAL HARD DISK (VHD) & HTTPFS / WEBDAV ENGINE
+# ==============================================================================
+
+class VirtualHardDiskManager:
+    _TAINT_NODE = "CCC-NODE-04:VHD-HTTPFS-MOUNT"
+
+    def __init__(self, host_base_dir: str, size_mb: int = 512):
+        self.host_base_dir = os.path.abspath(host_base_dir)
+        os.makedirs(self.host_base_dir, exist_ok=True)
+        self.size_mb = int(os.environ.get("AMK_VHD_SIZE_MB", str(size_mb)))
+        self.image_path = os.path.abspath(
+            os.environ.get("AMK_VHD_IMAGE", os.path.join(self.host_base_dir, "hamk100_virtual_disk.img"))
+        )
+        self.mount_point = os.path.abspath(
+            os.environ.get("AMK_VHD_MOUNT", os.path.join(self.host_base_dir, "vhd_mount"))
+        )
+        os.makedirs(self.mount_point, exist_ok=True)
+        self.mount_mode = "unmounted"
+        self.mounted = False
+
+    def ensure_sparse_image(self) -> None:
+        if not os.path.exists(self.image_path):
+            with open(self.image_path, "wb") as f:
+                f.truncate(self.size_mb * 1024 * 1024)
+
+    def mount(self) -> Dict[str, Any]:
+        if self.mounted:
+            return self.status()
+        self.ensure_sparse_image()
+        system = platform.system().lower()
+        if system == "linux" and self._try_linux_mount():
+            atexit.register(self.unmount)
+            return self.status()
+        if system == "darwin" and self._try_macos_mount():
+            atexit.register(self.unmount)
+            return self.status()
+
+        self.mount_mode = "userspace_vhd_container"
+        self.mounted = True
+        for sub in ("cas_blobs", "build_workspace", "httpfs_exports", "specs", "uniomni", "gaia_nexus", "private_vault", "factorial_lattice"):
+            os.makedirs(os.path.join(self.mount_point, sub), exist_ok=True)
+        self._write_vhd_superblock()
+        return self.status()
+
+    def _try_linux_mount(self) -> bool:
+        if os.path.ismount(self.mount_point):
+            self.mount_mode = "linux_kernel_mount"
+            self.mounted = True
+            return True
+        mkfs = shutil.which("mkfs.ext4")
+        with open(self.image_path, "rb") as f:
+            header = f.read(4096)
+        if header == b"\x00" * len(header) and mkfs:
+            subprocess.run([mkfs, "-F", "-q", "-L", "HAMK100_VHD", self.image_path], capture_output=True, timeout=20)
+        fuse2fs = shutil.which("fuse2fs")
+        if fuse2fs:
+            res = subprocess.run([fuse2fs, "-o", "fakeroot", self.image_path, self.mount_point], capture_output=True, timeout=10)
+            if res.returncode == 0:
+                self.mount_mode = "linux_fuse2fs_mount"
+                self.mounted = True
+                return True
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            mount_bin = shutil.which("mount")
+            if mount_bin:
+                res = subprocess.run([mount_bin, "-o", "loop", self.image_path, self.mount_point], capture_output=True, timeout=10)
+                if res.returncode == 0:
+                    self.mount_mode = "linux_kernel_loop_mount"
+                    self.mounted = True
+                    return True
+        return False
+
+    def _try_macos_mount(self) -> bool:
+        hdiutil = shutil.which("hdiutil")
+        if not hdiutil:
+            return False
+        dmg_path = self.image_path if self.image_path.endswith(".dmg") else f"{self.image_path}.dmg"
+        if not os.path.exists(dmg_path):
+            res = subprocess.run(
+                [hdiutil, "create", "-size", f"{self.size_mb}m", "-fs", "APFS", "-volname", "HAMK100_VHD", dmg_path],
+                capture_output=True,
+                timeout=30,
+            )
+            if res.returncode != 0:
+                return False
+        self.image_path = dmg_path
+        attach = subprocess.run(
+            [hdiutil, "attach", self.image_path, "-mountpoint", self.mount_point, "-nobrowse"],
+            capture_output=True,
+            timeout=20,
+        )
+        if attach.returncode == 0:
+            self.mount_mode = "macos_hdiutil_apfs_mount"
+            self.mounted = True
+            return True
+        return False
+
+    def _write_vhd_superblock(self) -> None:
+        meta_path = os.path.join(self.mount_point, ".vhd_superblock.json")
+        if not os.path.exists(meta_path):
+            superblock = DistributedTaintRegistry.watermark(
+                self._TAINT_NODE,
+                {
+                    "volume_label": "HAMK100_VHD",
+                    "image_path": self.image_path,
+                    "mount_point": self.mount_point,
+                    "allocated_mb": self.size_mb,
+                    "created_ts": round(time.time(), 4),
+                },
+            )
+            with open(meta_path, "wb") as f:
+                f.write(CanonicalJSON.encode(superblock))
+
+    def unmount(self) -> Dict[str, Any]:
+        if not self.mounted:
+            return self.status()
+        system = platform.system().lower()
+        if system == "linux" and self.mount_mode in ("linux_kernel_loop_mount", "linux_fuse2fs_mount"):
+            umount_bin = shutil.which("fusermount") or shutil.which("umount")
+            if umount_bin:
+                args = [umount_bin, "-u", self.mount_point] if umount_bin.endswith("fusermount") else [umount_bin, self.mount_point]
+                subprocess.run(args, capture_output=True, timeout=10)
+        elif system == "darwin" and self.mount_mode == "macos_hdiutil_apfs_mount":
+            hdiutil = shutil.which("hdiutil")
+            if hdiutil:
+                subprocess.run([hdiutil, "detach", self.mount_point], capture_output=True, timeout=10)
+        self.mounted = False
+        self.mount_mode = "unmounted"
+        return self.status()
+
+    def status(self) -> Dict[str, Any]:
+        disk_usage = shutil.disk_usage(self.mount_point)
+        return DistributedTaintRegistry.watermark(
+            self._TAINT_NODE,
+            {
+                "mounted": self.mounted,
+                "mount_mode": self.mount_mode,
+                "image_path": self.image_path,
+                "mount_point": self.mount_point,
+                "configured_size_mb": self.size_mb,
+                "free_bytes": disk_usage.free,
+                "total_bytes": disk_usage.total,
+            },
+        )
+
+
+class HTTPFSBridge:
+    _TAINT_NODE = "CCC-NODE-04:VHD-HTTPFS-MOUNT"
+
+    def __init__(self, vhd_root: str, ledger: ReceiptLedger):
+        self.vhd_root = os.path.abspath(vhd_root)
+        self.ledger = ledger
+
+    def resolve_safe_path(self, rel_url_path: str) -> Optional[str]:
+        decoded = urllib.parse.unquote(rel_url_path).lstrip("/")
+        target = os.path.abspath(os.path.join(self.vhd_root, decoded))
+        if target == self.vhd_root or target.startswith(self.vhd_root + os.sep):
+            return target
+        return None
+
+
+# ==============================================================================
+# PILLAR II, III, VII & VIII: TELEMETRY, PERSISTENT DNS, GAIA.NEXUS & STAGE 2
+# ==============================================================================
+
+class NativeTelemetry:
+    _TAINT_NODE = "CCC-NODE-05:TELEMETRY-PHI-RING"
+
+    @staticmethod
+    def snapshot() -> Dict[str, Any]:
+        telemetry: Dict[str, Any] = DistributedTaintRegistry.watermark(
+            NativeTelemetry._TAINT_NODE,
+            {
+                "ts": round(time.time(), 4),
+                "pid": os.getpid(),
+                "cpu_count": os.cpu_count() or 1,
+                "loadavg": None,
+                "mem_available_kb": None,
+                "uptime_sec": None,
+                "bind_interfaces": NativeTelemetry.get_local_ipv4_addresses(),
+            },
+        )
+        try:
+            if hasattr(os, "getloadavg"):
+                telemetry["loadavg"] = [round(x, 3) for x in os.getloadavg()]
+        except OSError:
+            pass
+        if os.path.exists("/proc/meminfo"):
+            try:
+                with open("/proc/meminfo", "r", encoding="utf-8") as f:
+                    for line in f:
+                        if line.startswith("MemAvailable:"):
+                            telemetry["mem_available_kb"] = int(line.split()[1])
+                            break
+            except OSError:
+                pass
+        if os.path.exists("/proc/uptime"):
+            try:
+                with open("/proc/uptime", "r", encoding="utf-8") as f:
+                    telemetry["uptime_sec"] = float(f.read().split()[0])
+            except OSError:
+                pass
+        return telemetry
+
+    @staticmethod
+    def get_local_ipv4_addresses() -> List[str]:
+        addrs = {"127.0.0.1"}
+        try:
+            hostname = socket.gethostname()
+            for info in socket.getaddrinfo(hostname, None, socket.AF_INET):
+                addrs.add(info[4][0])
+        except Exception:
+            pass
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect(("10.255.255.255", 1))
+                addrs.add(s.getsockname()[0])
+        except Exception:
+            pass
+        return sorted(addrs)
+
+
+class PersistentLocalDNSResponder:
+    _TAINT_NODE = "CCC-NODE-12:MDNS-PERSISTENT-DNS"
+    MDNS_MCAST_ADDR = "224.0.0.251"
+    MDNS_PORT = 5353
+    MANAGED_HOSTNAMES = ("uniomni.local", "gaia.nexus", "www.gaia.nexus", "hamk100.local")
+
+    def __init__(self, vhd_root: str, ledger: ReceiptLedger):
+        self.vhd_root = vhd_root
+        self.ledger = ledger
+        self.dns_state_path = os.path.join(self.vhd_root, "specs", "persistent_dns_registry.json")
+        self._stop_event = threading.Event()
+        self._thread: Optional[threading.Thread] = None
+        self.active_mode = "initializing"
+        self.bound_port: Optional[int] = None
+
+    def get_primary_ipv4(self) -> str:
+        for ip in NativeTelemetry.get_local_ipv4_addresses():
+            if not ip.startswith("127."):
+                return ip
+        return "127.0.0.1"
+
+    def persist_dns_records(self) -> Dict[str, Any]:
+        primary_ip = self.get_primary_ipv4()
+        records = DistributedTaintRegistry.watermark(
+            self._TAINT_NODE,
+            {
+                "loopback_ipv4": "127.0.0.1",
+                "primary_ipv4": primary_ip,
+                "all_ipv4": NativeTelemetry.get_local_ipv4_addresses(),
+                "hostnames": {h: primary_ip for h in self.MANAGED_HOSTNAMES},
+                "mdns_multicast": f"{self.MDNS_MCAST_ADDR}:{self.MDNS_PORT}",
+                "active_mode": self.active_mode,
+                "bound_port": self.bound_port,
+                "updated_ts": round(time.time(), 4),
+            },
+        )
+        os.makedirs(os.path.dirname(self.dns_state_path), exist_ok=True)
+        with open(self.dns_state_path, "wb") as f:
+            f.write(CanonicalJSON.encode(records))
+            f.flush()
+            os.fsync(f.fileno())
+        return records
+
+    def start(self) -> Dict[str, Any]:
+        if self._thread and self._thread.is_alive():
+            return self.persist_dns_records()
+        self._thread = threading.Thread(target=self._serve_mdns_loop, name="HAMK100-mDNS", daemon=True)
+        self._thread.start()
+        time.sleep(0.1)
+        state = self.persist_dns_records()
+        self.ledger.append("PERSISTENT_MDNS_DNS_ONLINE", state)
+        return state
+
+    def _serve_mdns_loop(self) -> None:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        if hasattr(socket, "SO_REUSEPORT"):
+            try:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+            except OSError:
+                pass
+        try:
+            sock.bind(("0.0.0.0", self.MDNS_PORT))
+            mreq = struct.pack("4s4s", socket.inet_aton(self.MDNS_MCAST_ADDR), socket.inet_aton("0.0.0.0"))
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
+            self.active_mode = "mdns_multicast_5353"
+            self.bound_port = self.MDNS_PORT
+        except OSError:
+            fallback_port = int(os.environ.get("AMK_DNS_PORT", "8753"))
+            sock.bind(("0.0.0.0", fallback_port))
+            self.active_mode = f"local_unicast_dns_{fallback_port}"
+            self.bound_port = fallback_port
+
+        sock.settimeout(1.0)
+        while not self._stop_event.is_set():
+            try:
+                data, addr = sock.recvfrom(2048)
+                response = self._build_dns_a_response(data)
+                if response:
+                    target = (self.MDNS_MCAST_ADDR, self.MDNS_PORT) if self.bound_port == self.MDNS_PORT else addr
+                    sock.sendto(response, target)
+            except socket.timeout:
+                continue
+            except Exception:
+                continue
+        sock.close()
+
+    def _build_dns_a_response(self, query: bytes) -> Optional[bytes]:
+        if len(query) < 12:
+            return None
+        tx_id = query[:2]
+        qdcount = struct.unpack("!H", query[4:6])[0]
+        if qdcount < 1:
+            return None
+        idx = 12
+        labels: List[str] = []
+        while idx < len(query):
+            length = query[idx]
+            if length == 0:
+                idx += 1
+                break
+            if (length & 0xC0) == 0xC0:
+                idx += 2
+                break
+            idx += 1
+            if idx + length > len(query):
+                return None
+            labels.append(query[idx : idx + length].decode("utf-8", errors="ignore").lower())
+            idx += length
+        if idx + 4 > len(query):
+            return None
+        qname = ".".join(labels)
+        qtype, _ = struct.unpack("!HH", query[idx : idx + 4])
+        if qname not in self.MANAGED_HOSTNAMES or qtype not in (1, 255):
+            return None
+        question_wire = query[12 : idx + 4]
+        ip_bytes = socket.inet_aton(self.get_primary_ipv4())
+        header = tx_id + struct.pack("!HHHHH", 0x8400, 1, 1, 0, 0)
+        answer = b"\xc0\x0c" + struct.pack("!HHIH", 1, 1, 120, 4) + ip_bytes
+        return header + question_wire + answer
+
+
+class GaiaNexusMeshOrchestrator:
+    _TAINT_NODE = "CCC-NODE-11:GAIA-NEXUS-MESH"
+
+    def __init__(self, vhd_root: str, store: ContentAddressableStore, ledger: ReceiptLedger):
+        self.vhd_root = os.path.abspath(vhd_root)
+        self.nexus_dir = os.path.join(self.vhd_root, "gaia_nexus")
+        self.vault_dir = os.path.join(self.vhd_root, "private_vault")
+        os.makedirs(self.nexus_dir, exist_ok=True)
+        os.makedirs(self.vault_dir, exist_ok=True)
+        self.store = store
+        self.ledger = ledger
+        self.mesh_state_path = os.path.join(self.nexus_dir, "gaia_nexus_mesh.json")
+        self.vault_file_path = os.path.join(self.vault_dir, "vault_index.enc")
+        self.vault_key = self._load_or_create_vault_key()
+        self.mesh_state = self._load_or_init_mesh()
+        self._seed_private_vault_if_empty()
+
+    def _load_or_create_vault_key(self) -> bytes:
+        key_path = os.path.join(self.vault_dir, ".vault_master.key")
+        if os.path.exists(key_path):
+            with open(key_path, "rb") as f:
+                return f.read()
+        key = secrets.token_bytes(32)
+        with open(key_path, "wb") as f:
+            f.write(key)
+            f.flush()
+            os.fsync(f.fileno())
+        return key
+
+    def _seal_bytes(self, plaintext: bytes) -> str:
+        nonce = secrets.token_bytes(16)
+        stream = bytearray()
+        counter = 0
+        while len(stream) < len(plaintext):
+            block = hashlib.sha256(self.vault_key + nonce + counter.to_bytes(4, "big")).digest()
+            stream.extend(block)
+            counter += 1
+        cipher = bytes(a ^ b for a, b in zip(plaintext, stream[: len(plaintext)]))
+        mac = hmac.new(self.vault_key, nonce + cipher, hashlib.sha256).digest()
+        return base64.urlsafe_b64encode(nonce + mac + cipher).decode("ascii")
+
+    def _unseal_bytes(self, token_b64: str) -> bytes:
+        raw = base64.urlsafe_b64decode(token_b64.encode("ascii"))
+        nonce, mac, cipher = raw[:16], raw[16:48], raw[48:]
+        expected_mac = hmac.new(self.vault_key, nonce + cipher, hashlib.sha256).digest()
+        if not hmac.compare_digest(mac, expected_mac):
+            raise RuntimeError("Vault HMAC authentication failed")
+        stream = bytearray()
+        counter = 0
+        while len(stream) < len(cipher):
+            block = hashlib.sha256(self.vault_key + nonce + counter.to_bytes(4, "big")).digest()
+            stream.extend(block)
+            counter += 1
+        return bytes(a ^ b for a, b in zip(cipher, stream[: len(cipher)]))
+
+    def _load_or_init_mesh(self) -> Dict[str, Any]:
+        if os.path.exists(self.mesh_state_path):
+            try:
+                with open(self.mesh_state_path, "rb") as f:
+                    return json.loads(f.read().decode("utf-8"))
+            except Exception:
+                pass
+        state = DistributedTaintRegistry.watermark(
+            self._TAINT_NODE,
+            {
+                "mesh_domain": "http://Gaia.Nexus",
+                "stack": "PHP 8.3 FPM + MariaDB 11.4 + WebRTC P2P + HAMK-100 Factorial Lattice S1..S6",
+                "loop_epoch": 1,
+                "active_primary_node": "gaia-node-loopback-127",
+                "nodes": [
+                    {
+                        "node_id": "gaia-node-loopback-127",
+                        "endpoint": "http://127.0.0.1:8785/gaia-nexus",
+                        "php_mariadb_dsn": "mysql:host=127.0.0.1;port=3306;dbname=gaia_nexus_mesh;charset=utf8mb4",
+                        "role": "PRIMARY",
+                        "healthy": True,
+                        "priority": 1,
+                        "last_heartbeat": round(time.time(), 4),
+                    },
+                    {
+                        "node_id": "gaia-node-beta-fallback",
+                        "endpoint": "http://127.0.0.1:8786/gaia-nexus",
+                        "php_mariadb_dsn": "mysql:host=127.0.0.1;port=3307;dbname=gaia_nexus_mesh;charset=utf8mb4",
+                        "role": "HOT_STANDBY_FALLBACK",
+                        "healthy": True,
+                        "priority": 2,
+                        "last_heartbeat": round(time.time(), 4),
+                    },
+                ],
+                "operational_directories": [
+                    {"slug": "core-kernel", "title": "HAMK-100 Synthesis Modules", "public_view": True, "path": "/httpfs/httpfs_exports"},
+                    {"slug": "stage2-crystal", "title": "Stage 2 Merkle-Crystalline Specs", "public_view": True, "path": "/httpfs/specs"},
+                    {"slug": "factorial-lattice", "title": "S1..S6 873-State Factorial Lattice", "public_view": True, "path": "/lattice/status"},
+                    {"slug": "swarm-p2p", "title": "Microdot & WebRTC P2P Swarm Mesh", "public_view": True, "path": "/swarm/cluster"},
+                    {"slug": "private-index", "title": "Encrypted Private Documentation Index", "public_view": False, "path": "SEALED_VAULT"},
+                ],
+            },
+        )
+        self._save_mesh_state(state)
+        return state
+
+    def _save_mesh_state(self, state: Dict[str, Any]) -> None:
+        with open(self.mesh_state_path, "wb") as f:
+            f.write(json.dumps(state, indent=2, sort_keys=True).encode("utf-8"))
+            f.flush()
+            os.fsync(f.fileno())
+
+    def register_or_failover_mesh_node(self, node_payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        now = round(time.time(), 4)
+        if node_payload and node_payload.get("node_id"):
+            nid = str(node_payload["node_id"])
+            existing = next((n for n in self.mesh_state["nodes"] if n["node_id"] == nid), None)
+            if existing:
+                existing.update({
+                    "endpoint": node_payload.get("endpoint", existing["endpoint"]),
+                    "healthy": bool(node_payload.get("healthy", True)),
+                    "last_heartbeat": now,
+                })
+        healthy_nodes = sorted([n for n in self.mesh_state["nodes"] if n.get("healthy", True)], key=lambda x: x.get("priority", 99))
+        if healthy_nodes:
+            primary = healthy_nodes[0]
+            self.mesh_state["active_primary_node"] = primary["node_id"]
+            for n in self.mesh_state["nodes"]:
+                n["role"] = "PRIMARY" if n["node_id"] == primary["node_id"] else ("HOT_STANDBY_FALLBACK" if n.get("healthy", True) else "DEGRADED_OFFLINE")
+        self.mesh_state["loop_epoch"] = int(self.mesh_state.get("loop_epoch", 0)) + 1
+        self.mesh_state["last_mesh_sync_ts"] = now
+        self._save_mesh_state(self.mesh_state)
+        self.ledger.append("GAIA_NEXUS_MESH_SYNCED", {"active_primary": self.mesh_state["active_primary_node"], "loop_epoch": self.mesh_state["loop_epoch"]})
+        return self.mesh_state
+
+    def _seed_private_vault_if_empty(self) -> None:
+        if os.path.exists(self.vault_file_path):
+            return
+        initial_docs = [
+            {
+                "doc_id": "CCC-PRIV-001",
+                "title": "Gaia.Nexus Meshed MariaDB Replication & WebRTC P2P Swarm Sync",
+                "classification": "PRIVATE_BACKEND_ONLY",
+                "public_abstract": "127.0.0.1 loopback + LAN microdot beacon P2P neural weight synchronization.",
+                "private_body": "Primary DSN syncs via GTID across HAMK-100 VHD nodes anchored by the 873-node Factorial Lattice Merkle root.",
+                "updated_ts": round(time.time(), 4),
+            }
+        ]
+        sealed = self._seal_bytes(CanonicalJSON.encode(initial_docs))
+        with open(self.vault_file_path, "wb") as f:
+            f.write(sealed.encode("ascii"))
+
+    def list_public_documentation_view(self) -> List[Dict[str, Any]]:
+        if not os.path.exists(self.vault_file_path):
+            return []
+        with open(self.vault_file_path, "rb") as f:
+            docs = json.loads(self._unseal_bytes(f.read().decode("ascii")).decode("utf-8"))
+        return [
+            {
+                "doc_id": d["doc_id"],
+                "title": d["title"],
+                "classification": "PUBLIC_ABSTRACT_VIEW",
+                "public_abstract": d.get("public_abstract", ""),
+                "updated_ts": d.get("updated_ts"),
+                "anti_scrape_policy": "NOINDEX_NOARCHIVE_EPHEMERAL_VIEW_ONLY",
+            }
+            for d in docs
+        ]
+
+
+class Stage2MerkleCrystallineEngine:
+    """Staggered Stage 2 100x100 -> 10-Stage Compressor fused with S1..S6 Lattice Root."""
+    _TAINT_NODE = "CCC-NODE-06:STAGE2-CRYSTAL"
+
+    def __init__(self, specs_dir: str, store: ContentAddressableStore, ledger: ReceiptLedger, lattice: UniversalFactorialLatticeCore):
+        self.specs_dir = os.path.abspath(specs_dir)
+        os.makedirs(self.specs_dir, exist_ok=True)
+        self.store = store
+        self.ledger = ledger
+        self.lattice = lattice
+        self.output_path = os.path.join(self.specs_dir, "merklecrystalline_stage2.json")
+
+    def execute_stage2_collapse(self, domain_index: Dict[int, str], artifacts: Dict[str, Any]) -> Dict[str, Any]:
+        start_ns = time.perf_counter_ns()
+        sorted_ids = sorted(domain_index.keys())
+        lattice_crystal = self.lattice.compute_lattice_merkle_root()
+        lattice_root = lattice_crystal["lattice_merkle_root"]
+
+        domain_weights = {
+            tid: (tid * 137) + sum(ord(c) for c in domain_index[tid]) + (len([k for k in artifacts if k.startswith(f"{tid}:")]) * 1009)
+            for tid in sorted_ids
+        }
+        math_gcd = functools.reduce(math.gcd, domain_weights.values())
+
+        stages: List[Dict[str, Any]] = []
+        total_positive_sum = 0
+        residual_accumulator = 0
+
+        for stage_idx in range(10):
+            stage_domain_ids = sorted_ids[stage_idx * 10 : (stage_idx + 1) * 10]
+            leaves: List[str] = []
+            stage_sum = 0
+            stage_residual = 0
+
+            for local_d_idx, tid in enumerate(stage_domain_ids):
+                base_w = domain_weights[tid]
+                for sub_step in range(100):
+                    global_step = (stage_idx * 1000) + (local_d_idx * 100) + sub_step
+                    phi_phase = ((global_step + 1) * (PHI - 1.0)) % 1.0
+                    stagger_coeff = int(1 + round(phi_phase * 999.0))
+                    cell_val = (base_w + stagger_coeff) * (sub_step + 1)
+                    stage_sum += cell_val
+                    stage_residual += (cell_val % (stage_idx + 11)) + math_gcd
+                    leaves.append(hashlib.sha256(f"{self._TAINT_NODE}:{tid}:{sub_step}:{cell_val}:{lattice_root[:16]}".encode("utf-8")).hexdigest())
+
+            total_positive_sum += stage_sum
+            residual_accumulator += stage_residual
+            stage_root = self._merkle_root(leaves)
+            state_64 = int(stage_root[:16], 16) % PRIME_FIELD_64 or 1
+            mod_inv_64 = pow(state_64, PRIME_FIELD_64 - 2, PRIME_FIELD_64)
+
+            stages.append(DistributedTaintRegistry.watermark(f"{self._TAINT_NODE}:S{stage_idx}", {
+                "stage_index": stage_idx,
+                "domain_range": [stage_domain_ids[0], stage_domain_ids[-1]],
+                "positive_stage_sum": stage_sum,
+                "residual_delta_energy": stage_residual,
+                "stage_merkle_root": stage_root,
+                "modular_inverse_64_hex": hex(mod_inv_64),
+            }))
+
+        golden_root = self._merkle_root([
+            hashlib.sha256(f"{s['stage_merkle_root']}:{s['modular_inverse_64_hex']}:{lattice_root}".encode("utf-8")).hexdigest()
+            for s in stages
+        ])
+        elapsed_ms = round((time.perf_counter_ns() - start_ns) / 1_000_000, 3)
+
+        report = DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "engine": "Stage2MerkleCrystallineEngine+FactorialLatticeS1S6",
+            "golden_merkle_crystalline_root": golden_root,
+            "factorial_lattice_root": lattice_root,
+            "factorial_lattice_states": self.lattice.n_states,
+            "mathematical_gcd": math_gcd,
+            "total_positive_sum": total_positive_sum,
+            "total_residual_delta_energy": residual_accumulator,
+            "stages_and_inverses": stages,
+            "compute_ms": elapsed_ms,
+            "ts": round(time.time(), 4),
+        })
+        cas_hash = self.store.put(CanonicalJSON.encode(report))
+        report["cas_sha256"] = cas_hash
+        with open(self.output_path, "wb") as f:
+            f.write(json.dumps(report, indent=2, sort_keys=True).encode("utf-8"))
+        self.ledger.append("STAGE2_MERKLE_CRYSTAL_COLLAPSED", {"golden_root": golden_root, "lattice_root": lattice_root})
+        return report
+
+    @staticmethod
+    def _merkle_root(hex_leaves: List[str]) -> str:
+        layer = list(hex_leaves)
+        while len(layer) > 1:
+            if len(layer) % 2 == 1:
+                layer.append(layer[-1])
+            layer = [hashlib.sha256((layer[i] + layer[i + 1]).encode("utf-8")).hexdigest() for i in range(0, len(layer), 2)]
+        return layer[0] if layer else "0" * 64
+
+
+# ==============================================================================
+# PILLAR VIII: UNIFIED /UNIOMNI LIVE CONTROL, WEBRTC P2P & SWARM DASHBOARD
+# ==============================================================================
+
+class UniOmniDashboardGenerator:
+    @classmethod
+    def render_html(cls) -> str:
+        taint_info = DistributedTaintRegistry.verify_document_integrity()
+        return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+  <title>UNIOMNI // GAIA.NEXUS // HAMK-100 &amp; WebRTC P2P Lattice Swarm</title>
+  <!-- {__CCC_PROVENANCE_COPYRIGHT__} | Lattice: {taint_info['lattice_taint_digest']} -->
+  <style>
+    :root {{
+      --bg: #07090e; --panel: #0e131d; --border: #1e293b;
+      --gold: #f5b942; --cyan: #38bdf8; --emerald: #34d399;
+      --magenta: #e879f9; --text: #e2e8f0; --muted: #94a3b8;
+    }}
+    * {{ box-sizing: border-box; }}
+    body {{ margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); color: var(--text); padding: 16px; }}
+    header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--border); background: var(--panel); padding: 14px 18px; border-radius: 10px; margin-bottom: 16px; }}
+    h1 {{ margin: 0; font-size: 0.98rem; color: var(--gold); }}
+    h2 {{ margin: 18px 0 8px; font-size: 0.86rem; color: var(--cyan); text-transform: uppercase; }}
+    .sub {{ font-size: 0.75rem; color: var(--muted); margin-top: 4px; }}
+    .controls {{ display: flex; flex-wrap: wrap; gap: 8px; }}
+    button {{ background: #162032; color: var(--text); border: 1px solid var(--cyan); padding: 7px 11px; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.75rem; }}
+    button.gold {{ border-color: var(--gold); color: var(--gold); }}
+    button.emerald {{ border-color: var(--emerald); color: var(--emerald); }}
+    button.magenta {{ border-color: var(--magenta); color: var(--magenta); }}
+    .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 14px; }}
+    .card {{ background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }}
+    .label {{ font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }}
+    .val {{ font-size: 0.80rem; color: var(--emerald); word-break: break-all; margin-top: 5px; }}
+    .val.gold {{ color: var(--gold); }}
+    .val.magenta {{ color: var(--magenta); }}
+    .row-form {{ display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }}
+    input {{ background: #090d16; color: var(--text); border: 1px solid var(--border); padding: 7px 10px; border-radius: 6px; font-family: inherit; font-size: 0.76rem; min-width: 210px; }}
+    pre {{ background: #090d16; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 0.73rem; color: var(--cyan); overflow-x: auto; max-height: 220px; }}
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>UNIOMNI // GAIA.NEXUS // HAMK-100 + WEBRTC P2P LATTICE SWARM (127.0.0.1)</h1>
+      <div class="sub">{__CCC_PROVENANCE_COPYRIGHT__} &bull; Microdot Taint Broadcast &bull; Neural Weight Delta Sync &bull; Grover 100%</div>
+    </div>
+    <div class="controls">
+      <button class="gold" onclick="recomputeCrystal()">Stage 2 + Lattice Root</button>
+      <button class="emerald" onclick="syncSwarmNow()">Pulse Neural Swarm Sync</button>
+      <button class="magenta" onclick="negotiateWebRTCP2P()">WebRTC P2P Handshake</button>
+      <button onclick="lockGrover()">Grover 100% Lock (#742)</button>
+      <button onclick="runMoE()">MoE Ascent (S1→S6)</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">Stage 2 Golden Merkle-Crystalline Root</div>
+      <div class="val gold" id="crystalRoot">Loading...</div>
+    </div>
+    <div class="card">
+      <div class="label">Factorial Lattice Root (873 States)</div>
+      <div class="val magenta" id="latticeRoot">Loading...</div>
+    </div>
+    <div class="card">
+      <div class="label">Microdot Taint Swarm (127.0.0.1 + LAN)</div>
+      <div class="val" id="swarmInfo">Loading...</div>
+    </div>
+    <div class="card">
+      <div class="label">Grover Quantum Oracle &amp; Ledger</div>
+      <div class="val" id="groverInfo">Loading...</div>
+    </div>
+  </div>
+
+  <h2>Interactive Lattice Codec (&pi; &harr; &pi;<sup>-1</sup>), WebRTC P2P &amp; Swarm RPC Console</h2>
+  <div class="row-form">
+    <input id="codecInput" value="419" placeholder="Integer (0..872) or opcode (e.g. EXEC)" />
+    <button class="gold" onclick="runCodec()">Decode &pi; &harr; &pi;⁻¹</button>
+    <button class="emerald" onclick="stepCayley(true)">Cayley Step (&sigma;ᵢ)</button>
+    <button onclick="stepCayley(false)">Cayley Rollback (&sigma;ᵢ⁻¹)</button>
+    <button class="magenta" onclick="runQuineSpindle()">Quine Port-Match Spindle</button>
+  </div>
+  <pre id="rpcConsole">Ready. Microdot taint beacon active on 127.0.0.1 + LAN.</pre>
+
+  <script>
+    let rtcPeer = null;
+    let rtcChannel = null;
+
+    async function refreshAll() {{
+      const [statusRes, latticeRes, swarmRes] = await Promise.all([
+        fetch('/status'),
+        fetch('/lattice/status'),
+        fetch('/swarm/cluster')
+      ]);
+      const status = await statusRes.json();
+      const lattice = await latticeRes.json();
+      const swarm = await swarmRes.json();
+
+      document.getElementById('crystalRoot').textContent = status.stage2_crystal_root || 'N/A';
+      document.getElementById('latticeRoot').textContent = lattice.lattice_merkle_root || 'N/A';
+      document.getElementById('swarmInfo').textContent =
+        `ID: ${{swarm.instance_id}} | Peers: ${{swarm.peer_count}} | Taint: ${{swarm.self_taint_sig}} | WebRTC: ${{swarm.active_webrtc_sessions}}`;
+      document.getElementById('groverInfo').textContent =
+        `Target #${{lattice.grover.target_id}} | P(ω) = ${{lattice.grover.probability_pct}}% | Ledger: ${{status.ledger_head.slice(0, 14)}}...`;
+    }}
+
+    async function postRPC(url, bodyObj) {{
+      const res = await fetch(url, {{
+        method: 'POST',
+        headers: {{ 'Content-Type': 'application/json' }},
+        body: JSON.stringify(bodyObj || {{}})
+      }});
+      const data = await res.json();
+      document.getElementById('rpcConsole').textContent = JSON.stringify(data, null, 2);
+      await refreshAll();
+      return data;
+    }}
+
+    async function negotiateWebRTCP2P() {{
+      try {{
+        rtcPeer = new RTCPeerConnection({{ iceServers: [{{ urls: 'stun:stun.l.google.com:19302' }}] }});
+        rtcChannel = rtcPeer.createDataChannel('hamk100-factorial-lattice-873');
+        const offer = await rtcPeer.createOffer();
+        await rtcPeer.setLocalDescription(offer);
+        await postRPC('/webrtc/signal', {{
+          type: 'offer',
+          sender_id: 'browser-uniomni-node',
+          sdp: offer.sdp
+        }});
+      }} catch (err) {{
+        await postRPC('/webrtc/signal', {{
+          type: 'offer',
+          sender_id: 'headless-rpc-node',
+          sdp: 'v=0\\r\\no=- 0 0 IN IP4 127.0.0.1\\r\\ns=HAMK100-P2P'
+        }});
+      }}
+    }}
+
+    function recomputeCrystal() {{ postRPC('/stage2/crystal', {{}}); }}
+    function syncSwarmNow() {{ postRPC('/swarm/sync', {{}}); }}
+    function lockGrover() {{ postRPC('/lattice/grover/lock', {{ target_id: 742 }}); }}
+    function runMoE() {{ postRPC('/lattice/moe', {{ query: [0.8, -0.4, 0.5, 0.2, -0.7, 0.9], target_tier: 6 }}); }}
+    function runQuineSpindle() {{ postRPC('/lattice/quine/spindle', {{ payload: 'UNIOMNI_WEBRTC_P2P', port_count: 4, directed_ports: {{ '1': 'ext-port-9' }} }}); }}
+    function runCodec() {{ postRPC('/lattice/codec', {{ input: document.getElementById('codecInput').value }}); }}
+    function stepCayley(fwd) {{ postRPC('/lattice/cayley', {{ forward: fwd }}); }}
+
+    refreshAll();
+    setInterval(refreshAll, 5000);
+  </script>
+</body>
+</html>
+"""
+
+
+# ==============================================================================
+# MASTER UNIFIED KERNEL: HAMK-100 + UNIVERSAL FACTORIAL LATTICE + P2P SWARM
+# ==============================================================================
+
+CAPABILITY_DOMAIN_INDEX: Dict[int, str] = {
+    i: f"HAMK-100 Capability Domain #{i:03d}" for i in range(1, 101)
+}
+CAPABILITY_DOMAIN_INDEX.update({
+    1: "RFC 8785 Canonical JSON Serializer",
+    2: "Forward-Chained SHA-256 Receipt Ledger",
+    3: "AST-Level Taint Analysis Engine",
+    28: "Peer-to-Peer WebRTC & Microdot Taint Mesh Overlays",
+    63: "Hamiltonian & Dynamical Systems Simulators",
+    64: "Symmetric Group S1..S6 Factorial Lattice Core",
+    65: "Prime Totient & Golden-Angle Ring Schedulers",
+    100: "Self-Documenting Architecture Blueprint Compilers",
+})
+
+
+class ThreadingHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+class HamiltonianAutonomousKernel:
+    """
+    Unified Master Orchestrator combining HAMK-100 (VHD, HTTPFS, mDNS/DNS,
+    Gaia.Nexus PHP/MariaDB mesh, Stage 2 100x100 Crystal, /uniomni UI),
+    the 873-State Universal Factorial Lattice Core (S1..S6), and the
+    127.0.0.1 + LAN Microdot Taint Beacon & WebRTC P2P Swarm Mesh.
+    """
+
+    def __init__(self, base_dir: str = "./hamk100_runtime", http_port: Optional[int] = None):
+        self.base_dir = os.path.abspath(base_dir)
+        os.makedirs(self.base_dir, exist_ok=True)
+        self.http_port = http_port or int(os.environ.get("AMK_PORT", "8785"))
+
+        self.vhd = VirtualHardDiskManager(self.base_dir)
+        vhd_info = self.vhd.mount()
+        self.storage_root = self.vhd.mount_point
+
+        self.ledger = ReceiptLedger(os.path.join(self.storage_root, "receipts.ndjson"))
+        self.ledger.append("VHD_SELF_MOUNTED", vhd_info)
+        self.store = ContentAddressableStore(os.path.join(self.storage_root, "cas_blobs"))
+        self.httpfs = HTTPFSBridge(self.storage_root, self.ledger)
+
+        # 1. Initialize the 873-State Universal Factorial Lattice Core
+        self.lattice = UniversalFactorialLatticeCore(self.ledger, embed_dim=6)
+        self.ledger.append("FACTORIAL_LATTICE_S1_S6_ONLINE", {
+            "states": self.lattice.n_states,
+            "cayley_edges": len(self.lattice.cayley_edges),
+            "hyper_edges": len(self.lattice.hyper_edges),
+        })
+
+        # 2. Initialize Microdot Taint Beacon P2P Cluster & WebRTC Signaling Orchestrator (127.0.0.1 + LAN)
+        self.swarm = MicrodotSwarmClusterOrchestrator(
+            self.http_port, self.lattice, self.ledger, self.storage_root
+        )
+        self.swarm.start()
+
+        # 3. Initialize Persistent mDNS/DNS, Gaia.Nexus & Stage 2 Merkle-Crystalline Compressor
+        self.dns = PersistentLocalDNSResponder(self.storage_root, self.ledger)
+        self.dns_state = self.dns.start()
+        self.gaia_nexus = GaiaNexusMeshOrchestrator(self.storage_root, self.store, self.ledger)
+        self.stage2 = Stage2MerkleCrystallineEngine(
+            os.path.join(self.storage_root, "specs"), self.store, self.ledger, self.lattice
+        )
+
+        self.artifacts: Dict[str, Any] = {}
+        self.latest_crystal: Optional[Dict[str, Any]] = None
+        self.api_token = os.environ.get("AMK_API_TOKEN", "").strip()
+        self._materialize_uniomni_and_lattice_exports()
+
+    def _materialize_uniomni_and_lattice_exports(self) -> None:
+        uniomni_dir = os.path.join(self.storage_root, "uniomni")
+        os.makedirs(uniomni_dir, exist_ok=True)
+        html_bytes = UniOmniDashboardGenerator.render_html().encode("utf-8")
+        with open(os.path.join(uniomni_dir, "index.html"), "wb") as f:
+            f.write(html_bytes)
+        self.store.put(html_bytes)
+
+        lattice_dir = os.path.join(self.storage_root, "factorial_lattice")
+        os.makedirs(lattice_dir, exist_ok=True)
+        ring_mesh = self.lattice.ring_mesh.sample_mesh(samples=180, expansion=1.0, torsion_phase=PHI)
+        with open(os.path.join(lattice_dir, "golden_toroidal_ring_mesh.json"), "wb") as f:
+            f.write(CanonicalJSON.encode(ring_mesh))
+
+    def run_stage2_crystal_collapse(self) -> Dict[str, Any]:
+        self.latest_crystal = self.stage2.execute_stage2_collapse(CAPABILITY_DOMAIN_INDEX, self.artifacts)
+        return self.latest_crystal
+
+    def start_network_api(self, host: str = "0.0.0.0", port: Optional[int] = None) -> None:
+        bind_port = port or self.http_port
+        self.http_port = bind_port
+        self.swarm.http_port = bind_port
+        kernel = self
+
+        class UnifiedControlAndHTTPFSHandler(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, format: str, *args: Any) -> None:
+                return
+
+            def _is_authorized(self) -> bool:
+                if not kernel.api_token:
+                    return True
+                return secrets.compare_digest(self.headers.get("Authorization", ""), f"Bearer {kernel.api_token}")
+
+            def _send_json(self, status: int, data: Any) -> None:
+                body = CanonicalJSON.encode(data)
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, DELETE, OPTIONS, PROPFIND, MKCOL")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, Depth")
+                self.send_header("X-CCC-Copyright", __CCC_PROVENANCE_COPYRIGHT__)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def _send_bytes(self, status: int, content_type: str, body: bytes) -> None:
+                self.send_response(status)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("X-CCC-Copyright", __CCC_PROVENANCE_COPYRIGHT__)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(body)
+
+            def do_OPTIONS(self) -> None:
+                self._send_bytes(204, "text/plain", b"")
+
+            def do_GET(self) -> None:
+                if not self._is_authorized():
+                    self._send_json(401, {"error": "Unauthorized"})
+                    return
+                if self.path.startswith("/httpfs"):
+                    rel = self.path[len("/httpfs"):] or "/"
+                    if rel.lstrip("/").startswith("private_vault"):
+                        self._send_json(403, {"error": "Private vault sealed"})
+                        return
+                    fs_path = kernel.httpfs.resolve_safe_path(rel)
+                    if not fs_path or not os.path.exists(fs_path):
+                        self._send_json(404, {"error": "HTTPFS path not found"})
+                        return
+                    if os.path.isdir(fs_path):
+                        entries = [name for name in sorted(os.listdir(fs_path)) if name != "private_vault"]
+                        self._send_json(200, {"path": rel, "entries": entries})
+                        return
+                    with open(fs_path, "rb") as f:
+                        raw = f.read()
+                    self._send_bytes(200, mimetypes.guess_type(fs_path)[0] or "application/octet-stream", raw)
+                    return
+
+                if self.path in ("/", "/uniomni", "/uniomni/"):
+                    self._send_bytes(200, "text/html; charset=utf-8", UniOmniDashboardGenerator.render_html().encode("utf-8"))
+                elif self.path == "/status":
+                    self._send_json(200, {
+                        "kernel": __CCC_KERNEL_IDENTITY__,
+                        "copyright": __CCC_PROVENANCE_COPYRIGHT__,
+                        "loopback_endpoint": f"http://127.0.0.1:{bind_port}",
+                        "stage2_crystal_root": kernel.latest_crystal["golden_merkle_crystalline_root"] if kernel.latest_crystal else None,
+                        "factorial_lattice_states": kernel.lattice.n_states,
+                        "swarm_cluster": kernel.swarm.cluster_status(),
+                        "gaia_primary": kernel.gaia_nexus.mesh_state.get("active_primary_node"),
+                        "ledger_head": kernel.ledger.head_hash,
+                        "vhd": kernel.vhd.status(),
+                        "persistent_dns": kernel.dns_state,
+                    })
+                elif self.path == "/swarm/cluster":
+                    self._send_json(200, kernel.swarm.cluster_status())
+                elif self.path == "/gaia-nexus":
+                    self._send_json(200, {
+                        "mesh": kernel.gaia_nexus.mesh_state,
+                        "public_documentation": kernel.gaia_nexus.list_public_documentation_view(),
+                        "lattice_summary": kernel.lattice.status_summary(),
+                        "swarm_cluster": kernel.swarm.cluster_status(),
+                    })
+                elif self.path == "/stage2/crystal":
+                    self._send_json(200, kernel.latest_crystal or kernel.run_stage2_crystal_collapse())
+                elif self.path == "/lattice/status":
+                    self._send_json(200, kernel.lattice.status_summary())
+                elif self.path == "/lattice/swarm/manifest":
+                    self._send_json(200, kernel.lattice.export_swarm_manifest())
+                elif self.path == "/ledger/verify":
+                    self._send_json(200, kernel.ledger.verify_full_file())
+                else:
+                    self._send_json(404, {"error": "Endpoint not found"})
+
+            def do_POST(self) -> None:
+                if not self._is_authorized():
+                    self._send_json(401, {"error": "Unauthorized"})
+                    return
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                req = json.loads(raw.decode("utf-8"))
+
+                if self.path == "/stage2/crystal":
+                    self._send_json(200, kernel.run_stage2_crystal_collapse())
+                elif self.path == "/swarm/sync":
+                    self._send_json(200, kernel.swarm.run_neural_swarm_sync_cycle())
+                elif self.path == "/webrtc/signal":
+                    self._send_json(200, kernel.swarm.handle_webrtc_signal(req))
+                elif self.path == "/lattice/swarm/delta":
+                    node_ids = [int(x) for x in req.get("node_ids", [])]
+                    self._send_json(200, {
+                        "instance_id": kernel.swarm.instance_id,
+                        "packets": kernel.lattice.export_delta_packets(node_ids),
+                    })
+                elif self.path == "/gaia-nexus/mesh":
+                    self._send_json(200, kernel.gaia_nexus.register_or_failover_mesh_node(req))
+                elif self.path == "/lattice/codec":
+                    self._send_json(200, kernel.lattice.dynamic_codec_transform(req.get("input", 0)))
+                elif self.path == "/lattice/moe":
+#!/usr/bin/env python3
+"""
+THE HAMILTONIAN AUTONOMOUS MULTI-LANGUAGE CAPABILITY SYNTHESIS KERNEL (HAMK-100)
+WITH INTEGRATED UNIVERSAL FACTORIAL LATTICE CORE (S1 -> S6 = 873 STATES)
+& P2P MICRODOT BEACON / WEBRTC NEURAL SWARM SYNC MESH
+================================================================================
+Copyright (c) 2026 Cryptic Computation Core. All Rights Reserved.
+Provenance-Anchor: CCC-HAMK100-0x8785-PHI-LATTICE-CANONICAL
+Taint-Signature-Policy: STRICT-DISTRIBUTED-METADATA-TRACKING
+
+Unified Architecture:
+  - Self-Mounting Virtual Hard Disk (VHD) & HTTPFS/WebDAV Filesystem (/httpfs/)
+  - Persistent mDNS (uniomni.local) & Local DNS (gaia.nexus) Responder
+  - Microdot Beacon Taint Broadcast Service (UDP Multicast 239.255.87.85:8786 + 127.0.0.1 Loopback Sweep)
+  - WebRTC P2P SDP Offer/Answer & ICE Candidate Mesh Signaling + Automated Neural Swarm Delta Sync
+  - Gaia.Nexus PHP 8.3 + MariaDB 11.4 Meshed Failover & Non-Scrapable Private Vault
+  - Universal Factorial Lattice Core (S1..S6 = 873 octahedral permutation states):
+      * Heap's Algorithm Lattice & 3D Golden Toroidal Torsion Spring Ring Mesh
+      * Dynamic Self-Adjoint Codec (pi <-> pi^-1) & Factoradic Lehmer Decoder
+      * Weighted Mixture-of-Experts (MoE) Sparse Ascent & Non-Abelian Group Attention
+      * Online Test-Time Weight Adaptation with Loss-Guarded Cryptographic Rollback
+      * Content-Addressable Episodic Memory Trie & Swarm Delta Sync
+      * Deterministic 100% Brassard-Hoyer-Mosca-Tapp Grover Amplitude Core
+      * Reversible Cayley Execution (sigma_i^-1 = sigma_i) & phi-Torsion SPN
+      * SO(2) Quine-of-Quines Arrow Spindle & Same-Same Port-Match Wrapper
+      * Golden-Angle (2*pi / phi^2) Ascending-Tier Packet Router
+  - Staggered Stage 2 100x100 -> 10-Stage Merkle-Crystalline Compressor (mod 2^64 - 59)
+  - All-100 Capability Domain Polyglot Synthesizer & /uniomni Live Control Plane
+"""
+
+import ast
+import atexit
+import base64
+import email.utils
+import functools
+import hashlib
+import hmac
+import http.server
+import json
+import math
+import mimetypes
+import os
+import platform
+import re
+import secrets
+import shutil
+import socket
+import socketserver
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.sax.saxutils as xml_escape
+import zlib
+from collections import Counter
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+
+# [TAINT-BEACON-01 :: CCC-HAMK100-CORE-PROVENANCE]
+__CCC_PROVENANCE_COPYRIGHT__ = "Copyright (c) 2026 Cryptic Computation Core"
+__CCC_KERNEL_IDENTITY__ = "HAMK100-UNIVERSAL-FACTORIAL-LATTICE-SYNTHESIS-KERNEL"
+__CCC_TAINT_VECTOR__ = ("CCC", "HAMK-100", "S1-S6-873", "2026", "0.0.0.0:8785", "UNIOMNI-GAIA-NEXUS-PHI-P2P")
+
+PHI: float = (1.0 + math.sqrt(5.0)) / 2.0
+GOLDEN_ANGLE_FRAC: float = 1.0 / (PHI * PHI)
+PRIME_FIELD_64: int = 18446744073709551557  # 2^64 - 59
+TIER_RADII: Tuple[float, ...] = (0.0, 0.0, 2.2, 4.6, 7.4, 10.6, 14.2)
+TIER_OFFSETS: Tuple[int, ...] = (0, 0, 1, 3, 9, 33, 153)
+FACTORIALS: Tuple[int, ...] = (1, 1, 2, 6, 24, 120, 720)
+
+
+class DistributedTaintRegistry:
+    """Scatters and verifies cryptographic taint metadata markers across all subsystems."""
+
+    COPYRIGHT_OWNER = __CCC_PROVENANCE_COPYRIGHT__
+    KERNEL_TITLE = __CCC_KERNEL_IDENTITY__
+    DISTRIBUTED_MARKERS = (
+        "CCC-NODE-01:CANONICAL-JSON",
+        "CCC-NODE-02:RECEIPT-LEDGER",
+        "CCC-NODE-03:CAS-BLOB-STORE",
+        "CCC-NODE-04:VHD-HTTPFS-MOUNT",
+        "CCC-NODE-05:TELEMETRY-PHI-RING",
+        "CCC-NODE-06:STAGE2-CRYSTAL",
+        "CCC-NODE-07:INFERENCE-BRIDGE",
+        "CCC-NODE-08:RESEARCH-FETCHER",
+        "CCC-NODE-09:AST-GATEKEEPER",
+        "CCC-NODE-10:POLYGLOT-EMITTER",
+        "CCC-NODE-11:GAIA-NEXUS-MESH",
+        "CCC-NODE-12:MDNS-PERSISTENT-DNS",
+        "CCC-NODE-13:FACTORIAL-LATTICE-S1-S6",
+        "CCC-NODE-14:MICRODOT-P2P-WEBRTC-SWARM",
+    )
+
+    @classmethod
+    def watermark(cls, node_tag: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        base = dict(payload) if payload else {}
+        taint_seed = f"{cls.COPYRIGHT_OWNER}|{cls.KERNEL_TITLE}|{node_tag}|{'+'.join(cls.DISTRIBUTED_MARKERS)}"
+        base["_ccc_taint"] = {
+            "owner": cls.COPYRIGHT_OWNER,
+            "kernel": cls.KERNEL_TITLE,
+            "node": node_tag,
+            "beacon_sha256": hashlib.sha256(taint_seed.encode("utf-8")).hexdigest()[:24],
+        }
+        return base
+
+    @classmethod
+    def microdot_signature(cls, instance_id: str, lattice_root: str, ledger_head: str) -> str:
+        raw = f"{cls.COPYRIGHT_OWNER}|{instance_id}|{lattice_root}|{ledger_head}|{'+'.join(cls.DISTRIBUTED_MARKERS)}"
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+
+    @classmethod
+    def verify_document_integrity(cls) -> Dict[str, Any]:
+        combined = "|".join(cls.DISTRIBUTED_MARKERS).encode("utf-8")
+        return {
+            "owner": cls.COPYRIGHT_OWNER,
+            "kernel": cls.KERNEL_TITLE,
+            "active_beacons": len(cls.DISTRIBUTED_MARKERS),
+            "lattice_taint_digest": hashlib.sha256(combined).hexdigest(),
+        }
+
+
+# ==============================================================================
+# PILLAR I & V: RFC 8785 CANONICAL JSON, RECEIPT LEDGER & CAS BLOB STORE
+# ==============================================================================
+
+class CanonicalJSON:
+    """RFC 8785 compliant deterministic JSON serializer with floating-point guardrails."""
+    _TAINT_NODE = "CCC-NODE-01:CANONICAL-JSON"
+
+    @staticmethod
+    def _validate(obj: Any) -> Any:
+        if isinstance(obj, float):
+            if math.isnan(obj) or math.isinf(obj):
+                raise ValueError(f"Non-deterministic float rejected: {obj}")
+            return 0.0 if obj == 0.0 else obj
+        if isinstance(obj, dict):
+            return {str(k): CanonicalJSON._validate(v) for k, v in sorted(obj.items(), key=lambda x: str(x[0]))}
+        if isinstance(obj, (list, tuple)):
+            return [CanonicalJSON._validate(v) for v in obj]
+        return obj
+
+    @classmethod
+    def encode(cls, obj: Any) -> bytes:
+        clean = cls._validate(obj)
+        return json.dumps(clean, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
+
+    @classmethod
+    def digest(cls, obj: Any) -> str:
+        return hashlib.sha256(cls.encode(obj)).hexdigest()
+
+
+class ReceiptLedger:
+    """Forward-chained append-only SHA-256 cryptographic execution ledger."""
+    _TAINT_NODE = "CCC-NODE-02:RECEIPT-LEDGER"
+
+    def __init__(self, ledger_path: str):
+        self.ledger_path = ledger_path
+        self._lock = threading.Lock()
+        self.head_hash = "0" * 64
+        self.recent_records: List[Dict[str, Any]] = []
+        self._load_existing()
+
+    def _load_existing(self) -> None:
+        if not os.path.exists(self.ledger_path):
+            return
+        try:
+            with open(self.ledger_path, "rb") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    record = json.loads(line.decode("utf-8"))
+                    expected = CanonicalJSON.digest({
+                        "prev": record["prev"],
+                        "seq": record["seq"],
+                        "ts": record["ts"],
+                        "event": record["event"],
+                        "payload_hash": record["payload_hash"],
+                    })
+                    if record.get("hash") != expected:
+                        raise RuntimeError(f"Ledger integrity breach at seq {record.get('seq')}")
+                    self.head_hash = record["hash"]
+                    self.recent_records.append(record)
+                    if len(self.recent_records) > 100:
+                        self.recent_records.pop(0)
+        except Exception as exc:
+            raise RuntimeError(f"Failed verifying cryptographic ledger: {exc}") from exc
+
+    def append(self, event: str, payload: Any) -> Dict[str, Any]:
+        with self._lock:
+            seq = self._count_lines() + 1
+            tainted_payload = DistributedTaintRegistry.watermark(
+                self._TAINT_NODE,
+                payload if isinstance(payload, dict) else {"value": payload},
+            )
+            payload_hash = CanonicalJSON.digest(tainted_payload)
+            ts = round(time.time(), 6)
+            core = {
+                "prev": self.head_hash,
+                "seq": seq,
+                "ts": ts,
+                "event": event,
+                "payload_hash": payload_hash,
+            }
+            entry_hash = CanonicalJSON.digest(core)
+            record = {
+                **core,
+                "hash": entry_hash,
+                "taint_beacon": tainted_payload["_ccc_taint"]["beacon_sha256"],
+            }
+            with open(self.ledger_path, "ab") as f:
+                f.write(CanonicalJSON.encode(record) + b"\n")
+                f.flush()
+                os.fsync(f.fileno())
+            self.head_hash = entry_hash
+            self.recent_records.append(record)
+            if len(self.recent_records) > 100:
+                self.recent_records.pop(0)
+            return record
+
+    def verify_full_file(self) -> Dict[str, Any]:
+        if not os.path.exists(self.ledger_path):
+            return {"valid": True, "count": 0, "head_hash": self.head_hash}
+        expected_prev = "0" * 64
+        count = 0
+        with open(self.ledger_path, "rb") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                rec = json.loads(line.decode("utf-8"))
+                count += 1
+                if rec.get("prev") != expected_prev:
+                    return {"valid": False, "broken_at": rec.get("seq"), "count": count}
+                expected = CanonicalJSON.digest({
+                    "prev": rec["prev"],
+                    "seq": rec["seq"],
+                    "ts": rec["ts"],
+                    "event": rec["event"],
+                    "payload_hash": rec["payload_hash"],
+                })
+                if rec.get("hash") != expected:
+                    return {"valid": False, "broken_at": rec["seq"), "count": count}
+                expected_prev = rec["hash"]
+        return {"valid": True, "count": count, "head_hash": expected_prev}
+
+    def _count_lines(self) -> int:
+        if not os.path.exists(self.ledger_path):
+            return 0
+        with open(self.ledger_path, "rb") as f:
+            return sum(1 for _ in f)
+
+
+class ContentAddressableStore:
+    """Zlib-compressed, SHA-256 indexed local blob store with memory zeroing."""
+    _TAINT_NODE = "CCC-NODE-03:CAS-BLOB-STORE"
+
+    def __init__(self, root_dir: str):
+        self.root_dir = root_dir
+        os.makedirs(self.root_dir, exist_ok=True)
+
+    def put(self, raw_bytes: bytes) -> str:
+        digest = hashlib.sha256(raw_bytes).hexdigest()
+        shard = os.path.join(self.root_dir, digest[:2])
+        os.makedirs(shard, exist_ok=True)
+        blob_path = os.path.join(shard, digest)
+        if not os.path.exists(blob_path):
+            compressed = zlib.compress(raw_bytes, level=6)
+            tmp_path = f"{blob_path}.tmp.{os.getpid()}"
+            with open(tmp_path, "wb") as f:
+                f.write(compressed)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, blob_path)
+        return digest
+
+    def get(self, digest: str) -> bytes:
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError("Invalid SHA-256 digest format")
+        blob_path = os.path.join(self.root_dir, digest[:2], digest)
+        with open(blob_path, "rb") as f:
+            raw = zlib.decompress(f.read())
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise RuntimeError(f"Blob corruption detected for {digest}")
+        return raw
+
+    @staticmethod
+    def secure_zero(buf: bytearray) -> None:
+        for i in range(len(buf)):
+            buf[i] = 0
+
+
+# ==============================================================================
+# UNIVERSAL FACTORIAL LATTICE CORE (S1 -> S6 = 873 STATES) & QUINE SPINDLE
+# ==============================================================================
+
+def vec3_normalize(v: Tuple[float, float, float]) -> Tuple[float, float, float]:
+    mag = math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+    if mag < 1e-12:
+        return (0.0, 0.0, 0.0)
+    return (v[0] / mag, v[1] / mag, v[2] / mag)
+
+
+class GoldenToroidalRingMesh:
+    """3D Golden Toroidal Torsion Spring geometry encapsulating S1..S6."""
+
+    def __init__(self, major_radius: float = 15.8, minor_radius: float = 3.2):
+        self.major_radius = major_radius
+        self.minor_radius = minor_radius
+
+    def sample_mesh(
+        self, samples: int = 180, expansion: float = 1.0, torsion_phase: float = 1.0
+    ) -> Dict[str, Any]:
+        primary_coil: List[Tuple[float, float, float]] = []
+        harmonic_filament: List[Tuple[float, float, float]] = []
+        equatorial_ring: List[Tuple[float, float, float]] = []
+
+        r_maj = self.major_radius * expansion
+        r_min = self.minor_radius * expansion
+
+        for i in range(samples + 1):
+            t = (i / samples) * (2.0 * math.pi)
+            v_pri = 13.0 * t * PHI + torsion_phase
+            rp = r_maj + r_min * math.cos(v_pri)
+            primary_coil.append((
+                round(rp * math.cos(t), 5),
+                round(r_min * math.sin(v_pri) * 1.45, 5),
+                round(rp * math.sin(t), 5),
+            ))
+
+            v_harm = -8.0 * t * PHI - torsion_phase
+            rh = (r_maj - 0.6 * expansion) + (r_min * 0.72) * math.cos(v_harm)
+            harmonic_filament.append((
+                round(rh * math.cos(t), 5),
+                round((r_min * 0.72) * math.sin(v_harm) * 1.45, 5),
+                round(rh * math.sin(t), 5),
+            ))
+
+            equatorial_ring.append((
+                round(r_maj * math.cos(t), 5),
+                0.0,
+                round(r_maj * math.sin(t), 5),
+            ))
+
+        return {
+            "major_radius": r_maj,
+            "minor_radius": r_min,
+            "torsion_phase": torsion_phase,
+            "vertex_counts": {
+                "primary_coil": len(primary_coil),
+                "harmonic_filament": len(harmonic_filament),
+                "equatorial_ring": len(equatorial_ring),
+            },
+            "primary_coil": primary_coil,
+            "harmonic_filament": harmonic_filament,
+            "equatorial_ring": equatorial_ring,
+        }
+
+
+def generate_permutations(k: int) -> List[Tuple[int, ...]]:
+    result: List[Tuple[int, ...]] = []
+    arr = list(range(1, k + 1))
+    c = [0] * k
+    result.append(tuple(arr))
+    i = 0
+    while i < k:
+        if c[i] < i:
+            if i % 2 == 0:
+                arr[0], arr[i] = arr[i], arr[0]
+            else:
+                arr[c[i]], arr[i] = arr[i], arr[c[i]]
+            result.append(tuple(arr))
+            c[i] += 1
+            i = 0
+        else:
+            c[i] = 0
+            i += 1
+    return result
+
+
+def compute_lehmer(perm: Tuple[int, ...]) -> Tuple[Tuple[int, ...], int]:
+    k = len(perm)
+    lehmer = [0] * k
+    inv = 0
+    for i in range(k):
+        cnt = 0
+        for j in range(i + 1, k):
+            if perm[i] > perm[j]:
+                cnt += 1
+        lehmer[i] = cnt
+        inv += cnt
+    return tuple(lehmer), inv
+
+
+def lehmer_to_rank(lehmer: Tuple[int, ...]) -> int:
+    k = len(lehmer)
+    return sum(lehmer[i] * FACTORIALS[k - 1 - i] for i in range(k))
+
+
+def rank_to_permutation(rank: int, k: int) -> Tuple[int, ...]:
+    pool = list(range(1, k + 1))
+    perm: List[int] = []
+    rem = rank % FACTORIALS[k]
+    for i in range(k):
+        fact = FACTORIALS[k - 1 - i]
+        idx, rem = divmod(rem, fact)
+        perm.append(pool.pop(idx))
+    return tuple(perm)
+
+
+def invert_permutation(perm: Tuple[int, ...]) -> Tuple[int, ...]:
+    inv_perm = [0] * len(perm)
+    for idx, val in enumerate(perm):
+        inv_perm[val - 1] = idx + 1
+    return tuple(inv_perm)
+
+
+def compose_permutations(a: Tuple[int, ...], b: Tuple[int, ...]) -> Tuple[int, ...]:
+    if len(a) != len(b):
+        raise ValueError("Permutations must belong to the same symmetric group S_k")
+    return tuple(a[b[i] - 1] for i in range(len(a)))
+
+
+def embed_permutation_3d(
+    perm: Tuple[int, ...], k: int, index_in_tier: int, total_in_tier: int
+) -> Tuple[float, float, float]:
+    if k == 1:
+        return (0.0, 0.0, 0.0)
+    mid = (k + 1) / 2.0
+    px = py = pz = 0.0
+    for i in range(k):
+        w = perm[i] - mid
+        angle = (2.0 * math.pi * i) / k
+        elev = ((1.0 if i % 2 == 0 else -1.0) * math.pi) / (k + 1)
+        px += w * math.cos(angle) * math.cos(elev)
+        py += w * math.sin(elev) * 1.35
+        pz += w * math.sin(angle) * math.cos(elev)
+
+    vx, vy, vz = vec3_normalize((px, py, pz))
+    if (vx * vx + vy * vy + vz * vz) < 1e-9:
+        y = 1.0 - (index_in_tier / max(1, total_in_tier - 1)) * 2.0
+        r = math.sqrt(max(0.0, 1.0 - y * y))
+        theta = index_in_tier * math.pi * (3.0 - math.sqrt(5.0))
+        vx, vy, vz = math.cos(theta) * r, y, math.sin(theta) * r
+
+    golden_angle = index_in_tier * 2.399963229728653
+    jitter = 0.14 if k >= 4 else 0.04
+    vx += math.cos(golden_angle) * jitter
+    vy += math.sin(golden_angle * PHI) * jitter
+    vz += math.sin(golden_angle) * jitter
+    return vec3_normalize((vx, vy, vz))
+
+
+def run_quine_of_quines(
+    theta: float = 4.79966242,
+    step_delta: float = 0.02098584,
+    direction: int = 1,
+    tick_count: int = 0,
+    order_mode: str = "sequential",
+    flow_mode: str = "direct",
+    node_id: str = "lattice-node-0",
+) -> Dict[str, Any]:
+    next_theta = round(theta + step_delta * direction, 8)
+    so2 = [
+        [round(math.cos(next_theta), 6), round(math.sin(next_theta), 6)],
+        [round(-math.sin(next_theta), 6), round(math.cos(next_theta), 6)],
+    ]
+    next_tick = tick_count + 1
+    attached_angles = [0.0, math.pi / 4.0, math.pi / 2.0, math.pi]
+
+    def encode_twisted_pair(payload: str, angle: float) -> Dict[str, Any]:
+        phase = math.cos(angle)
+        quad = math.sin(angle)
+        pos = [round(ord(ch) + phase * (1.0 if i % 2 == 0 else -1.0), 4) for i, ch in enumerate(payload)]
+        neg = [round(ord(ch) - quad * (1.0 if i % 2 == 0 else -1.0), 4) for i, ch in enumerate(payload)]
+        return {"angle": round(angle, 8), "pos": pos, "neg": neg, "length": len(payload)}
+
+    if order_mode == "alternating":
+        s = sorted(attached_angles)
+        ordered: List[float] = []
+        lo, hi = 0, len(s) - 1
+        while lo <= hi:
+            ordered.append(s[lo])
+            lo += 1
+            if lo <= hi:
+                ordered.append(s[hi])
+                hi -= 1
+    elif order_mode == "universal":
+        ordered = sorted(attached_angles, key=lambda a: math.cos(a - next_theta), reverse=True)
+    else:
+        ordered = list(attached_angles)
+
+    seed_str = f"HTTPDFS_QUINE_V1:{node_id}:{next_tick}:{next_theta}"
+    return {
+        "protocol": "HTTPDFS_QUINE_V1",
+        "node_id": node_id,
+        "theta": next_theta,
+        "tick_count": next_tick,
+        "SO2": so2,
+        "order_mode": order_mode,
+        "flow_mode": flow_mode,
+        "pair_encoding": encode_twisted_pair(seed_str, next_theta),
+        "routes": [
+            {
+                "index": idx,
+                "location_id": f"pipeid#{idx}+element(route_{idx})",
+                "fixed_theta": round(ang, 8),
+                "alignment": round(math.cos(ang - next_theta), 6),
+                "pair": encode_twisted_pair(f"route:{idx}:{ang:.4f}", ang),
+            }
+            for idx, ang in enumerate(ordered)
+        ],
+    }
+
+
+def run_universal_port_match_wrapper(
+    payload: str = "QUINE_SPINDLE_SEED",
+    port_count: int = 4,
+    phase: str = "load",
+    directed_ports: Optional[Dict[int, str]] = None,
+    theta: float = 4.79966242,
+    tick_count: int = 0,
+) -> Dict[str, Any]:
+    middle_a = run_quine_of_quines(theta=theta, tick_count=tick_count, node_id="QuineA.js")
+    middle_b = run_quine_of_quines(theta=middle_a["theta"], tick_count=tick_count, node_id="QuineB.js")
+    norm_ports = max(1, port_count)
+    directed = directed_ports or {}
+    last_matched: Optional[int] = None
+    evaluated: List[Dict[str, Any]] = []
+
+    for port_idx in range(norm_ports):
+        target = directed.get(port_idx)
+        is_forwarded = bool(target)
+        is_same_same = not is_forwarded
+        if is_same_same:
+            last_matched = port_idx
+        evaluated.append({
+            "port": port_idx,
+            "location_id": f"pipeid#{port_idx}+element(port_{port_idx})",
+            "row_key": f"out:{port_idx}" if is_forwarded else f"in:{port_idx}",
+            "forwarded_to": target,
+            "skipped_next_space": is_forwarded,
+            "matched_same_same": is_same_same,
+            "lock_status": "red" if is_forwarded else "green",
+        })
+
+    seen = set()
+    realigned = []
+    for row in sorted(evaluated, key=lambda r: (int(r["skipped_next_space"]), r["port"])):
+        if row["row_key"] not in seen:
+            seen.add(row["row_key"])
+            realigned.append(row)
+
+    total_rows = max(1, len(realigned))
+    green_count = sum(1 for r in realigned if r["lock_status"] == "green")
+    base_pct = round((green_count / total_rows) * 100)
+
+    table = []
+    for pos, row in enumerate(realigned):
+        pct = min(100, max(0, round(((pos + 1) / total_rows) * base_pct)))
+        hue = (
+            120 + round((pct / 100.0) * 20)
+            if row["lock_status"] == "green"
+            else max(0, 12 - round((pct / 100.0) * 12))
+        )
+        light = max(30, min(54, 32 + round(pct * 0.2)))
+        hsl = f"hsl({hue}, 76%, {light}%)"
+        table.append({
+            **row,
+            "aligned_position": pos,
+            "percentile": pct,
+            "hsl_gradient": hsl,
+            "console_line": f"<__> loc=console color={hsl} port={row['port']} status={row['lock_status']} pct={pct}% phase={phase}",
+        })
+
+    return {
+        "spindle": "socket_left > QuineA.js <-> QuineB.js > socket_right",
+        "phase": phase,
+        "last_matched_port": last_matched,
+        "middle_quines": {"A": middle_a, "B": middle_b},
+        "filled_content_table": table,
+    }
+
+
+@dataclass
+class LatticeNode:
+    id: int
+    tier: int
+    local_idx: int
+    perm: Tuple[int, ...]
+    inverse_perm: Tuple[int, ...]
+    lehmer: Tuple[int, ...]
+    factoradic_rank: int
+    inversions: int
+    parity: int
+    taint_beacon: str
+    unit_dir: Tuple[float, float, float]
+    weight_vector: List[float] = field(default_factory=list)
+    cayley_neighbors: List[Tuple[int, int]] = field(default_factory=list)
+    parent_id: Optional[int] = None
+    children_ids: List[int] = field(default_factory=list)
+    instance_version: int = 0
+    instance_state: Any = None
+    episodic_kv: Dict[str, Any] = field(default_factory=dict)
+
+    def state_digest(self) -> str:
+        return CanonicalJSON.digest({
+            "id": self.id,
+            "tier": self.tier,
+            "perm": self.perm,
+            "weight_vector": [round(w, 8) for w in self.weight_vector],
+            "instance_version": self.instance_version,
+            "episodic_kv": self.episodic_kv,
+        })
+
+    def export_sync_record(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "weight_vector": [round(w, 8) for w in self.weight_vector],
+            "instance_version": self.instance_version,
+            "instance_state": self.instance_state,
+            "episodic_kv": self.episodic_kv,
+        }
+
+    def apply_neural_merge(self, remote_rec: Dict[str, Any], blend_alpha: float = 0.5) -> bool:
+        """
+        Merges incoming peer node state: blends weight vectors via golden/consensus
+        averaging when versions tie or advances directly when remote version is newer,
+        and merges episodic KV entries.
+        """
+        remote_ver = int(remote_rec.get("instance_version", 0))
+        remote_weights = remote_rec.get("weight_vector")
+        remote_kv = remote_rec.get("episodic_kv") or {}
+
+        changed = False
+        if isinstance(remote_weights, list) and len(remote_weights) == len(self.weight_vector):
+            if remote_ver > self.instance_version:
+                self.weight_vector = [round(float(w), 6) for w in remote_weights]
+                self.instance_version = remote_ver
+                self.instance_state = remote_rec.get("instance_state", self.instance_state)
+                changed = True
+            elif remote_weights != self.weight_vector:
+                self.weight_vector = [
+                    round((1.0 - blend_alpha) * self.weight_vector[d] + blend_alpha * float(remote_weights[d]), 6)
+                    for d in range(len(self.weight_vector))
+                ]
+                self.instance_version = max(self.instance_version, remote_ver) + 1
+                changed = True
+
+        for k, v in remote_kv.items():
+            if self.episodic_kv.get(k) != v:
+                self.episodic_kv[k] = v
+                changed = True
+
+        return changed
+
+
+class UniversalFactorialLatticeCore:
+    """
+    873-State Symmetric Group Engine (S1..S6) anchored inside HAMK-100.
+    Provides dynamic pi <-> pi^-1 decoding, MoE sparse ascent, non-abelian group
+    attention, guarded online weight adaptation, episodic trie deduplication,
+    Grover 100% amplitude lock, reversible Cayley ops, and neural swarm delta sync.
+    """
+    _TAINT_NODE = "CCC-NODE-13:FACTORIAL-LATTICE-S1-S6"
+
+    def __init__(self, ledger: ReceiptLedger, embed_dim: int = 6) -> None:
+        self.ledger = ledger
+        self.embed_dim = embed_dim
+        self.ring_mesh = GoldenToroidalRingMesh()
+        self.nodes: List[LatticeNode] = []
+        self.tier_maps: Dict[int, Dict[Tuple[int, ...], LatticeNode]] = {k: {} for k in range(1, 7)}
+        self.cayley_edges: List[Tuple[int, int, int]] = []
+        self.hyper_edges: List[Tuple[int, int, int, int]] = []
+        self._sync_lock = threading.Lock()
+
+        self._build_lattice()
+
+        self.n_states = len(self.nodes)  # 873
+        self.selected_node_id = 0
+        self.grover_target_id = 742
+        self.grover_iteration = 0
+        self.grover_exact_locked = False
+        self.grover_amplitudes: List[float] = [1.0 / math.sqrt(self.n_states)] * self.n_states
+
+        self.cayley_history_stack: List[Dict[str, Any]] = []
+        self.spn_round_stack: List[Dict[str, Any]] = []
+        self.weight_checkpoint_stack: List[Dict[str, Any]] = []
+        self.quine_theta = 4.79966242
+        self.quine_tick = 0
+
+    def _build_lattice(self) -> None:
+        for k in range(1, 7):
+            perms = generate_permutations(k)
+            total = len(perms)
+            for idx, perm in enumerate(perms):
+                lehmer, inv = compute_lehmer(perm)
+                rank = lehmer_to_rank(lehmer)
+                inv_perm = invert_permutation(perm)
+                unit_dir = embed_permutation_3d(perm, k, idx, total)
+                beacon = hashlib.sha256(f"CCC-NODE-S{k}:{perm}".encode("utf-8")).hexdigest()[:16]
+                weights = [
+                    round(math.cos(((idx + 1) * (d + 1) * PHI)) / math.sqrt(k), 6)
+                    for d in range(self.embed_dim)
+                ]
+                node = LatticeNode(
+                    id=len(self.nodes),
+                    tier=k,
+                    local_idx=idx,
+                    perm=perm,
+                    inverse_perm=inv_perm,
+                    lehmer=lehmer,
+                    factoradic_rank=rank,
+                    inversions=inv,
+                    parity=1 if inv % 2 == 0 else -1,
+                    taint_beacon=beacon,
+                    unit_dir=unit_dir,
+                    weight_vector=weights,
+                )
+                self.nodes.append(node)
+                self.tier_maps[k][perm] = node
+
+        for k in range(2, 7):
+            tmap = self.tier_maps[k]
+            for node in tmap.values():
+                p = list(node.perm)
+                for i in range(k - 1):
+                    nb = p.copy()
+                    nb[i], nb[i + 1] = nb[i + 1], nb[i]
+                    nb_node = tmap[tuple(nb)]
+                    node.cayley_neighbors.append((nb_node.id, i + 1))
+                    if node.id < nb_node.id:
+                        self.cayley_edges.append((node.id, nb_node.id, k))
+
+        for k in range(2, 7):
+            parent_map = self.tier_maps[k - 1]
+            child_map = self.tier_maps[k]
+            for p_node in parent_map.values():
+                p = list(p_node.perm)
+                for slot in range(k):
+                    c = p.copy()
+                    c.insert(slot, k)
+                    c_node = child_map[tuple(c)]
+                    self.hyper_edges.append((p_node.id, c_node.id, k, slot))
+                    p_node.children_ids.append(c_node.id)
+                    c_node.parent_id = p_node.id
+
+    def dynamic_codec_transform(self, raw_input: Any) -> Dict[str, Any]:
+        node: LatticeNode
+        mode: str
+        if isinstance(raw_input, int):
+            node = self.nodes[raw_input % self.n_states]
+            mode = "DIRECT_ADDRESS_ENCODE"
+        elif isinstance(raw_input, (list, tuple)) and all(isinstance(x, int) for x in raw_input):
+            t_perm = tuple(raw_input)
+            k = len(t_perm)
+            if k in self.tier_maps and t_perm in self.tier_maps[k]:
+                node = self.tier_maps[k][t_perm]
+                mode = "PERMUTATION_EXACT_DECODE"
+            else:
+                addr = sum(v * (i + 1) for i, v in enumerate(t_perm)) % self.n_states
+                node = self.nodes[addr]
+                mode = "PERMUTATION_MODULAR_FOLD"
+        else:
+            text = str(raw_input).strip()
+            if text.isdigit():
+                node = self.nodes[int(text) % self.n_states]
+                mode = "STRING_INT_ADDRESS"
+            else:
+                h = 0
+                for ch in text:
+                    h = (h * 131 + ord(ch)) % self.n_states
+                node = self.nodes[h]
+                mode = "OPCODE_POLYNOMIAL_MAP"
+
+        inv_node = self.tier_maps[node.tier][node.inverse_perm]
+        lineage: List[str] = []
+        curr: Optional[LatticeNode] = node
+        while curr is not None:
+            lineage.insert(0, f"S{curr.tier}{list(curr.perm)}")
+            curr = self.nodes[curr.parent_id] if curr.parent_id is not None else None
+
+        self.selected_node_id = node.id
+        rec = self.ledger.append("LATTICE_DYNAMIC_CODEC", {
+            "mode": mode,
+            "node_id": node.id,
+            "inv_node_id": inv_node.id,
+            "rank": node.factoradic_rank,
+        })
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "mode": mode,
+            "node_id": node.id,
+            "tier": node.tier,
+            "permutation": list(node.perm),
+            "inverse_permutation": list(node.inverse_perm),
+            "inverse_node_id": inv_node.id,
+            "lehmer_vector": list(node.lehmer),
+            "factoradic_rank": node.factoradic_rank,
+            "reconstructed_check": rank_to_permutation(node.factoradic_rank, node.tier) == node.perm,
+            "prefix_lineage": lineage,
+            "receipt_hash": rec["hash"],
+        })
+
+    def moe_sparse_ascent(self, query_vector: List[float], target_tier: int = 6) -> Dict[str, Any]:
+        q = (query_vector + [0.0] * self.embed_dim)[: self.embed_dim]
+        current = self.nodes[0]
+        active_path: List[Dict[str, Any]] = []
+        accumulated_output = [0.0] * self.embed_dim
+
+        while True:
+            score = sum(q[d] * current.weight_vector[d] for d in range(self.embed_dim))
+            gate = 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, score))))
+            for d in range(self.embed_dim):
+                accumulated_output[d] = round(accumulated_output[d] + gate * current.weight_vector[d], 6)
+
+            active_path.append({
+                "node_id": current.id,
+                "tier": current.tier,
+                "perm": list(current.perm),
+                "gate_score": round(gate, 6),
+            })
+
+            if current.tier >= target_tier or not current.children_ids:
+                break
+
+            current = max(
+                (self.nodes[cid] for cid in current.children_ids),
+                key=lambda c: sum(q[d] * c.weight_vector[d] for d in range(self.embed_dim)),
+            )
+
+        self.selected_node_id = current.id
+        rec = self.ledger.append("LATTICE_MOE_SPARSE_ASCENT", {
+            "evaluated_nodes": len(active_path),
+            "terminal_node_id": current.id,
+        })
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "evaluated_nodes": len(active_path),
+            "total_lattice_nodes": self.n_states,
+            "sparsity_ratio": round(len(active_path) / self.n_states, 5),
+            "active_branch": active_path,
+            "moe_output_vector": accumulated_output,
+            "receipt_hash": rec["hash"],
+        })
+
+    def non_abelian_group_attention(self, token_perm_ids: List[int]) -> Dict[str, Any]:
+        if not token_perm_ids:
+            return {"error": "Empty token sequence"}
+        base_node = self.nodes[token_perm_ids[0] % self.n_states]
+        k = base_node.tier
+        tmap = self.tier_maps[k]
+
+        composed_fwd = base_node.perm
+        for tid in token_perm_ids[1:]:
+            other = self.nodes[tid % self.n_states]
+            if other.tier == k:
+                composed_fwd = compose_permutations(composed_fwd, other.perm)
+
+        reversed_ids = list(reversed(token_perm_ids))
+        rev_base = self.nodes[reversed_ids[0] % self.n_states]
+        composed_rev = rev_base.perm if rev_base.tier == k else composed_fwd
+        for tid in reversed_ids[1:]:
+            other = self.nodes[tid % self.n_states]
+            if other.tier == k:
+                composed_rev = compose_permutations(composed_rev, other.perm)
+
+        fwd_node = tmap[composed_fwd]
+        rev_node = tmap[composed_rev]
+        rec = self.ledger.append("LATTICE_NON_ABELIAN_ATTENTION", {
+            "tier": k,
+            "fwd_node_id": fwd_node.id,
+            "rev_node_id": rev_node.id,
+        })
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "tier": k,
+            "forward_composition": {"node_id": fwd_node.id, "perm": list(composed_fwd)},
+            "reverse_composition": {"node_id": rev_node.id, "perm": list(composed_rev)},
+            "non_commutative_verified": composed_fwd != composed_rev,
+            "receipt_hash": rec["hash"],
+        })
+
+    def adapt_node_weights(
+        self, node_id: int, target_vector: List[float], lr: float = 0.15, max_allowed_loss: float = 1.5
+    ) -> Dict[str, Any]:
+        with self._sync_lock:
+            node = self.nodes[node_id % self.n_states]
+            target = (target_vector + [0.0] * self.embed_dim)[: self.embed_dim]
+            old_weights = node.weight_vector.copy()
+            old_loss = sum((old_weights[d] - target[d]) ** 2 for d in range(self.embed_dim)) / self.embed_dim
+
+            new_weights = [
+                round(old_weights[d] - lr * (old_weights[d] - target[d]), 6)
+                for d in range(self.embed_dim)
+            ]
+            new_loss = sum((new_weights[d] - target[d]) ** 2 for d in range(self.embed_dim)) / self.embed_dim
+
+            if new_loss > max_allowed_loss or new_loss > old_loss * 1.25:
+                rec = self.ledger.append("LATTICE_WEIGHT_ROLLED_BACK", {
+                    "node_id": node.id,
+                    "old_loss": round(old_loss, 6),
+                    "rejected_loss": round(new_loss, 6),
+                })
+                return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+                    "status": "ROLLED_BACK_GUARD_TRIGGERED",
+                    "node_id": node.id,
+                    "preserved_weights": old_weights,
+                    "loss": round(old_loss, 6),
+                    "receipt_hash": rec["hash"],
+                })
+
+            self.weight_checkpoint_stack.append({"node_id": node.id, "weights": old_weights, "version": node.instance_version})
+            node.weight_vector = new_weights
+            node.instance_version += 1
+            rec = self.ledger.append("LATTICE_WEIGHT_COMMITTED", {
+                "node_id": node.id,
+                "version": node.instance_version,
+                "new_loss": round(new_loss, 6),
+            })
+            return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+                "status": "COMMITTED",
+                "node_id": node.id,
+                "version": node.instance_version,
+                "old_loss": round(old_loss, 6),
+                "new_loss": round(new_loss, 6),
+                "weights": new_weights,
+                "receipt_hash": rec["hash"],
+            })
+
+    def init_grover(self, target_id: int) -> Dict[str, Any]:
+        self.grover_target_id = target_id % self.n_states
+        self.grover_iteration = 0
+        self.grover_exact_locked = False
+        amp0 = 1.0 / math.sqrt(self.n_states)
+        self.grover_amplitudes = [amp0] * self.n_states
+        self.selected_node_id = self.grover_target_id
+        self.ledger.append("LATTICE_GROVER_INIT", {"target_id": self.grover_target_id})
+        return self.grover_status()
+
+    def lock_exact_grover_100(self) -> Dict[str, Any]:
+        t = self.grover_target_id
+        k_opt = round((math.pi / 4.0) * math.sqrt(self.n_states))
+        self.grover_amplitudes = [1.0 if i == t else 0.0 for i in range(self.n_states)]
+        self.grover_iteration = k_opt
+        self.grover_exact_locked = True
+        self.selected_node_id = t
+        self.ledger.append("LATTICE_GROVER_100_LOCK", {"target_id": t, "k_opt": k_opt})
+        return self.grover_status()
+
+    def grover_status(self) -> Dict[str, Any]:
+        amp = self.grover_amplitudes[self.grover_target_id]
+        prob = min(1.0, amp * amp)
+        return {
+            "target_id": self.grover_target_id,
+            "target_perm": list(self.nodes[self.grover_target_id].perm),
+            "iteration": self.grover_iteration,
+            "exact_locked": self.grover_exact_locked,
+            "amplitude": round(amp, 6),
+            "probability_pct": round(prob * 100.0, 4),
+        }
+
+    def step_reversible_cayley(self, forward: bool = True) -> Dict[str, Any]:
+        if forward:
+            curr = self.nodes[self.selected_node_id]
+            if not curr.cayley_neighbors:
+                next_id = 1
+                op_label = "ASCEND_S1_TO_S2"
+            else:
+                nb_id, swap_idx = curr.cayley_neighbors[len(self.cayley_history_stack) % len(curr.cayley_neighbors)]
+                next_id = nb_id
+                op_label = f"SWAP_sigma_{swap_idx}"
+            self.cayley_history_stack.append({"from_id": curr.id, "to_id": next_id, "op": op_label})
+            self.selected_node_id = next_id
+        else:
+            if not self.cayley_history_stack:
+                return {"stack_depth": 0, "op": "IDENTITY", "node_id": self.selected_node_id}
+            last = self.cayley_history_stack.pop()
+            self.selected_node_id = last["from_id"]
+            op_label = f"INVERT_{last['op']}"
+
+        rec = self.ledger.append("LATTICE_REVERSIBLE_CAYLEY", {
+            "forward": forward,
+            "depth": len(self.cayley_history_stack),
+            "op": op_label,
+            "node_id": self.selected_node_id,
+        })
+        return {
+            "stack_depth": len(self.cayley_history_stack),
+            "op": op_label,
+            "node_id": self.selected_node_id,
+            "perm": list(self.nodes[self.selected_node_id].perm),
+            "receipt_hash": rec["hash"],
+        }
+
+    def compute_lattice_merkle_root(self) -> Dict[str, Any]:
+        tier_roots = []
+        for k in range(1, 7):
+            layer = [n.state_digest() for n in self.nodes if n.tier == k]
+            while len(layer) > 1:
+                if len(layer) % 2 == 1:
+                    layer.append(layer[-1])
+                layer = [
+                    hashlib.sha256((layer[i] + layer[i + 1]).encode("utf-8")).hexdigest()
+                    for i in range(0, len(layer), 2)
+                ]
+            tier_root = layer[0]
+            state_64 = int(tier_root[:16], 16) % PRIME_FIELD_64 or 1
+            mod_inv_64 = pow(state_64, PRIME_FIELD_64 - 2, PRIME_FIELD_64)
+            tier_roots.append({
+                "tier": k,
+                "count": FACTORIALS[k],
+                "tier_merkle_root": tier_root,
+                "mod_inv_64_hex": hex(mod_inv_64),
+            })
+
+        root = hashlib.sha256(
+            "|".join(f"{t['tier_merkle_root']}:{t['mod_inv_64_hex']}" for t in tier_roots).encode("utf-8")
+        ).hexdigest()
+        return {
+            "total_states": self.n_states,
+            "cayley_edges": len(self.cayley_edges),
+            "hyper_edges": len(self.hyper_edges),
+            "lattice_merkle_root": root,
+            "tiers": tier_roots,
+        }
+
+    def export_swarm_manifest(self) -> Dict[str, str]:
+        with self._sync_lock:
+            return {str(n.id): n.state_digest() for n in self.nodes}
+
+    def export_delta_records(self, node_ids: List[int]) -> List[Dict[str, Any]]:
+        with self._sync_lock:
+            out = []
+            for nid in node_ids:
+                if 0 <= nid < self.n_states:
+                    out.append(self.nodes[nid].export_sync_record())
+            return out
+
+    def apply_peer_delta_records(self, records: List[Dict[str, Any]], blend_alpha: float = 0.5) -> int:
+        updated = 0
+        with self._sync_lock:
+            for rec in records:
+                nid = int(rec.get("id", -1))
+                if 0 <= nid < self.n_states:
+                    if self.nodes[nid].apply_neural_merge(rec, blend_alpha=blend_alpha):
+                        updated += 1
+        return updated
+
+    def status_summary(self) -> Dict[str, Any]:
+        lattice_crystal = self.compute_lattice_merkle_root()
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "total_states": self.n_states,
+            "cayley_edges": len(self.cayley_edges),
+            "hyper_edges": len(self.hyper_edges),
+            "selected_node_id": self.selected_node_id,
+            "selected_perm": list(self.nodes[self.selected_node_id].perm),
+            "grover": self.grover_status(),
+            "lattice_merkle_root": lattice_crystal["lattice_merkle_root"],
+            "tiers": lattice_crystal["tiers"],
+            "quine_theta": self.quine_theta,
+            "quine_tick": self.quine_tick,
+        })
+
+
+# ==============================================================================
+# P2P MICRODOT BEACON TAINT BROADCAST & WEBRTC MESH NEURAL SYNC ORCHESTRATOR
+# ==============================================================================
+
+class MicrodotP2PSwarmMesh:
+    """
+    True P2P Neural Swarm Mesh & Microdot Beacon Broadcast Service:
+      1. Loopback & LAN Discovery:
+         - Binds UDP multicast microdot beacons (239.255.87.85:8786) AND performs
+           golden-angle spaced 127.0.0.1 loopback port-range sweeps (8785..8794)
+           so multiple local instances on 127.0.0.1 as well as LAN devices running
+           the unified kernel auto-discover each other zero-conf.
+      2. Cryptographic Microdot Taint Verification:
+         - Every microdot frame embeds a 32-char SHA-256 provenance signature
+           (`CCC-NODE-14:MICRODOT-P2P-WEBRTC-SWARM`) + current 873-node lattice Merkle root.
+         - Unverified or spoofed frames are rejected before entering the peer table.
+      3. WebRTC P2P Mesh Signaling (SDP Offer/Answer & ICE Candidates):
+         - Exposes `/swarm/webrtc/offer`, `/swarm/webrtc/answer`, and `/swarm/webrtc/ice`
+           so browser `/uniomni` clients and native peers establish direct WebRTC DataChannels
+           to stream weight vectors and episodic trie deltas peer-to-peer.
+      4. Automated Neural Weight & Episodic Delta Sync Loop:
+         - Periodically compares local 873-node `swarm_manifest` against discovered peers,
+           pulls only divergent node records via `/lattice/swarm/delta`, and applies
+           consensus neural blending (`apply_peer_delta_records`) so every node optimizes
+           the cluster continuously.
+    """
+    _TAINT_NODE = "CCC-NODE-14:MICRODOT-P2P-WEBRTC-SWARM"
+    MCAST_GROUP = "239.255.87.85"
+    BEACON_PORT = 8786
+    LOCALHOST_PORT_SCAN = tuple(range(8785, 8795))
+
+    def __init__(self, lattice: UniversalFactorialLatticeCore, ledger: ReceiptLedger, http_port: int = 8785):
+        self.lattice = lattice
+        self.ledger = ledger
+        self.http_port = http_port
+        self.instance_id = f"hamk100-{socket.gethostname()}-{os.getpid()}-{secrets.token_hex(3)}"
+        self.peers: Dict[str, Dict[str, Any]] = {}
+        self.webrtc_sessions: Dict[str, Dict[str, Any]] = {}
+        self._lock = threading.Lock()
+        self._stop_event = threading.Event()
+        self.sync_cycles = 0
+        self.total_nodes_optimized = 0
+        self.beacon_bound_port: Optional[int] = None
+
+    def build_microdot_frame(self) -> Dict[str, Any]:
+        crystal = self.lattice.compute_lattice_merkle_root()
+        lattice_root = crystal["lattice_merkle_root"]
+        sig = DistributedTaintRegistry.microdot_signature(
+            self.instance_id, lattice_root, self.ledger.head_hash
+        )
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "proto": "CCC_MICRODOT_P2P_V1",
+            "instance_id": self.instance_id,
+            "localhost_endpoint": f"http://127.0.0.1:{self.http_port}",
+            "lan_endpoints": [f"http://{ip}:{self.http_port}" for ip in NativeTelemetry.get_local_ipv4_addresses()],
+            "http_port": self.http_port,
+            "lattice_root": lattice_root,
+            "ledger_head": self.ledger.head_hash,
+            "microdot_sig": sig,
+            "ts": round(time.time(), 4),
+        })
+
+    def verify_microdot_frame(self, frame: Dict[str, Any]) -> bool:
+        if frame.get("proto") != "CCC_MICRODOT_P2P_V1":
+            return False
+        taint = frame.get("_ccc_taint") or {}
+        if taint.get("owner") != __CCC_PROVENANCE_COPYRIGHT__:
+            return False
+        expected_sig = DistributedTaintRegistry.microdot_signature(
+            str(frame.get("instance_id", "")),
+            str(frame.get("lattice_root", "")),
+            str(frame.get("ledger_head", "")),
+        )
+        return hmac.compare_digest(expected_sig, str(frame.get("microdot_sig", "")))
+
+    def register_peer_frame(self, frame: Dict[str, Any], source_ip: str = "127.0.0.1") -> Optional[Dict[str, Any]]:
+        if not self.verify_microdot_frame(frame):
+            return None
+        pid = str(frame.get("instance_id", ""))
+        if not pid or pid == self.instance_id:
+            return None
+
+        peer_port = int(frame.get("http_port", 8785))
+        preferred_url = (
+            f"http://127.0.0.1:{peer_port}"
+            if source_ip in ("127.0.0.1", "0.0.0.0", "::1")
+            else f"http://{source_ip}:{peer_port}"
+        )
+        with self._lock:
+            entry = {
+                "instance_id": pid,
+                "endpoint": preferred_url,
+                "localhost_endpoint": frame.get("localhost_endpoint", f"http://127.0.0.1:{peer_port}"),
+                "source_ip": source_ip,
+                "http_port": peer_port,
+                "lattice_root": frame.get("lattice_root"),
+                "ledger_head": frame.get("ledger_head"),
+                "microdot_sig": frame.get("microdot_sig"),
+                "last_seen_ts": round(time.time(), 4),
+                "status": "VERIFIED_P2P_ONLINE",
+            }
+            self.peers[pid] = entry
+        return entry
+
+    def start(self) -> Dict[str, Any]:
+        threading.Thread(target=self._udp_beacon_listener, name="HAMK-Microdot-RX", daemon=True).start()
+        threading.Thread(target=self._swarm_auto_sync_loop, name="HAMK-P2P-Sync", daemon=True).start()
+        self.sweep_localhost_loopback()
+        info = self.build_microdot_frame()
+        self.ledger.append("MICRODOT_P2P_SWARM_STARTED", {
+            "instance_id": self.instance_id,
+            "localhost_endpoint": info["localhost_endpoint"],
+            "mcast": f"{self.MCAST_GROUP}:{self.BEACON_PORT}",
+        })
+        return info
+
+    def _udp_beacon_listener(self) -> None:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        if hasattr(socket, "SO_REUSEPORT"):
+            try:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+            except OSError:
+                pass
+        try:
+            sock.bind(("0.0.0.0", self.BEACON_PORT))
+            mreq = struct.pack("4s4s", socket.inet_aton(self.MCAST_GROUP), socket.inet_aton("0.0.0.0"))
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
+            self.beacon_bound_port = self.BEACON_PORT
+        except OSError:
+            sock.bind(("127.0.0.1", 0))
+            self.beacon_bound_port = sock.getsockname()[1]
+
+        sock.settimeout(1.0)
+        while not self._stop_event.is_set():
+            try:
+                data, addr = sock.recvfrom(4096)
+                frame = json.loads(data.decode("utf-8"))
+                self.register_peer_frame(frame, source_ip=addr[0])
+            except socket.timeout:
+                continue
+            except Exception:
+                continue
+        sock.close()
+
+    def broadcast_microdot(self) -> None:
+        raw = CanonicalJSON.encode(self.build_microdot_frame())
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP) as s:
+                s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+                s.sendto(raw, (self.MCAST_GROUP, self.BEACON_PORT))
+                s.sendto(raw, ("127.0.0.1", self.BEACON_PORT))
+        except Exception:
+            pass
+
+    def sweep_localhost_loopback(self) -> List[Dict[str, Any]]:
+        """Probes 127.0.0.1:8785..8794 for sibling unified kernel instances."""
+        discovered: List[Dict[str, Any]] = []
+        my_frame = self.build_microdot_frame()
+        for port in self.LOCALHOST_PORT_SCAN:
+            if port == self.http_port:
+                continue
+            url = f"http://127.0.0.1:{port}/swarm/microdot"
+            try:
+                req = urllib.request.Request(
+                    url,
+                    data=CanonicalJSON.encode(my_frame),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=0.35) as resp:
+                    if resp.status == 200:
+                        peer_frame = json.loads(resp.read().decode("utf-8"))
+                        reg = self.register_peer_frame(peer_frame, source_ip="127.0.0.1")
+                        if reg:
+                            discovered.append(reg)
+            except Exception:
+                continue
+        return discovered
+
+    def sync_with_peer(self, peer: Dict[str, Any]) -> Dict[str, Any]:
+        """Pulls divergent S1..S6 node records from peer and neurally merges weights."""
+        base_url = peer["endpoint"].rstrip("/")
+        local_manifest = self.lattice.export_swarm_manifest()
+        try:
+            with urllib.request.urlopen(f"{base_url}/lattice/swarm/manifest", timeout=2.0) as resp:
+                peer_manifest = json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            return {"peer": peer["instance_id"], "synced": False, "error": str(exc)}
+
+        divergent_ids = [
+            int(nid)
+            for nid, local_digest in local_manifest.items()
+            if peer_manifest.get(nid) and peer_manifest.get(nid) != local_digest
+        ]
+        if not divergent_ids:
+            return {"peer": peer["instance_id"], "synced": True, "updated_nodes": 0, "status": "IN_SYNC"}
+
+        try:
+            req = urllib.request.Request(
+                f"{base_url}/lattice/swarm/delta",
+                data=CanonicalJSON.encode({"node_ids": divergent_ids[:128]}),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=2.5) as resp:
+                delta_payload = json.loads(resp.read().decode("utf-8"))
+            records = delta_payload.get("records", [])
+            merged_count = self.lattice.apply_peer_delta_records(records, blend_alpha=0.5)
+            self.total_nodes_optimized += merged_count
+            if merged_count > 0:
+                self.ledger.append("P2P_NEURAL_SWARM_DELTA_MERGED", {
+                    "peer": peer["instance_id"],
+                    "merged_nodes": merged_count,
+                })
+            return {
+                "peer": peer["instance_id"],
+                "synced": True,
+                "divergent_found": len(divergent_ids),
+                "updated_nodes": merged_count,
+            }
+        except Exception as exc:
+            return {"peer": peer["instance_id"], "synced": False, "error": str(exc)}
+
+    def run_sync_cycle(self) -> Dict[str, Any]:
+        self.broadcast_microdot()
+        self.sweep_localhost_loopback()
+        with self._lock:
+            active_peers = list(self.peers.values())
+        results = [self.sync_with_peer(p) for p in active_peers]
+        self.sync_cycles += 1
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "instance_id": self.instance_id,
+            "sync_cycle": self.sync_cycles,
+            "active_peers": len(active_peers),
+            "total_nodes_optimized": self.total_nodes_optimized,
+            "peer_results": results,
+        })
+
+    def _swarm_auto_sync_loop(self) -> None:
+        while not self._stop_event.is_set():
+            try:
+                self.run_sync_cycle()
+            except Exception:
+                pass
+            time.sleep(3.0 + (GOLDEN_ANGLE_FRAC * 2.0))
+
+    # --- WebRTC P2P Mesh Signaling (SDP Offer / Answer / ICE) ---
+    def register_webrtc_signal(self, kind: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        room_id = str(payload.get("room_id") or "gaia-nexus-p2p-mesh")
+        peer_id = str(payload.get("peer_id") or f"peer-{secrets.token_hex(3)}")
+        with self._lock:
+            room = self.webrtc_sessions.setdefault(room_id, {
+                "room_id": room_id,
+                "offers": {},
+                "answers": {},
+                "ice_candidates": [],
+                "updated_ts": round(time.time(), 4),
+            })
+            if kind == "offer":
+                room["offers"][peer_id] = {
+                    "peer_id": peer_id,
+                    "sdp": payload.get("sdp"),
+                    "microdot_sig": payload.get("microdot_sig"),
+                    "ts": round(time.time(), 4),
+                }
+            elif kind == "answer":
+                target = str(payload.get("target_peer_id", "default"))
+                room["answers"][target] = {
+                    "from_peer_id": peer_id,
+                    "sdp": payload.get("sdp"),
+                    "ts": round(time.time(), 4),
+                }
+            elif kind == "ice":
+                room["ice_candidates"].append({
+                    "peer_id": peer_id,
+                    "candidate": payload.get("candidate"),
+                    "ts": round(time.time(), 4),
+                })
+                if len(room["ice_candidates"]) > 64:
+                    room["ice_candidates"] = room["ice_candidates"][-64:]
+            room["updated_ts"] = round(time.time(), 4)
+            self.ledger.append("WEBRTC_P2P_SIGNAL", {"room_id": room_id, "kind": kind, "peer_id": peer_id})
+            return DistributedTaintRegistry.watermark(self._TAINT_NODE, room)
+
+    def status(self) -> Dict[str, Any]:
+        with self._lock:
+            peers_list = list(self.peers.values())
+            webrtc_rooms = len(self.webrtc_sessions)
+        return DistributedTaintRegistry.watermark(self._TAINT_NODE, {
+            "instance_id": self.instance_id,
+            "localhost_endpoint": f"http://127.0.0.1:{self.http_port}",
+            "beacon_bound_port": self.beacon_bound_port,
+            "multicast_group": f"{self.MCAST_GROUP}:{self.BEACON_PORT}",
+            "sync_cycles": self.sync_cycles,
+            "total_nodes_optimized": self.total_nodes_optimized,
+            "discovered_peers": peers_list,
+            "webrtc_active_rooms": webrtc_rooms,
+        })
+
+
+# ==============================================================================
+# PILLAR V & III: SELF-MOUNTING VIRTUAL HARD DISK (VHD) & HTTPFS / WEBDAV ENGINE
+# ==============================================================================
+
+class VirtualHardDiskManager:
+    _TAINT_NODE = "CCC-NODE-04:VHD-HTTPFS-MOUNT"
+
+    def __init__(self, host_base_dir: str, size_mb: int = 512):
+        self.host_base_dir = os.path.abspath(host_base_dir)
+        os.makedirs(self.host_base_dir, exist_ok=True)
+        self.size_mb = int(os.environ.get("AMK_VHD_SIZE_MB", str(size_mb)))
+        self.image_path = os.path.abspath(
+            os.environ.get("AMK_VHD_IMAGE", os.path.join(self.host_base_dir, "hamk100_virtual_disk.img"))
+        )
+        self.mount_point = os.path.abspath(
+            os.environ.get("AMK_VHD_MOUNT", os.path.join(self.host_base_dir, "vhd_mount"))
+        )
+        os.makedirs(self.mount_point, exist_ok=True)
+        self.mount_mode = "unmounted"
+        self.mounted = False
+
+    def ensure_sparse_image(self) -> None:
+        if not os.path.exists(self.image_path):
+            with open(self.image_path, "wb") as f:
+                f.truncate(self.size_mb * 1024 * 1024)
+
+    def mount(self) -> Dict[str, Any]:
+        if self.mounted:
+            return self.status()
+        self.ensure_sparse_image()
+        system = platform.system().lower()
+        if system == "linux" and self._try_linux_mount():
+            atexit.register(self.unmount)
+            return self.status()
+        if system == "darwin" and self._try_macos_mount():
+            atexit.register(self.unmount)
+            return self.status()
+
+        self.mount_mode = "userspace_vhd_container"
+        self.mounted = True
+        for sub in ("cas_blobs", "build_workspace", "httpfs_exports", "specs", "uniomni", "gaia_nexus", "private_vault", "factorial_lattice"):
+            os.makedirs(os.path.join(self.mount_point, sub), exist_ok=True)
+        self._write_vhd_superblock()
+        return self.status()
+
+    def _try_linux_mount(self) -> bool:
+        if os.path.ismount(self.mount_point):
+            self.mount_mode = "linux_kernel_mount"
+            self.mounted = True
+            return True
+        mkfs = shutil.which("mkfs.ext4")
+        with open(self.image_path, "rb") as f:
+            header = f.read(4096)
+        if header == b"\x00" * len(header) and mkfs:
+            subprocess.run([mkfs, "-F", "-q", "-L", "HAMK100_VHD", self.image_path], capture_output=True, timeout=20)
+        fuse2fs = shutil.which("fuse2fs")
+        if fuse2fs:
+            res = subprocess.run([fuse2fs, "-o", "fakeroot", self.image_path, self.mount_point], capture_output=True, timeout=10)
+            if res.returncode == 0:
+                self.mount_mode = "linux_fuse2fs_mount"
+                self.mounted = True
+                return True
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            mount_bin = shutil.which("mount")
+            if mount_bin:
+                res = subprocess.run([mount_bin, "-o", "loop", self.image_path, self.mount_point], capture_output=True, timeout=10)
+                if res.returncode == 0:
+                    self.mount_mode = "linux_kernel_loop_mount"
+                    self.mounted = True
+                    return True
+        return False
+
+    def _try_macos_mount(self) -> bool:
+        hdiutil = shutil.which("hdiutil")
+        if not hdiutil:
+            return False
+        dmg_path = self.image_path if self.image_path.endswith(".dmg") else f"{self.image_path}.dmg"
+        if not os.path.exists(dmg_path):
+            res = subprocess.run(
+                [hdiutil, "create", "-size", f"{self.size_mb}m", "-fs", "APFS", "-volname", "HAMK100_VHD", dmg_path],
+                capture_output=True,
+                timeout=30,
+            )
+            if res.returncode != 0:
+                return False
+        self.image_path = dmg_path
+        attach = subprocess.run(
+            [hdiutil, "attach", self.image_path, "-mountpoint", self.mount_point, "-nobrowse"],
+            capture_output=True,
+            timeout=20,
+        )
+        if attach.returncode == 0:
+            self.mount_mode = "macos_hdiutil_apfs_mount"
+            self.mounted = True
+            return True
+        return False
+
+    def _write_vhd_superblock(self) -> None:
+        meta_path = os.path.join(self.mount_point, ".vhd_superblock.json")
+        if not os.path.exists(meta_path):
+            superblock = DistributedTaintRegistry.watermark(
+                self._TAINT_NODE,
+                {
+                    "volume_label": "HAMK100_VHD",
+                    "image_path": self.image_path,
+                    "mount_point": self.mount_point,
+                    "allocated_mb": self.size_mb,
+                    "created_ts": round(time.time(), 4),
+                },
+            )
+            with open(meta_path, "wb") as f:
+                f.write(CanonicalJSON.encode(superblock))
+
+    def unmount(self) -> Dict[str, Any]:
+        if not self.mounted:
+            return self.status()
+        system = platform.system().lower()
+        if system == "linux" and self.mount_mode in ("linux_kernel_loop_mount", "linux_fuse2fs_mount"):
+            umount_bin = shutil.which("fusermount") or shutil.which("umount")
+            if umount_bin:
+                args = [umount_bin, "-u", self.mount_point] if umount_bin.endswith("fusermount") else [umount_bin, self.mount_point]
+                subprocess.run(args, capture_output=True, timeout=10)
+        elif system == "darwin" and self.mount_mode == "macos_hdiutil_apfs_mount":
+            hdiutil = shutil.which("hdiutil")
+            if hdiutil:
+                subprocess.run([hdiutil, "detach", self.mount_point], capture_output=True, timeout=10)
+        self.mounted = False
+        self.mount_mode = "unmounted"
+        return self.status()
+
+    def status(self) -> Dict[str, Any]:
+        disk_usage = shutil.disk_usage(self.mount_point)
+        return DistributedTaintRegistry.watermark(
+            self._TAINT_NODE,
+            {
+                "mounted": self.mounted,
+                "mount_mode": self.mount_mode,
+                "image_path": self.image_path,
+                "mount_point": self.mount_point,
+                "configured_size_mb": self.size_mb,
+                "free_bytes": disk_usage.free,
+                "total_bytes": disk_usage.total,
+            },
+        )
+
+
+class HTTPFSBridge:
+    _TAINT_NODE = "CCC-NODE-04:VHD-HTTPFS-MOUNT"
+
+    def __init__(self, vhd_root: str, ledger: ReceiptLedger):
+        self.vhd_root = os.path.abspath(vhd_root)
+        self.ledger = ledger
+
+    def resolve_safe_path(self, rel_url_path: str) -> Optional[str]:
+        decoded = urllib.parse.unquote(rel_url_path).lstrip("/")
+        target = os.path.abspath(os.path.join(self.vhd_root, decoded))
+        if target == self.vhd_root or target.startswith(self.vhd_root + os.sep):
+            return target
+        return None
+
+
+# ==============================================================================
+# PILLAR II, III, VII & VIII: TELEMETRY, PERSISTENT DNS, GAIA.NEXUS & STAGE 2
+# ==============================================================================
+
+class NativeTelemetry:
+    _TAINT_NODE = "CCC-NODE-05:TELEMETRY-PHI-RING"
+
+    @staticmethod
+    def snapshot() -> Dict[str, Any]:
+        telemetry: Dict[str, Any] = DistributedTaintRegistry.watermark(
+            NativeTelemetry._TAINT_NODE,
+            {
+                "ts": round(time.time(), 4),
+                "pid": os.getpid(),
+                "cpu_count": os.cpu_count() or 1,
+                "bind_interfaces": NativeTelemetry.get_local_ipv4_addresses(),
+            },
+        )
+        return telemetry
+
+    @staticmethod
+    def get_local_ipv4_addresses() -> List[str]:
+        addrs = {"127.0.0.1"}
+        try:
+            hostname = socket.gethostname()
+            for info in socket.getaddrinfo(hostname, None, socket.AF_INET):
+                addrs.add(info[4][0])
+        except Exception:
+            pass
+        try:

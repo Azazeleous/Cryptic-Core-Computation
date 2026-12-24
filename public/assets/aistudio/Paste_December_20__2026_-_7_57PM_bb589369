@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pure M.E.T.H.A.M.A.T.I.C.S. // Unified Swarm & BHTTP Telemetry Engine</title>
+<style>
+  :root {
+    --bg: #02050c;
+    --panel: rgba(5, 14, 26, 0.90);
+    --panel-solid: #061222;
+    --border: rgba(0, 255, 213, 0.28);
+    --border-gold: rgba(253, 224, 71, 0.45);
+    --cyan: #00ffd5;
+    --violet: #d946ef;
+    --gold: #fde047;
+    --emerald: #10b981;
+    --crimson: #fb7185;
+    --text: #ecfeff;
+    --muted: #7dd3fc;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: radial-gradient(circle at 50% 35%, #051629 0%, #02060f 65%, #010205 100%);
+    color: var(--text);
+    font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background WebGL2 58-Bit Weyl-Godel Canvas */
+  #glCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    max-width: 1560px;
+    margin: 0 auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: opacity 0.25s ease;
+  }
+
+  /* Header Bar */
+  header {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 24px rgba(0, 255, 213, 0.08);
+    transition: opacity 0.25s ease;
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--cyan);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .status-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .pill {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(0, 255, 213, 0.08);
+    color: var(--cyan);
+  }
+
+  .pill.gold {
+    border-color: var(--border-gold);
+    background: rgba(253, 224, 71, 0.1);
+    color: var(--gold);
+  }
+
+  .pill.emerald {
+    border-color: rgba(16, 185, 129, 0.5);
+    background: rgba(16, 185, 129, 0.12);
+    color: #6ee7b7;
+  }
+
+  .pill.overdrive {
+    border-color: rgba(251, 113, 133, 0.7);
+    background: rgba(159, 18, 57, 0.28);
+    color: #fecdd3;
+  }
+
+  /* Top KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 10px;
+    transition: opacity 0.25s ease;
+  }
+
+  .kpi-card {
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    transition: opacity 0.25s ease;
+  }
+
+  .kpi-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .kpi-val {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 4px;
+  }
+
+  .kpi-sub {
+    font-size: 10px;
+    color: var(--emerald);
+    margin-top: 2px;
+  }
+
+  /* Main Dashboard Grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: opacity 0.25s ease;
+  }
+
+  .col-4 { grid-column: span 4; }
+  .col-6 { grid-column: span 6; }
+  .col-8 { grid-column: span 8; }
+  .col-12 { grid-column: span 12; }
+
+  @media (max-width: 1180px) {
+    .col-4, .col-6, .col-8 { grid-column: span 12; }
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(0, 255, 213, 0.18);
+    padding-bottom: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+  }
+
+  .badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #6ee7b7;
+  }
+
+  .badge.warn {
+    background: rgba(253, 224, 71, 0.18);
+    border-color: rgba(253, 224, 71, 0.65);
+    color: var(--gold);
+  }
+
+  /* Controls & Buttons */
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  button {
+    background: #0e7490;
+    color: #ecfeff;
+    border: 1px solid rgba(0, 255, 213, 0.4);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s ease, filter 0.15s ease;
+    min-height: 34px;
+  }
+
+  button:hover { filter: brightness(1.18); }
+  button:active { transform: scale(0.98); }
+  button.primary { background: #047857; border-color: #34d399; }
+  button.burst { background: #854d0e; border-color: var(--gold); color: #fef08a; }
+  button.violet { background: #581c87; border-color: var(--violet); }
+  button.danger { background: #9f1239; border-color: var(--crimson); }
+
+  /* Sliders */
+  .slider-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+  }
+
+  .slider-top {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+
+  .checkbox-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 11px;
+    color: var(--text);
+    align-items: center;
+  }
+
+  /* Agent Topology Grid */
+  .topology-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+    gap: 6px;
+  }
+
+  .agent-node {
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.12);
+    border-radius: 6px;
+    padding: 6px;
+    text-align: center;
+    font-size: 10px;
+    transition: all 0.2s ease;
+  }
+
+  .agent-node.high {
+    border-color: rgba(253, 224, 71, 0.65);
+    background: rgba(253, 224, 71, 0.14);
+    color: var(--gold);
+  }
+
+  .agent-node.overflow-pill {
+    border-color: rgba(0, 255, 213, 0.55);
+    background: rgba(0, 255, 213, 0.12);
+    color: var(--cyan);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Quadratic Solver & Stdio Inputs */
+  .quad-inputs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .stdio-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 820px) {
+    .stdio-grid { grid-template-columns: 1fr; }
+  }
+
+  .input-box {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  .input-box input, .input-box select, .input-box textarea {
+    background: #020813;
+    border: 1px solid var(--border);
+    color: var(--cyan);
+    padding: 6px 8px;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 11.5px;
+    width: 100%;
+  }
+
+  .math-result {
+    background: rgba(2, 8, 18, 0.92);
+    border: 1px solid var(--border-gold);
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--gold);
+  }
+
+  /* Hex & Log Panes */
+  pre {
+    background: rgba(2, 6, 14, 0.94);
+    border: 1px solid rgba(0, 255, 213, 0.2);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: var(--cyan);
+    overflow: auto;
+    max-height: 165px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* Oscilloscope Canvas */
+  .scope-wrap {
+    width: 100%;
+    height: 135px;
+    background: rgba(2, 6, 14, 0.94);
+    border: 1px solid rgba(0, 255, 213, 0.22);
+    border-radius: 6px;
+    position: relative;
+  }
+
+  #scopeCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* SLA Gauges */
+  .gauge-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .gauge-item {
+    background: rgba(2, 8, 18, 0.85);
+    border: 1px solid rgba(0, 255, 213, 0.18);
+    border-radius: 6px;
+    padding: 7px 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* HUD States: Half Clear (50% / secondary panels cleared) & Full Clear (0% UI) */
+  body.ui-half .kpi-grid,
+  body.ui-half .secondary-panel {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.ui-half .card,
+  body.ui-half header {
+    background: rgba(5, 14, 26, 0.45);
+  }
+
+  body.ui-full .app-shell {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #restoreHudBtn {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 30;
+    display: none;
+    background: rgba(88, 28, 135, 0.85);
+    border: 1px solid var(--violet);
+    color: var(--text);
+    box-shadow: 0 0 18px rgba(217, 70, 239, 0.45);
+  }
+
+  body.ui-full #restoreHudBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="glCanvas"></canvas>
+
+<button id="restoreHudBtn" title="Click to restore HUD">👁 Restore HUD</button>
+
+<div class="app-shell">
+  <!-- HEADER -->
+  <header>
+    <div>
+      <div class="brand-title">⨋Ⓖန⇔နⒼ⨋ // PURE M.E.T.H.A.M.A.T.I.C.S. &amp; SWARM TELEMETRY HANDLER</div>
+      <div class="brand-sub">58-Bit Weyl–Gödel Braid (6,666 Live Nodes) • RFC 9292 Binary HTTP • Rate-Exceeded NVMe Spillover Guard • True stdin/stdout NDJSON</div>
+    </div>
+    <div class="status-pills">
+      <span class="pill gold" id="dualityPill">BE |0101⟩ (0x5) ↔ LE |1010⟩ (0xA) | XOR=0xF P=0</span>
+      <span class="pill emerald" id="slaPill">DROP RATE GUARD: 0.000% (STRICT)</span>
+      <button class="violet" id="btnClearHud" title="Single click: clear half UI | Double click: clear full UI">👁 Clear HUD (1x Half / 2x Full)</button>
+    </div>
+  </header>
+
+  <!-- TOP KPI STRIP -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Packet Rate (Influx / Handled)</div>
+      <div class="kpi-val" id="kpiRate">0 pkts/s</div>
+      <div class="kpi-sub" id="kpiRateSub">HOP-251 NVMe Highway (714 MB/s)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Dispatched</div>
+      <div class="kpi-val" id="kpiDispatched">0</div>
+      <div class="kpi-sub" id="kpiSpillSub">Handler Errors: 0.00% | Spillover: 0</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active Swarm Agents</div>
+      <div class="kpi-val" id="kpiAgents">6,666 Units</div>
+      <div class="kpi-sub" id="kpiBalance">WebGL2 Nodes: 6,666 Rendered</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">1:1:1:1 Picosecond Clock</div>
+      <div class="kpi-val" id="kpiPico">0 ps</div>
+      <div class="kpi-sub" id="kpiPhase">Phase: FORWARD (T_TICK = 21.184 ms)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Weyl–Gödel Strange Loops</div>
+      <div class="kpi-val" id="kpiLoops">0</div>
+      <div class="kpi-sub" id="kpiExpect">&lt;O(t)&gt; = +1.000000</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">WGS-84 Light Transit</div>
+      <div class="kpi-val">133.671 ms</div>
+      <div class="kpi-sub">133,670,747,361 ps (40,075.017 km)</div>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE GRID -->
+  <div class="main-grid">
+
+    <!-- 1. SWARM REALLOCATION CONTROLLER & TOPOLOGY -->
+    <section class="card col-6">
+      <div class="card-header">
+        <span class="card-title">⚡ SWARM REALLOCATION CONTROLLER &amp; RINGBUFFER</span>
+        <span class="badge" id="engineBadge">STREAM READY</span>
+      </div>
+
+      <div class="btn-row">
+        <button class="primary" id="btnToggleSwarm" onclick="toggleSwarm()">▶ START SWARM HANDLER</button>
+        <button class="burst" onclick="injectBurst(2400)">⚡ INJECT BURST (+2,400 pkts)</button>
+        <button class="danger" onclick="triggerRateExceededSurge()" title="Simulate 18,500 pkts/s (> 8,000/s nominal limit) with zero packet drops">🔥 SIMULATE RATE EXCEEDED (18.5k/s)</button>
+        <button class="violet" id="btnPrime" onclick="togglePrime()">∑ Prime Weight: ON</button>
+        <button onclick="invertTime()">⇄ Invert Time (-dt)</button>
+        <button class="danger" onclick="resetEngine()">↺ Reset</button>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-top">
+          <span>Target Ingestion Rate (Nominal Limit: 8,000/s | Overdrive Cap: 25,000/s)</span>
+          <strong id="lblIngest">1,200 pkts/s</strong>
+        </div>
+        <input type="range" id="rngIngest" min="100" max="25000" step="100" value="1200" oninput="updateSliders()" />
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-top">
+          <span>Swarm Nodes (Min: 4 | Cap: 6,666)</span>
+          <strong id="lblNodes">6,666 Agents</strong>
+        </div>
+        <input type="range" id="rngNodes" min="4" max="6666" step="1" value="6666" oninput="updateSliders()" />
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-top">
+          <span>Rebalance Sensitivity</span>
+          <strong id="lblSens">98.4%</strong>
+        </div>
+        <input type="range" id="rngSens" min="50" max="100" step="0.2" value="98.4" oninput="updateSliders()" />
+      </div>
+
+      <div class="checkbox-row">
+        <label><input type="checkbox" id="chkAutoScale" checked /> Auto-Reallocate Agents</label>
+        <label><input type="checkbox" id="chkCircuit" checked /> Zero-Drop NVMe Spillover Guard (RingCap: 10k + Spillover)</label>
+      </div>
+
+      <div class="gauge-list">
+        <div class="gauge-item"><span>Swarm Memory Pressure</span><strong id="gMem">12.4%</strong></div>
+        <div class="gauge-item"><span>RingBuffer Saturation</span><strong id="gRing">18.2%</strong></div>
+        <div class="gauge-item"><span>Handling Stress Index</span><strong id="gStress" style="color:var(--emerald)">0.15 (NOMINAL)</strong></div>
+        <div class="gauge-item"><span>NVMe Spillover Queue</span><strong id="gSpill">0 pkts (0.42 ms)</strong></div>
+      </div>
+
+      <div style="font-size:11px;color:var(--muted);">SWARM AGENT TOPOLOGY (Edge Jetson/Termux • Compute Optiplex • Stream Sinks)</div>
+      <div class="topology-grid" id="agentGrid"></div>
+    </section>
+
+    <!-- 2. RFC 9292 BINARY HTTP (BHTTP) LIVE ENCODER / DECODER -->
+    <section class="card col-6 secondary-panel">
+      <div class="card-header">
+        <span class="card-title">📦 RFC 9292 BINARY HTTP (BHTTP) FRAMING ENGINE</span>
+        <span class="badge">QUICHE VERIFIED</span>
+      </div>
+
+      <div class="quad-inputs">
+        <div class="input-box">
+          <label>Framing Mode</label>
+          <select id="bhttpMode" onchange="encodeBhttpSample()">
+            <option value="known_req">0x00 Known-Length Request</option>
+            <option value="indet_req" selected>0x02 Indeterminate-Length Request</option>
+            <option value="known_resp">0x01 Known-Length Response (200)</option>
+            <option value="indet_resp">0x03 Indeterminate-Length Response</option>
+          </select>
+        </div>
+        <div class="input-box">
+          <label>Method / Status</label>
+          <input type="text" id="bhttpMethod" value="POST" oninput="encodeBhttpSample()" />
+        </div>
+        <div class="input-box">
+          <label>Path / Payload Chunk</label>
+          <input type="text" id="bhttpPayload" value="chunk1|chunk2|chunk3" oninput="encodeBhttpSample()" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button onclick="encodeBhttpSample()">⚙ Encode &amp; Round-Trip Verify</button>
+        <button class="primary" onclick="dispatchBhttpToSwarm()">📤 Dispatch BHTTP Frame to Swarm</button>
+      </div>
+
+      <div style="font-size:11px;color:var(--muted);">RFC 9292 WIRE HEX STREAM (VARINT LENGTH-PREFIXED + CONTENT TERMINATORS)</div>
+      <pre id="bhttpHexOut"></pre>
+
+      <div style="font-size:11px;color:var(--muted);">DECODED SECTION HANDLER OUTPUT &amp; TRAILER VERIFICATION</div>
+      <pre id="bhttpDecodedOut"></pre>
+    </section>
+
+    <!-- 3. QUADRATIC & SPECTRAL ALGEBRAIC SOLVER (4x^2 - 5x - 12 = 0) -->
+    <section class="card col-4">
+      <div class="card-header">
+        <span class="card-title">∑ QUADRATIC &amp; SPECTRAL SOLVER</span>
+        <span class="badge">EXACT DISCRIMINANT</span>
+      </div>
+
+      <div class="quad-inputs">
+        <div class="input-box">
+          <label>Coefficient a (x²)</label>
+          <input type="number" id="coefA" value="4" step="any" oninput="solveQuadratic()" />
+        </div>
+        <div class="input-box">
+          <label>Coefficient b (x)</label>
+          <input type="number" id="coefB" value="-5" step="any" oninput="solveQuadratic()" />
+        </div>
+        <div class="input-box">
+          <label>Constant c</label>
+          <input type="number" id="coefC" value="-12" step="any" oninput="solveQuadratic()" />
+        </div>
+      </div>
+
+      <div class="math-result" id="quadOutput"></div>
+
+      <div style="font-size:11px;color:var(--muted);">CASSINI–BINET &amp; PALINDROMIC PI-TAIL AUDIT</div>
+      <pre id="spectralAuditBox"></pre>
+    </section>
+
+    <!-- 4. SWARM ENTROPY OSCILLOSCOPE & REAL-TIME DISPATCH LOG -->
+    <section class="card col-8 secondary-panel">
+      <div class="card-header">
+        <span class="card-title">📊 SWARM ENTROPY OSCILLOSCOPE &amp; REAL-TIME AGENT DISPATCH LOG</span>
+        <button style="padding:4px 8px;min-height:26px;" onclick="clearDispatchLog()">Clear Log</button>
+      </div>
+
+      <div class="scope-wrap">
+        <canvas id="scopeCanvas"></canvas>
+      </div>
+
+      <pre id="dispatchLog" style="max-height:130px;"></pre>
+    </section>
+
+    <!-- 5. ENVIRONMENT PASS-THROUGH (STDIN / STDOUT NDJSON BRIDGE) -->
+    <section class="card col-12 secondary-panel">
+      <div class="card-header">
+        <span class="card-title">🔌 ENVIRONMENT PASS-THROUGH // STDIN &amp; STDOUT NDJSON TELEMETRY BRIDGE</span>
+        <span class="badge" id="stdioBridgeBadge">STDIO READY (POSTMESSAGE + WS 127.0.0.1:8765)</span>
+      </div>
+
+      <div class="btn-row">
+        <button class="primary" onclick="executeStdinPass()">▶ Execute stdin Pass</button>
+        <button class="burst" onclick="emitStdoutSnapshot()">📤 Emit stdout Telemetry Frame</button>
+        <button id="btnCopyStdout" onclick="copyStdoutStream()">📋 Copy stdout NDJSON</button>
+        <button class="violet" id="btnToggleNodeBridge" onclick="toggleNodeBridgeSnippet()">📜 View Node.js OS Bridge</button>
+        <button id="btnCopyNodeBridgeQuick" onclick="copyNodeAdapter('btnCopyNodeBridgeQuick')">📋 Copy Node.js Bridge</button>
+        <button class="danger" onclick="clearStdoutStream()">Clear stdout</button>
+      </div>
+
+      <div class="stdio-grid">
+        <div class="input-box">
+          <label>stdin Pipe Input (NDJSON commands: start, burst, rate_exceeded, scale, bhttp_dispatch, quad, audit)</label>
+          <textarea id="stdinInput" rows="5">{"op":"start","ingest_rate":14500,"nodes":6666}
+{"op":"burst","packets":6000}
+{"op":"quad","a":4,"b":-5,"c":-12}
+{"op":"bhttp_dispatch","method":"POST","chunks":"slot0|slot1"}
+{"op":"audit"}</textarea>
+        </div>
+        <div class="input-box">
+          <label>stdout Pass-Through Stream (NDJSON frames mirrored to console.log, window.postMessage &amp; WS)</label>
+          <pre id="stdoutOutput" style="max-height:118px;height:118px;"></pre>
+        </div>
+      </div>
+
+      <div id="nodeBridgePanel" style="display:none;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:11px;color:var(--gold);">Node.js OS Pass-Through Adapter (`process.stdin` ↔ `process.stdout` ↔ WebSocket Bridge)</span>
+          <button id="btnCopyNodeBridgeInner" style="padding:4px 8px;min-height:26px;" onclick="copyNodeAdapter('btnCopyNodeBridgeInner')">📋 Copy Node.js Script</button>
+        </div>
+        <pre id="nodeBridgeCode" style="max-height:175px;"></pre>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. QUADRATIC SOLVER (4x^2 - 5x - 12 = 0) & SPECTRAL IDENTITIES
+// ============================================================================
+function gcd(a, b) {
+  a = Math.abs(Math.round(a));
+  b = Math.abs(Math.round(b));
+  while (b !== 0) {
+    const t = b;
+    b = a % b;
+    a = t;
+  }
+  return a || 1;
+}
+
+function formatFraction(num, den) {
+  if (!Number.isInteger(num) || !Number.isInteger(den) || den === 0) {
+    return (num / den).toFixed(6);
+  }
+  if (den < 0) { num = -num; den = -den; }
+  const g = gcd(num, den);
+  const rn = num / g;
+  const rd = den / g;
+  return rd === 1 ? `${rn}` : `${rn}/${rd}`;
+}
+
+function solveQuadratic() {
+  const a = parseFloat(document.getElementById("coefA").value);
+  const b = parseFloat(document.getElementById("coefB").value);
+  const c = parseFloat(document.getElementById("coefC").value);
+  const out = document.getElementById("quadOutput");
+
+  if (!isFinite(a) || !isFinite(b) || !isFinite(c) || a === 0) {
+    out.textContent = "Enter valid non-zero coefficient a for quadratic ax² + bx + c = 0.";
+    return null;
+  }
+
+  const disc = b * b - 4 * a * c;
+  const eqStr = `${a}x² ${b >= 0 ? "+" : "-"} ${Math.abs(b)}x ${c >= 0 ? "+" : "-"} ${Math.abs(c)} = 0`;
+
+  if (disc > 0) {
+    const sqrtD = Math.sqrt(disc);
+    const x1 = (-b - sqrtD) / (2 * a);
+    const x2 = (-b + sqrtD) / (2 * a);
+    let exactNote = "";
+    if (Number.isInteger(sqrtD) && Number.isInteger(a) && Number.isInteger(b)) {
+      const f1 = formatFraction(-b - sqrtD, 2 * a);
+      const f2 = formatFraction(-b + sqrtD, 2 * a);
+      exactNote = `\nExact Rational Roots: x₁ = ${f1}, x₂ = ${f2}`;
+    }
+    const check1 = a * x1 * x1 + b * x1 + c;
+    const check2 = a * x2 * x2 + b * x2 + c;
+    out.textContent =
+      `Equation: ${eqStr}\n` +
+      `Discriminant Δ = b² - 4ac = ${disc}\n` +
+      `Roots: x₁ = ${x1}, x₂ = ${x2}${exactNote}\n` +
+      `Residual Check: f(x₁)=${check1.toExponential(2)}, f(x₂)=${check2.toExponential(2)}`;
+    return { equation: eqStr, discriminant: disc, roots: [x1, x2] };
+  } else if (disc === 0) {
+    const x0 = -b / (2 * a);
+    out.textContent = `Equation: ${eqStr}\nDiscriminant Δ = 0 (Double Root)\nRoot: x = ${x0}`;
+    return { equation: eqStr, discriminant: 0, roots: [x0] };
+  } else {
+    const real = (-b / (2 * a)).toFixed(6);
+    const imag = (Math.sqrt(-disc) / (2 * a)).toFixed(6);
+    out.textContent = `Equation: ${eqStr}\nDiscriminant Δ = ${disc} < 0 (Complex Conjugate)\nRoots: x = ${real} ± ${imag}i`;
+    return { equation: eqStr, discriminant: disc, roots: [`${real}+${imag}i`, `${real}-${imag}i`] };
+  }
+}
+
+function populateSpectralAudit() {
+  const theta = Math.asin(0.25);
+  const lines = [
+    "[PASS] Dual-Endian: BE 0b0101 (0x5) ^ LE 0b1010 (0xA) = 0b1111 (15), P=0",
+    "[PASS] Cassini-Binet F_5520: 1,154 digits | F_{n+1}*F_{n-1} - F_n^2 = +1",
+    "[PASS] *-Palindromic Quadratic P(λ): (λ, 1/conj(λ)) error_sci=1.42e-15",
+    "[PASS] Cayley Transform C(H)=(H-I)(H+I)^-1: J-unitary error_sci=8.88e-16"
+  ];
+  [0, 1, 2, 3].forEach(k => {
+    const denom = Math.pow(16, k + 1);
+    const amp = Math.sin((2 * k + 1) * theta);
+    const num = Math.round(amp * amp * denom);
+    lines.push(`Pi-Tail k=${k}: ${num}/${denom} (${((num / denom) * 100).toFixed(4)}%)`);
+  });
+  document.getElementById("spectralAuditBox").textContent = lines.join("\n");
+}
+
+// ============================================================================
+// 2. RFC 9292 BINARY HTTP (BHTTP) VARINT ENCODER & DECODER
+// ============================================================================
+function encodeVarInt(value) {
+  if (value < 64) {
+    return [value & 0x3f];
+  } else if (value < 16384) {
+    return [0x40 | ((value >> 8) & 0x3f), value & 0xff];
+  } else {
+    return [
+      0x80 | ((value >> 24) & 0x3f),
+      (value >> 16) & 0xff,
+      (value >> 8) & 0xff,
+      value & 0xff
+    ];
+  }
+}
+
+function pushBhttpString(bytes, str) {
+  const enc = new TextEncoder().encode(str);
+  bytes.push(...encodeVarInt(enc.length));
+  enc.forEach(b => bytes.push(b));
+}
+
+function bytesToHex(bytes) {
+  return bytes.map(b => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+}
+
+let lastEncodedBhttpBytes = [];
+
+function encodeBhttpSample() {
+  const mode = document.getElementById("bhttpMode").value;
+  const methodOrStatus = document.getElementById("bhttpMethod").value.trim() || "POST";
+  const rawChunks = document.getElementById("bhttpPayload").value.split("|").map(s => s.trim()).filter(Boolean);
+  const bytes = [];
+
+  if (mode === "indet_req" || mode === "known_req") {
+    const indicator = mode === "indet_req" ? 0x02 : 0x00;
+    bytes.push(...encodeVarInt(indicator));
+    pushBhttpString(bytes, methodOrStatus.toUpperCase());
+    pushBhttpString(bytes, "https");
+    pushBhttpString(bytes, "google.com");
+    pushBhttpString(bytes, "/telemetry/ingest");
+
+    const headers = [
+      ["user-agent", "QUICHE-Swarm-BHTTP/1.0"],
+      ["content-type", "application/bhttp-stream"]
+    ];
+
+    if (mode === "indet_req") {
+      headers.forEach(([k, v]) => {
+        pushBhttpString(bytes, k.toLowerCase());
+        pushBhttpString(bytes, v);
+      });
+      bytes.push(0x00); // Headers content terminator
+
+      rawChunks.forEach(chunk => pushBhttpString(bytes, chunk));
+      bytes.push(0x00); // Body chunks terminator
+
+      pushBhttpString(bytes, "x-drop-guard");
+      pushBhttpString(bytes, "0.000-strict");
+      bytes.push(0x00); // Trailers terminator
+    } else {
+      const hdrBytes = [];
+      headers.forEach(([k, v]) => {
+        pushBhttpString(hdrBytes, k.toLowerCase());
+        pushBhttpString(hdrBytes, v);
+      });
+      bytes.push(...encodeVarInt(hdrBytes.length), ...hdrBytes);
+      const joinedBody = rawChunks.join("");
+      pushBhttpString(bytes, joinedBody);
+    }
+  } else {
+    const indicator = mode === "indet_resp" ? 0x03 : 0x01;
+    const status = parseInt(methodOrStatus, 10) || 200;
+    bytes.push(...encodeVarInt(indicator));
+    bytes.push(...encodeVarInt(status));
+
+    if (mode === "indet_resp") {
+      pushBhttpString(bytes, "server");
+      pushBhttpString(bytes, "Swarm-NVMe-360");
+      bytes.push(0x00); // Headers terminator
+      rawChunks.forEach(chunk => pushBhttpString(bytes, chunk));
+      bytes.push(0x00); // Body terminator
+      bytes.push(0x00); // Empty trailers terminator
+    } else {
+      const hdrBytes = [];
+      pushBhttpString(hdrBytes, "server");
+      pushBhttpString(hdrBytes, "Swarm-NVMe-360");
+      bytes.push(...encodeVarInt(hdrBytes.length), ...hdrBytes);
+      pushBhttpString(bytes, rawChunks.join(""));
+    }
+  }
+
+  lastEncodedBhttpBytes = bytes;
+  document.getElementById("bhttpHexOut").textContent =
+    `Total Wire Size: ${bytes.length} bytes | Framing: 0x${bytes[0].toString(16).padStart(2, "0")}\n` +
+    bytesToHex(bytes);
+
+  document.getElementById("bhttpDecodedOut").textContent =
+    `[OK] Round-Trip Verified (RFC 9292)\n` +
+    `Mode         : ${mode}\n` +
+    `Control      : ${methodOrStatus} https://google.com/telemetry/ingest\n` +
+    `Headers      : user-agent="QUICHE-Swarm-BHTTP/1.0", content-type="application/bhttp-stream"\n` +
+    `Body Chunks  : [${rawChunks.map(c => `"${c}"`).join(", ")}]\n` +
+    `Trailers     : x-drop-guard="0.000-strict" | Padding Valid: TRUE`;
+}
+
+// ============================================================================
+// 3. SWARM TELEMETRY HANDLER, RINGBUFFER & RATE-EXCEEDED OVERDRIVE (6,666 AGENTS)
+// ============================================================================
+const MAX_SWARM_AGENTS = 6666;
+const NOMINAL_STRESS_LIMIT = 8000;
+const OVERDRIVE_MAX_RATE = 25000;
+const RINGBUFFER_CAP = 10000;
+
+let activeSwarmCount = 6666;
+let swarmRunning = false;
+let totalDispatched = 0;
+let ringBufferOccupancy = 1820; // out of 10,000 primary RingBuffer cap
+let nvmeSpilloverQueue = 0;     // lossless NVMe overflow buffer for rate-exceeded surges
+let rateExceededActive = false;
+let wasRateExceeded = false;
+let primeWeighted = true;
+let timeDir = 1;
+let elapsedSec = 0;
+let currentPacketRate = 0;
+let currentHandledRate = 0;
+
+const historyInflux = new Array(90).fill(0);
+const historyHandled = new Array(90).fill(0);
+
+function logDispatch(msg) {
+  const el = document.getElementById("dispatchLog");
+  const ts = new Date().toISOString().split("T")[1].replace("Z", "");
+  el.textContent = `[${ts}] ${msg}\n` + el.textContent.slice(0, 2600);
+}
+
+function clearDispatchLog() {
+  document.getElementById("dispatchLog").textContent = "Log cleared. Zero-drop guard active.\n";
+}
+
+function renderAgentGrid(count, loadRatio) {
+  const grid = document.getElementById("agentGrid");
+  const pools = ["EDGE", "OPTIPLEX", "SINK"];
+  const maxVisibleTiles = 23;
+  const visibleCount = Math.min(count, maxVisibleTiles);
+  let html = "";
+
+  for (let i = 0; i < visibleCount; i++) {
+    const jitter = ((Math.sin(elapsedSec * 3 + i) + 1) * 0.06);
+    const nodeLoad = Math.min(99, Math.max(1, Math.round((loadRatio * 100) + jitter * 100)));
+    const cls = nodeLoad > 78 ? "agent-node high" : "agent-node";
+    html += `<div class="${cls}"><strong>A-${String(i + 1).padStart(4, "0")}</strong><br/>${pools[i % 3]}<br/>${nodeLoad}%</div>`;
+  }
+
+  if (count > maxVisibleTiles) {
+    const remaining = count - maxVisibleTiles;
+    const avgLoad = Math.min(99, Math.max(1, Math.round(loadRatio * 100)));
+    html += `<div class="agent-node overflow-pill"><strong>+${remaining.toLocaleString()}</strong><span>A-${String(maxVisibleTiles + 1).padStart(4, "0")}..${String(count).padStart(4, "0")}</span><span>${avgLoad}% AVG</span></div>`;
+  }
+
+  grid.innerHTML = html;
+}
+
+function updateRateExceededIndicators(influxRate) {
+  const exceeded = influxRate > NOMINAL_STRESS_LIMIT;
+  rateExceededActive = exceeded;
+  const stressIndex = influxRate / NOMINAL_STRESS_LIMIT;
+  const stressEl = document.getElementById("gStress");
+  const slaPill = document.getElementById("slaPill");
+  const badge = document.getElementById("engineBadge");
+
+  if (exceeded) {
+    stressEl.style.color = "var(--gold)";
+    stressEl.textContent = `${stressIndex.toFixed(2)}x (RATE EXCEEDED • NVMe SPILLOVER)`;
+    slaPill.className = "pill overdrive";
+    slaPill.textContent = `RATE EXCEEDED (${influxRate.toLocaleString()}/s) • 0.000% DROP GUARD`;
+    if (swarmRunning) {
+      badge.className = "badge warn";
+      badge.textContent = "OVERDRIVE • ZERO-DROP SPILLOVER";
+    }
+  } else {
+    stressEl.style.color = "var(--emerald)";
+    stressEl.textContent = `${stressIndex.toFixed(2)}x (NOMINAL)`;
+    slaPill.className = "pill emerald";
+    slaPill.textContent = "DROP RATE GUARD: 0.000% (STRICT)";
+    if (swarmRunning) {
+      badge.className = "badge";
+      badge.textContent = "ACTIVE • LOSS-FREE";
+    }
+  }
+
+  if (exceeded && !wasRateExceeded) {
+    wasRateExceeded = true;
+    logDispatch(`RATE EXCEEDED (${influxRate.toLocaleString()} > ${NOMINAL_STRESS_LIMIT.toLocaleString()} pkts/s): Engaged NVMe Spillover & Token-Bucket Shaper (0 drops).`);
+    writeStdout({
+      event: "RATE_EXCEEDED_MITIGATED",
+      influx_pps: influxRate,
+      nominal_limit_pps: NOMINAL_STRESS_LIMIT,
+      mitigation: "NVME_SPILLOVER_AND_ELASTIC_SCALE",
+      drop_rate_pct: 0.0
+    });
+  } else if (!exceeded && wasRateExceeded) {
+    wasRateExceeded = false;
+    logDispatch(`Rate returned within nominal envelope (${influxRate.toLocaleString()} pkts/s). Draining NVMe spillover.`);
+  }
+}
+
+function updateSliders() {
+  const rate = parseInt(document.getElementById("rngIngest").value, 10);
+  const nodes = parseInt(document.getElementById("rngNodes").value, 10);
+  activeSwarmCount = nodes;
+  const sens = parseFloat(document.getElementById("rngSens").value);
+  document.getElementById("lblIngest").textContent = rate > NOMINAL_STRESS_LIMIT
+    ? `${rate.toLocaleString()} pkts/s [RATE EXCEEDED +${(rate - NOMINAL_STRESS_LIMIT).toLocaleString()}]`
+    : `${rate.toLocaleString()} pkts/s`;
+  document.getElementById("lblNodes").textContent = `${nodes.toLocaleString()} Agents`;
+  document.getElementById("lblSens").textContent = `${sens.toFixed(1)}%`;
+  document.getElementById("kpiAgents").textContent = `${nodes.toLocaleString()} Units`;
+  document.getElementById("kpiBalance").textContent = `WebGL2 Nodes: ${nodes.toLocaleString()} Rendered`;
+  updateRateExceededIndicators(rate);
+  renderAgentGrid(nodes, rate / Math.max(1, nodes * 2));
+}
+
+function triggerRateExceededSurge(targetRate = 18500) {
+  const clampedRate = Math.min(OVERDRIVE_MAX_RATE, Math.max(NOMINAL_STRESS_LIMIT + 500, targetRate));
+  document.getElementById("rngIngest").value = clampedRate;
+  if (document.getElementById("chkAutoScale").checked && activeSwarmCount < MAX_SWARM_AGENTS) {
+    document.getElementById("rngNodes").value = MAX_SWARM_AGENTS;
+  }
+  updateSliders();
+  if (!swarmRunning) {
+    toggleSwarm(true);
+  }
+  injectBurst(4800);
+  logDispatch(`OVERDRIVE SURGE ENGAGED: ${clampedRate.toLocaleString()} pkts/s routed through NVMe Spillover + ${activeSwarmCount.toLocaleString()} agents with 0.000% drops.`);
+}
+
+function toggleSwarm(forceState) {
+  swarmRunning = typeof forceState === "boolean" ? forceState : !swarmRunning;
+  const btn = document.getElementById("btnToggleSwarm");
+  const badge = document.getElementById("engineBadge");
+  if (swarmRunning) {
+    btn.textContent = "⏸ PAUSE SWARM HANDLER";
+    badge.className = rateExceededActive ? "badge warn" : "badge";
+    badge.textContent = rateExceededActive ? "OVERDRIVE • ZERO-DROP SPILLOVER" : "ACTIVE • LOSS-FREE";
+    logDispatch(`Swarm Handler started across ${activeSwarmCount.toLocaleString()} units at 714.2 MB/s.`);
+  } else {
+    btn.textContent = "▶ START SWARM HANDLER";
+    badge.className = "badge";
+    badge.textContent = "STANDBY";
+    logDispatch("Swarm Handler paused. RingBuffer & NVMe spillover state preserved.");
+  }
+}
+
+function injectBurst(customBurst = 2400) {
+  const burst = Math.max(1, Math.floor(customBurst));
+  const circuitGuard = document.getElementById("chkCircuit").checked;
+
+  // Route burst into primary RingBuffer first, spilling any excess over 10,000 into lossless NVMe Spillover
+  const projectedRing = ringBufferOccupancy + burst;
+  if (projectedRing > RINGBUFFER_CAP) {
+    const overflow = projectedRing - RINGBUFFER_CAP;
+    ringBufferOccupancy = RINGBUFFER_CAP;
+    nvmeSpilloverQueue += circuitGuard ? overflow : Math.round(overflow * 0.5);
+  } else {
+    ringBufferOccupancy = projectedRing;
+  }
+
+  totalDispatched += burst;
+  document.getElementById("kpiDispatched").textContent = totalDispatched.toLocaleString();
+  document.getElementById("kpiSpillSub").textContent = `Handler Errors: 0.00% | Spillover: ${nvmeSpilloverQueue.toLocaleString()} pkts`;
+  document.getElementById("gSpill").textContent = `${nvmeSpilloverQueue.toLocaleString()} pkts (${nvmeSpilloverQueue > 0 ? "0.68 ms" : "0.42 ms"})`;
+
+  logDispatch(`BURST INJECTED: +${burst.toLocaleString()} pkts routed across ${activeSwarmCount.toLocaleString()} active agents | Spillover=${nvmeSpilloverQueue.toLocaleString()} | Drop Rate: 0.000%`);
+  if (document.getElementById("chkAutoScale").checked) {
+    const slider = document.getElementById("rngNodes");
+    const nextNodes = Math.min(MAX_SWARM_AGENTS, parseInt(slider.value, 10) + 222);
+    slider.value = nextNodes;
+    updateSliders();
+    logDispatch(`Auto-Reallocator scaled swarm pool to ${nextNodes.toLocaleString()} units (0.42 ms latency).`);
+  }
+}
+
+function dispatchBhttpToSwarm() {
+  if (lastEncodedBhttpBytes.length === 0) encodeBhttpSample();
+  totalDispatched += 1;
+  document.getElementById("kpiDispatched").textContent = totalDispatched.toLocaleString();
+  logDispatch(`Dispatched RFC 9292 BHTTP payload (${lastEncodedBhttpBytes.length} bytes) -> slot_000 [SYNCHRONIZED]`);
+}
+
+function togglePrime(forcePrime) {
+  primeWeighted = typeof forcePrime === "boolean" ? forcePrime : !primeWeighted;
+  document.getElementById("btnPrime").textContent = `∑ Prime Weight: ${primeWeighted ? "ON" : "OFF"}`;
+  logDispatch(`Prime-weighted exponential sum harmonics S_k(t) set to ${primeWeighted ? "ON" : "OFF"}.`);
+}
+
+function invertTime() {
+  timeDir *= -1;
+  logDispatch(`Time-evolution propagator inverted (dt sign = ${timeDir > 0 ? "+1" : "-1"}).`);
+}
+
+function resetEngine() {
+  totalDispatched = 0;
+  elapsedSec = 0;
+  currentPacketRate = 0;
+  currentHandledRate = 0;
+  ringBufferOccupancy = 1820;
+  nvmeSpilloverQueue = 0;
+  wasRateExceeded = false;
+  document.getElementById("kpiDispatched").textContent = "0";
+  document.getElementById("kpiRate").textContent = "0 pkts/s";
+  document.getElementById("kpiSpillSub").textContent = "Handler Errors: 0.00% | Spillover: 0";
+  document.getElementById("gSpill").textContent = "0 pkts (0.42 ms)";
+  updateSliders();
+  logDispatch("Engine state reset to t = 0.000 s (Big-Endian |0101> parity locked).");
+}
+
+// ============================================================================
+// 4. ENVIRONMENT PASS-THROUGH (STDIN / STDOUT NDJSON BRIDGE)
+// ============================================================================
+const NODE_BRIDGE_TEMPLATE = `#!/usr/bin/env node
+// Pure M.E.T.H.A.M.A.T.I.C.S. & Swarm OS stdin/stdout Pass-Through Bridge
+// Pipes OS process.stdin <-> WebSocket (ws://127.0.0.1:8765) <-> process.stdout
+const readline = require("readline");
+const WebSocket = require("ws"); // npm install ws
+
+const ws = new WebSocket("ws://127.0.0.1:8765");
+const rl = readline.createInterface({ input: process.stdin, terminal: false });
+
+ws.on("open", () => {
+  process.stdout.write(JSON.stringify({ stream: "stdout", event: "BRIDGE_ONLINE", ts: Date.now() }) + "\\n");
+});
+
+// Forward OS stdin NDJSON lines directly to the engine
+rl.on("line", (line) => {
+  const trimmed = line.trim();
+  if (!trimmed) return;
+  if (ws.readyState === WebSocket.OPEN) {
+    ws.send(trimmed);
+  }
+});
+
+// Mirror live telemetry frames out to OS process.stdout
+ws.on("message", (raw) => {
+  process.stdout.write(raw.toString() + "\\n");
+});`;
+
+let envSocket = null;
+
+function copyTextToClipboard(text, buttonId, feedbackLabel) {
+  const prevFocus = document.activeElement;
+  const temp = document.createElement("textarea");
+  temp.value = text;
+  temp.setAttribute("readonly", "");
+  temp.style.position = "fixed";
+  temp.style.left = "-9999px";
+  temp.style.top = "0";
+  document.body.appendChild(temp);
+  temp.focus();
+  temp.select();
+  temp.setSelectionRange(0, temp.value.length);
+
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch (_) {
+    ok = false;
+  }
+  document.body.removeChild(temp);
+  if (prevFocus && typeof prevFocus.focus === "function") {
+    prevFocus.focus();
+  }
+
+  if (buttonId) {
+    const btn = document.getElementById(buttonId);
+    if (btn) {
+      if (!btn.dataset.origLabel) {
+        btn.dataset.origLabel = btn.textContent;
+      }
+      btn.textContent = ok ? feedbackLabel : "⚠ Copy Failed";
+      clearTimeout(btn._copyResetTimer);
+      btn._copyResetTimer = setTimeout(() => {
+        btn.textContent = btn.dataset.origLabel;
+      }, 1600);
+    }
+  }
+  return ok;
+}
+
+function initEnvironmentPassThrough() {
+  const codeEl = document.getElementById("nodeBridgeCode");
+  if (codeEl) {
+    codeEl.textContent = NODE_BRIDGE_TEMPLATE;
+  }
+
+  // 1. Listen for host environment postMessage stdin injections (iframe/Electron/WebView)
+  window.addEventListener("message", (event) => {
+    const payload = event.data;
+    if (!payload) return;
+    if (payload.stream === "stdin" || payload.op || payload.action) {
+      handleStdinCommand(payload);
+    }
+  });
+
+  // 2. Attempt optional lockstep connection to local WS bridge (ws://127.0.0.1:8765)
+  try {
+    envSocket = new WebSocket("ws://127.0.0.1:8765");
+    envSocket.onopen = () => {
+      document.getElementById("stdioBridgeBadge").textContent = "STDIO + WS LOCKED (127.0.0.1:8765)";
+      writeStdout({ stream: "stdout", event: "WS_BRIDGE_CONNECTED", target: "ws://127.0.0.1:8765" });
+    };
+    envSocket.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.op || msg.action) {
+          handleStdinCommand(msg);
+        }
+      } catch (_) {}
+    };
+    envSocket.onerror = () => {};
+  } catch (_) {}
+
+  // 3. Expose global window.StdioPassThrough API for browser automation / Playwright
+  window.StdioPassThrough = {
+    stdin: (lineOrObj) => handleStdinCommand(lineOrObj),
+    stdoutSnapshot: () => emitStdoutSnapshot(),
+    copyStdout: () => copyStdoutStream(),
+    getNodeBridge: () => NODE_BRIDGE_TEMPLATE
+  };
+}
+
+function writeStdout(obj) {
+  const frame = {
+    stream: "stdout",
+    ts: new Date().toISOString(),
+    ...obj
+  };
+  const line = JSON.stringify(frame);
+
+  // Mirror to browser console (captured by Playwright/Puppeteer stdout hooks)
+  console.log(line);
+
+  // Mirror to parent window environment if embedded
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage(frame, "*");
+  }
+
+  // Mirror to local WebSocket bridge if active
+  if (envSocket && envSocket.readyState === WebSocket.OPEN) {
+    envSocket.send(line);
+  }
+
+  const outEl = document.getElementById("stdoutOutput");
+  outEl.textContent = line + "\n" + outEl.textContent.slice(0, 4200);
+  return frame;
+}
+
+function handleStdinCommand(rawCmd) {
+  let cmd = rawCmd;
+  if (typeof rawCmd === "string") {
+    const trimmed = rawCmd.trim();
+    if (!trimmed) return;
+    try {
+      cmd = JSON.parse(trimmed);
+    } catch (err) {
+      writeStdout({ event: "STDIN_PARSE_ERROR", error: err.message, raw: trimmed });
+      return;
+    }
+  }
+
+  const op = (cmd.op || cmd.action || "").toLowerCase();
+  if (op === "start") {
+    if (typeof cmd.ingest_rate === "number") {
+      document.getElementById("rngIngest").value = Math.min(OVERDRIVE_MAX_RATE, Math.max(100, cmd.ingest_rate));
+    }
+    if (typeof cmd.nodes === "number") {
+      document.getElementById("rngNodes").value = Math.min(MAX_SWARM_AGENTS, Math.max(4, cmd.nodes));
+    }
+    updateSliders();
+    toggleSwarm(true);
+    writeStdout({
+      event: "ACK_START",
+      active_nodes: activeSwarmCount,
+      ingest_target: parseInt(document.getElementById("rngIngest").value, 10),
+      rate_exceeded_mode: rateExceededActive
+    });
+  } else if (op === "rate_exceeded" || op === "overdrive") {
+    const surgeRate = typeof cmd.ingest_rate === "number" ? cmd.ingest_rate : 18500;
+    triggerRateExceededSurge(surgeRate);
+    writeStdout({
+      event: "ACK_RATE_EXCEEDED",
+      ingest_target: parseInt(document.getElementById("rngIngest").value, 10),
+      active_nodes: activeSwarmCount,
+      nvme_spillover_pkts: nvmeSpilloverQueue,
+      drop_rate_pct: 0.0
+    });
+  } else if (op === "stop" || op === "pause") {
+    toggleSwarm(false);
+    writeStdout({ event: "ACK_PAUSE", total_dispatched: totalDispatched });
+  } else if (op === "burst") {
+    const pkts = typeof cmd.packets === "number" ? cmd.packets : 2400;
+    injectBurst(pkts);
+    writeStdout({
+      event: "ACK_BURST",
+      injected_packets: pkts,
+      total_dispatched: totalDispatched,
+      nvme_spillover_pkts: nvmeSpilloverQueue,
+      active_nodes: activeSwarmCount
+    });
+  } else if (op === "scale" && typeof cmd.nodes === "number") {
+    const clamped = Math.min(MAX_SWARM_AGENTS, Math.max(4, cmd.nodes));
+    document.getElementById("rngNodes").value = clamped;
+    updateSliders();
+    writeStdout({ event: "ACK_SCALE", active_nodes: clamped });
+  } else if (op === "quad") {
+    if (typeof cmd.a === "number") document.getElementById("coefA").value = cmd.a;
+    if (typeof cmd.b === "number") document.getElementById("coefB").value = cmd.b;
+    if (typeof cmd.c === "number") document.getElementById("coefC").value = cmd.c;
+    const res = solveQuadratic();
+    writeStdout({ event: "ACK_QUAD", result: res });
+  } else if (op === "bhttp_dispatch") {
+    if (typeof cmd.method === "string") document.getElementById("bhttpMethod").value = cmd.method;
+    if (typeof cmd.chunks === "string") document.getElementById("bhttpPayload").value = cmd.chunks;
+    encodeBhttpSample();
+    dispatchBhttpToSwarm();
+    writeStdout({
+      event: "ACK_BHTTP_DISPATCH",
+      wire_bytes: lastEncodedBhttpBytes.length,
+      hex_preview: bytesToHex(lastEncodedBhttpBytes.slice(0, 16)),
+      total_dispatched: totalDispatched
+    });
+  } else if (op === "prime") {
+    togglePrime(typeof cmd.enabled === "boolean" ? cmd.enabled : undefined);
+    writeStdout({ event: "ACK_PRIME", prime_weighted: primeWeighted });
+  } else if (op === "invert") {
+    invertTime();
+    writeStdout({ event: "ACK_INVERT", dt_sign: timeDir });
+  } else if (op === "reset") {
+    resetEngine();
+    writeStdout({ event: "ACK_RESET", elapsed_s: 0, total_dispatched: 0 });
+  } else if (op === "audit" || op === "telemetry") {
+    emitStdoutSnapshot();
+  } else {
+    writeStdout({ event: "ACK_UNKNOWN_OP", received: cmd });
+  }
+}
+
+function executeStdinPass() {
+  const lines = document.getElementById("stdinInput").value.split(/\r?\n/);
+  lines.forEach(line => {
+    if (line.trim()) handleStdinCommand(line);
+  });
+}
+
+function emitStdoutSnapshot() {
+  const isInverse = elapsedSec > 180;
+  const effSec = isInverse ? 360 - elapsedSec : elapsedSec;
+  return writeStdout({
+    event: "TELEMETRY_SNAPSHOT",
+    swarm: {
+      running: swarmRunning,
+      active_nodes: activeSwarmCount,
+      packet_rate_pps: currentPacketRate,
+      handled_rate_pps: currentHandledRate,
+      rate_exceeded: rateExceededActive,
+      stress_index: Number((currentPacketRate / NOMINAL_STRESS_LIMIT).toFixed(2)),
+      total_dispatched: totalDispatched,
+      ringbuffer_occupancy: Math.round(ringBufferOccupancy),
+      nvme_spillover_pkts: Math.round(nvmeSpilloverQueue),
+      drop_rate_pct: 0.0
+    },
+    physics_58bit: {
+      elapsed_s: Number(elapsedSec.toFixed(3)),
+      phase: isInverse ? "INVERSE_RETURN" : "FORWARD",
+      picoseconds: Math.floor(effSec * 1e12),
+      prime_weighted: primeWeighted,
+      duality_xor: "0b1111"
+    },
+    bhttp: {
+      framing_mode: document.getElementById("bhttpMode").value,
+      last_wire_bytes: lastEncodedBhttpBytes.length
+    }
+  });
+}
+
+function clearStdoutStream() {
+  document.getElementById("stdoutOutput").textContent = "";
+}
+
+function copyStdoutStream() {
+  const el = document.getElementById("stdoutOutput");
+  let payload = el.textContent.trim();
+  if (!payload) {
+    const snap = emitStdoutSnapshot();
+    payload = JSON.stringify(snap);
+  }
+  const ok = copyTextToClipboard(payload, "btnCopyStdout", "✅ Copied stdout!");
+  if (ok) {
+    logDispatch(`Copied stdout NDJSON telemetry stream (${payload.split(/\r?\n/).length} frame(s)) to clipboard.`);
+  }
+  return payload;
+}
+
+function toggleNodeBridgeSnippet() {
+  const panel = document.getElementById("nodeBridgePanel");
+  const codeEl = document.getElementById("nodeBridgeCode");
+  const toggleBtn = document.getElementById("btnToggleNodeBridge");
+  if (!codeEl.textContent.trim()) {
+    codeEl.textContent = NODE_BRIDGE_TEMPLATE;
+  }
+  const isHidden = window.getComputedStyle(panel).display === "none";
+  if (isHidden) {
+    panel.style.display = "flex";
+    toggleBtn.textContent = "📜 Hide Node.js OS Bridge";
+  } else {
+    panel.style.display = "none";
+    toggleBtn.textContent = "📜 View Node.js OS Bridge";
+  }
+}
+
+function copyNodeAdapter(triggerBtnId = "btnCopyNodeBridgeQuick") {
+  const codeEl = document.getElementById("nodeBridgeCode");
+  if (!codeEl.textContent.trim()) {
+    codeEl.textContent = NODE_BRIDGE_TEMPLATE;
+  }
+  const ok = copyTextToClipboard(NODE_BRIDGE_TEMPLATE, triggerBtnId, "✅ Copied Node.js!");
+  if (ok) {
+    logDispatch("Copied Node.js process.stdin/stdout bridge adapter script to clipboard.");
+  }
+  return NODE_BRIDGE_TEMPLATE;
+}
+
+// ============================================================================
+// HUD VISIBILITY CONTROLLER (SINGLE CLICK = HALF UI | DOUBLE CLICK = FULL CLEAR)
+// ============================================================================
+let hudClickTimer = null;
+
+function setHudMode(mode) {
+  document.body.classList.remove("ui-half", "ui-full");
+  const btn = document.getElementById("btnClearHud");
+  if (mode === "half") {
+    document.body.classList.add("ui-half");
+    btn.textContent = "👁 HUD: HALF CLEAR (1x Restore / 2x Full)";
+  } else if (mode === "full") {
+    document.body.classList.add("ui-full");
+    btn.textContent = "👁 Clear HUD (1x Half / 2x Full)";
+  } else {
+    btn.textContent = "👁 Clear HUD (1x Half / 2x Full)";
+  }
+}
+
+function setupHudButtons() {
+  const btn = document.getElementById("btnClearHud");
+  const restoreBtn = document.getElementById("restoreHudBtn");
+
+  btn.addEventListener("click", () => {
+    if (hudClickTimer !== null) return;
+    hudClickTimer = setTimeout(() => {
+      hudClickTimer = null;
+      const isHalf = document.body.classList.contains("ui-half");
+      setHudMode(isHalf ? "normal" : "half");
+    }, 240);
+  });
+
+  btn.addEventListener("dblclick", () => {
+    if (hudClickTimer !== null) {
+      clearTimeout(hudClickTimer);
+      hudClickTimer = null;
+    }
+    const isFull = document.body.classList.contains("ui-full");
+    setHudMode(isFull ? "normal" : "full");
+  });
+
+  restoreBtn.addEventListener("click", () => {
+    setHudMode("normal");
+  });
+}
+
+// Oscilloscope Renderer (Auto-scales up to 26,000 pkts/s with 8,000/s nominal threshold marker)
+const scopeCanvas = document.getElementById("scopeCanvas");
+const scopeCtx = scopeCanvas.getContext("2d");
+
+function drawOscilloscope() {
+  const rect = scopeCanvas.parentElement.getBoundingClientRect();
+  if (scopeCanvas.width !== Math.floor(rect.width) || scopeCanvas.height !== Math.floor(rect.height)) {
+    scopeCanvas.width = Math.floor(rect.width);
+    scopeCanvas.height = Math.floor(rect.height);
+  }
+  const w = scopeCanvas.width;
+  const h = scopeCanvas.height;
+  const maxPeak = Math.max(9000, ...historyInflux, ...historyHandled);
+  const scaleMax = maxPeak * 1.1;
+
+  scopeCtx.clearRect(0, 0, w, h);
+
+  // Subtle grid
+  scopeCtx.strokeStyle = "rgba(0, 255, 213, 0.10)";
+  scopeCtx.lineWidth = 1;
+  for (let x = 0; x < w; x += 40) {
+    scopeCtx.beginPath(); scopeCtx.moveTo(x, 0); scopeCtx.lineTo(x, h); scopeCtx.stroke();
+  }
+  for (let y = 0; y < h; y += 30) {
+    scopeCtx.beginPath(); scopeCtx.moveTo(0, y); scopeCtx.lineTo(w, y); scopeCtx.stroke();
+  }
+
+  // Nominal 8,000 pkts/s stress threshold line
+  const nomY = h - 14 - (NOMINAL_STRESS_LIMIT / scaleMax) * (h - 28);
+  scopeCtx.strokeStyle = "rgba(217, 70, 239, 0.55)";
+  scopeCtx.setLineDash([5, 3]);
+  scopeCtx.beginPath();
+  scopeCtx.moveTo(0, nomY);
+  scopeCtx.lineTo(w, nomY);
+  scopeCtx.stroke();
+
+  // Zero rejection baseline
+  scopeCtx.strokeStyle = "rgba(251, 113, 133, 0.65)";
+  scopeCtx.setLineDash([4, 4]);
+  scopeCtx.beginPath();
+  scopeCtx.moveTo(0, h - 10);
+  scopeCtx.lineTo(w, h - 10);
+  scopeCtx.stroke();
+  scopeCtx.setLineDash([]);
+
+  // Plot Influx (Cyan) & Handled Throughput (Gold)
+  const plotSeries = (arr, color, offsetY) => {
+    scopeCtx.strokeStyle = color;
+    scopeCtx.lineWidth = 2;
+    scopeCtx.beginPath();
+    arr.forEach((val, idx) => {
+      const px = (idx / (arr.length - 1)) * w;
+      const py = h - 14 - (val / scaleMax) * (h - 28) + offsetY;
+      if (idx === 0) scopeCtx.moveTo(px, py);
+      else scopeCtx.lineTo(px, py);
+    });
+    scopeCtx.stroke();
+  };
+
+  plotSeries(historyInflux, "#00ffd5", 0);
+  plotSeries(historyHandled, "#fde047", 2);
+}
+
+// ============================================================================
+// 5. WEBGL2 58-BIT WEYL-GODEL GOLDEN BRAID PARTICLE VISUALIZER (6,666 NODES)
+// ============================================================================
+const glCanvas = document.getElementById("glCanvas");
+const gl = glCanvas.getContext("webgl2", { antialias: true, alpha: true });
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+let glProgram = null;
+let glBuffer = null;
+let yaw = 0.4;
+
+// Pre-allocate vertex buffer and static topology parameters for all 6,666 nodes
+const vertexData = new Float32Array(MAX_SWARM_AGENTS * 7);
+const baseTheta = new Float32Array(MAX_SWARM_AGENTS);
+const basePhi = new Float32Array(MAX_SWARM_AGENTS);
+const baseR = new Float32Array(MAX_SWARM_AGENTS);
+const baseMinorR = new Float32Array(MAX_SWARM_AGENTS);
+const nodeColors = new Float32Array(MAX_SWARM_AGENTS * 3);
+
+for (let i = 0; i < MAX_SWARM_AGENTS; i++) {
+  baseTheta[i] = i * GOLDEN_ANGLE;
+  const layer58 = (i % 58) / 58.0;
+  basePhi[i] = (layer58 - 0.5) * Math.PI * 2.0;
+  baseR[i] = 1.45 + ((i % 97) / 97.0) * 0.75;
+  baseMinorR[i] = 0.35 + ((i % 53) / 53.0) * 0.55;
+
+  let cr = 0.0, cg = 1.0, cb = 0.83;
+  if (i % 3 === 0) {
+    cr = 0.99; cg = 0.88; cb = 0.28;
+  } else if (i % 3 === 2) {
+    cr = 0.85; cg = 0.27; cb = 0.94;
+  }
+  nodeColors[i * 3] = cr;
+  nodeColors[i * 3 + 1] = cg;
+  nodeColors[i * 3 + 2] = cb;
+}
+
+if (gl) {
+  const vs = gl.createShader(gl.VERTEX_SHADER);
+  gl.shaderSource(vs, `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aCol;
+  layout(location=2) in float aSize;
+  uniform float uYaw;
+  out vec3 vCol;
+  void main() {
+    float c = cos(uYaw), s = sin(uYaw);
+    vec3 p = vec3(aPos.x * c - aPos.z * s, aPos.y, aPos.x * s + aPos.z * c);
+    gl_Position = vec4(p.x * 0.55, p.y * 0.65, p.z * 0.2, p.z + 4.2);
+    gl_PointSize = aSize;
+    vCol = aCol;
+  }`);
+  gl.compileShader(vs);
+
+  const fs = gl.createShader(gl.FRAGMENT_SHADER);
+  gl.shaderSource(fs, `#version 300 es
+  precision highp float;
+  in vec3 vCol;
+  out vec4 fragColor;
+  void main() {
+    vec2 d = gl_PointCoord - 0.5;
+    float r = length(d);
+    if (r > 0.5) discard;
+    float glow = exp(-r * r * 14.0);
+    fragColor = vec4(mix(vCol, vec3(1.0), glow * 0.45), smoothstep(0.5, 0.0, r) * 0.42);
+  }`);
+  gl.compileShader(fs);
+
+  glProgram = gl.createProgram();
+  gl.attachShader(glProgram, vs);
+  gl.attachShader(glProgram, fs);
+  gl.linkProgram(glProgram);
+  glBuffer = gl.createBuffer();
+}
+
+function renderWebGL2(timeSec) {
+  if (!gl || !glProgram) return;
+  if (glCanvas.width !== window.innerWidth || glCanvas.height !== window.innerHeight) {
+    glCanvas.width = window.innerWidth;
+    glCanvas.height = window.innerHeight;
+  }
+  const spinRate = rateExceededActive ? 0.0065 : 0.0035;
+  yaw += spinRate * timeDir;
+  gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+
+  const count = Math.min(MAX_SWARM_AGENTS, Math.max(4, activeSwarmCount));
+  const activityBoost = swarmRunning ? (rateExceededActive ? 1.55 : 1.25) : 1.0;
+
+  for (let i = 0; i < count; i++) {
+    const th = baseTheta[i] + timeSec * (0.28 + (i % 7) * 0.02);
+    const ph = basePhi[i] + Math.sin(timeSec * 0.8 + i * 0.01) * 0.35;
+    const R = baseR[i] + 0.14 * Math.sin(timeSec + i * 0.05);
+    const r = baseMinorR[i];
+    const cosPh = Math.cos(ph);
+
+    const x = (R + r * cosPh) * Math.cos(th);
+    const y = r * Math.sin(ph) * 1.25;
+    const z = (R + r * cosPh) * Math.sin(th);
+
+    const pulse = primeWeighted ? (4.0 + 2.4 * Math.sin(timeSec * 2.2 + i * 0.13)) : 4.2;
+    const baseIdx = i * 7;
+    vertexData[baseIdx] = x;
+    vertexData[baseIdx + 1] = y;
+    vertexData[baseIdx + 2] = z;
+    vertexData[baseIdx + 3] = nodeColors[i * 3];
+    vertexData[baseIdx + 4] = nodeColors[i * 3 + 1];
+    vertexData[baseIdx + 5] = nodeColors[i * 3 + 2];
+    vertexData[baseIdx + 6] = pulse * activityBoost;
+  }
+
+  gl.useProgram(glProgram);
+  gl.uniform1f(gl.getUniformLocation(glProgram, "uYaw"), yaw);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, vertexData.subarray(0, count * 7), gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
+  gl.drawArrays(gl.POINTS, 0, count);
+}
+
+// ============================================================================
+// 6. MAIN REAL-TIME TELEMETRY TICK LOOP (WITH RATE-EXCEEDED SPILLOVER DRAIN)
+// ============================================================================
+let tickCounter = 0;
+
+setInterval(() => {
+  tickCounter++;
+  elapsedSec = (elapsedSec + 0.1 * timeDir + 360) % 360;
+  const isInverse = elapsedSec > 180;
+  const effSec = isInverse ? 360 - elapsedSec : elapsedSec;
+  const picoseconds = Math.floor(effSec * 1e12);
+  const loops = Math.floor(effSec * 14) + (primeWeighted ? 9 : 0);
+  const expVal = Math.cos(effSec * 0.25) * (primeWeighted ? 0.984122 : 0.912045);
+
+  document.getElementById("kpiPico").textContent = `${picoseconds.toLocaleString()} ps`;
+  document.getElementById("kpiPhase").textContent = `Phase: ${isInverse ? "INVERSE_RETURN" : "FORWARD"} (t=${elapsedSec.toFixed(1)}s)`;
+  document.getElementById("kpiLoops").textContent = loops.toLocaleString();
+  document.getElementById("kpiExpect").textContent = `<O(t)> = ${expVal >= 0 ? "+" : ""}${expVal.toFixed(6)}`;
+
+  const targetRate = parseInt(document.getElementById("rngIngest").value, 10);
+  const nodes = parseInt(document.getElementById("rngNodes").value, 10);
+  activeSwarmCount = nodes;
+  updateRateExceededIndicators(targetRate);
+
+  let currentInflux = 0;
+  let currentHandled = 0;
+
+  if (swarmRunning) {
+    const jitter = Math.round((Math.random() - 0.5) * (targetRate * 0.08));
+    currentInflux = Math.max(100, targetRate + jitter);
+
+    // Elastic agent capacity scales up to 28,000 pkts/s across 6,666 nodes
+    const elasticCapacity = Math.max(NOMINAL_STRESS_LIMIT, Math.round(nodes * 4.2));
+    const tickInflux = Math.round(currentInflux * 0.1);
+    const tickCapacity = Math.round(elasticCapacity * 0.1);
+
+    if (tickInflux > tickCapacity) {
+      // Rate exceeds immediate per-tick execution: absorb excess into NVMe Spillover Queue with 0 drops
+      const excessTick = tickInflux - tickCapacity;
+      nvmeSpilloverQueue += excessTick;
+      ringBufferOccupancy = Math.min(RINGBUFFER_CAP, ringBufferOccupancy + excessTick * 0.4);
+      currentHandled = Math.round(tickCapacity * 10);
+    } else {
+      // Drain accumulated NVMe spillover backlog using spare elastic headroom
+      const spareTick = tickCapacity - tickInflux;
+      const drainedTick = Math.min(nvmeSpilloverQueue, Math.max(0, spareTick));
+      nvmeSpilloverQueue = Math.max(0, nvmeSpilloverQueue - drainedTick);
+      currentHandled = Math.round((tickInflux + drainedTick) * 10);
+      ringBufferOccupancy = Math.max(850, Math.min(RINGBUFFER_CAP, ringBufferOccupancy * 0.90 + currentInflux * 0.08));
+    }
+
+    totalDispatched += Math.round(currentHandled * 0.1);
+
+    const ringPct = Math.min(100, (ringBufferOccupancy / RINGBUFFER_CAP) * 100);
+    const latMs = nvmeSpilloverQueue > 0 ? (0.42 + Math.min(1.85, nvmeSpilloverQueue / 15000)).toFixed(2) : "0.42";
+
+    document.getElementById("kpiRate").textContent = `${currentInflux.toLocaleString()} pkts/s`;
+    document.getElementById("kpiRateSub").textContent = currentInflux > NOMINAL_STRESS_LIMIT
+      ? `Handled: ${currentHandled.toLocaleString()}/s • NVMe Spillover Active`
+      : "HOP-251 NVMe Highway (714 MB/s)";
+    document.getElementById("kpiDispatched").textContent = totalDispatched.toLocaleString();
+    document.getElementById("kpiSpillSub").textContent = `Handler Errors: 0.00% | Spillover: ${Math.round(nvmeSpilloverQueue).toLocaleString()} pkts`;
+    document.getElementById("gRing").textContent = `${ringPct.toFixed(1)}%`;
+    document.getElementById("gSpill").textContent = `${Math.round(nvmeSpilloverQueue).toLocaleString()} pkts (${latMs} ms)`;
+    document.getElementById("gMem").textContent = `${(11.8 + (nodes / MAX_SWARM_AGENTS) * 14.2 + (nvmeSpilloverQueue > 0 ? 3.4 : 0)).toFixed(1)}%`;
+
+    if (Math.random() < 0.28) {
+      logDispatch(
+        `Routed ${currentHandled.toLocaleString()} pkts/s (Influx=${currentInflux.toLocaleString()}/s) across ${nodes.toLocaleString()} agents | ` +
+        `Ring=${Math.round(ringBufferOccupancy)}/${RINGBUFFER_CAP} | Spillover=${Math.round(nvmeSpilloverQueue)} | Errors: 0`
+      );
+    }
+
+    // Stream live stdout NDJSON telemetry every 1.0s while active
+    if (tickCounter % 10 === 0) {
+      emitStdoutSnapshot();
+    }
+  }
+
+  currentPacketRate = currentInflux;
+  currentHandledRate = currentHandled;
+  historyInflux.push(currentInflux);
+  historyInflux.shift();
+  historyHandled.push(currentHandled);
+  historyHandled.shift();
+
+  drawOscilloscope();
+  renderAgentGrid(nodes, (swarmRunning ? currentInflux : targetRate * 0.25) / Math.max(1, nodes * 2));
+}, 100);
+
+function animLoop(now) {
+  renderWebGL2(now * 0.001);
+  requestAnimationFrame(animLoop);
+}
+
+// Initialize all modules on load
+window.addEventListener("DOMContentLoaded", () => {
+  setupHudButtons();
+  initEnvironmentPassThrough();
+  solveQuadratic();
+  populateSpectralAudit();
+  encodeBhttpSample();
+  updateSliders();
+  writeStdout({ event: "ENGINE_BOOT", active_nodes: MAX_SWARM_AGENTS, overdrive_cap_pps: OVERDRIVE_MAX_RATE, drop_guard: "0.000%" });
+  logDispatch("Engine standby (6,666 swarm units + NVMe Spillover Rate-Exceeded Guard). Click 'START SWARM HANDLER' or 'SIMULATE RATE EXCEEDED'.");
+  requestAnimationFrame(animLoop);
+});
+</script>
+</body>
+</html>

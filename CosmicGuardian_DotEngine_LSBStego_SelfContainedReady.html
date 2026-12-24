@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Cosmic Guardian — Dot-Mapped Live Surface (LSB Stego)</title>
+<!--
+Copyright: The Architect / Nexus / Cryptic News LLC /
+Project: The Nexus Generation: GaiaSSoul
+SERIES: The Nexus of Gaia
+ID: 137451921129154222|040592|433855274
+-->
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,Segoe UI,Roboto,Arial}
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  #hud{
+    position:fixed;left:14px;right:14px;bottom:14px;z-index:10;
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    padding:10px 12px;border-radius:14px;
+    background:rgba(0,0,0,.52);border:1px solid rgba(140,200,255,.22);
+    backdrop-filter:blur(10px);
+    color:#eaf6ff;font-size:13px;
+    transition:opacity .4s ease;
+  }
+  #hud.hide{opacity:0;pointer-events:none}
+  #hud > *{pointer-events:auto}
+  button,select,textarea{
+    padding:8px 10px;border-radius:12px;cursor:pointer;
+    background:rgba(10,16,30,.65);color:#eaf6ff;
+    border:1px solid rgba(140,200,255,.22);
+  }
+  button:hover,select:hover,textarea:hover{border-color:rgba(140,200,255,.55)}
+  .pill{padding:7px 10px;border-radius:999px;background:rgba(20,40,80,.55);border:1px solid rgba(140,200,255,.22)}
+  .danger{border-color:rgba(255,120,120,.35)}
+  .ok{border-color:rgba(120,255,180,.35)}
+  input[type=file]{display:none}
+  textarea{flex:1; min-width: 260px; max-width: 100%; height: 44px; resize: vertical; cursor:text}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <span class="pill" id="status">No atlas embedded yet</span>
+
+  <select id="palette">
+    <option value="aurora">Palette: Aurora</option>
+    <option value="nebula">Palette: Nebula</option>
+    <option value="ion">Palette: Ion</option>
+    <option value="ember">Palette: Ember</option>
+  </select>
+
+  <select id="density">
+    <option value="140">Dot Density: High</option>
+    <option value="110" selected>Dot Density: Medium</option>
+    <option value="80">Dot Density: Low</option>
+  </select>
+
+  <select id="phase">
+    <option value="slow" selected>Phase: Slow</option>
+    <option value="med">Phase: Medium</option>
+    <option value="fast">Phase: Fast</option>
+  </select>
+
+  <button id="bakeBtn" class="danger">Bake Image Into Dot Code</button>
+  <input id="file" type="file" accept="image/*"/>
+
+  <button id="embedStegoBtn" class="danger">Embed LSB Stego</button>
+  <button id="verifyStegoBtn">Verify/Extract</button>
+
+  <textarea id="payload" spellcheck="false" title="Stego payload (text)"></textarea>
+
+  <button id="exportBtn" class="ok">Export Self-Contained HTML</button>
+  <button id="clearBtn">Clear Atlas</button>
+</div>
+
+<script>
+/* self-healing shim (minimal) */
+window.__NEXUS_HEAL__ = window.__NEXUS_HEAL__ || {
+  report(e){ try{ console.warn("[NEXUS_HEAL]", e); }catch(_){} },
+  ping(){ return {ok:true, ts: Date.now()}; }
+};
+</script>
+
+<script>
+/**
+ * Cosmic Guardian — Dot-Mapped Live Surface + LSB Stego in Dot RGB
+ * - The image is reconstructed from dot instructions.
+ * - Border->center ordering via border spiral traversal.
+ * - LSB steganography uses dot RGB channels as carrier:
+ *   3 bits per dot (r,g,b LSB), walking dots in baked (spiral) order.
+ * - Phase-shifting gradient engine modulates colors continuously.
+ */
+
+// ------------------ Canvas ------------------
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d", { alpha:false });
+
+let W=0,H=0,dpr=1;
+function resize(){
+  dpr = Math.max(1, Math.min(2, devicePixelRatio||1));
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.floor(W*dpr);
+  cv.height = Math.floor(H*dpr);
+  cv.style.width = W+"px";
+  cv.style.height = H+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener("resize", resize);
+resize();
+
+// ------------------ HUD auto-hide ------------------
+const hud = document.getElementById("hud");
+let lastInput = performance.now();
+function poke(){ lastInput=performance.now(); hud.classList.remove("hide"); }
+addEventListener("pointermove", poke, {passive:true});
+addEventListener("pointerdown", poke, {passive:true});
+addEventListener("keydown", poke);
+setInterval(()=>{ if (performance.now()-lastInput>3000) hud.classList.add("hide"); }, 250);
+
+// ------------------ UI ------------------
+const statusEl = document.getElementById("status");
+const paletteSel = document.getElementById("palette");
+const densitySel = document.getElementById("density");
+const phaseSel = document.getElementById("phase");
+const bakeBtn = document.getElementById("bakeBtn");
+const fileInput = document.getElementById("file");
+const exportBtn = document.getElementById("exportBtn");
+const clearBtn = document.getElementById("clearBtn");
+const embedStegoBtn = document.getElementById("embedStegoBtn");
+const verifyStegoBtn = document.getElementById("verifyStegoBtn");
+const payloadTA = document.getElementById("payload");
+
+// Default payload (you can paste your full vault transcript here)
+payloadTA.value = `Cosmic Guardian — Dot-Mapped Live Surface
+- Image reconstructed from dot code blocks (precision mapping).
+- Phase-shifting gradient engine (palette morph).
+- Border->center selection and embedding order.
+- LSB steganography stored in dot RGB channels (r/g/b LSB).
+- Exported HTML is a single self-contained file.
+`;
+
+// ------------------ Phase / Gradient Engine ------------------
+const TAU = Math.PI*2;
+function wob(a,b,f,t){ return a+(b-a)*(0.5+0.5*Math.sin(TAU*t*f)); }
+
+function phaseSpeed(){
+  const v = phaseSel.value;
+  if (v==="fast") return 0.22;
+  if (v==="med") return 0.12;
+  return 0.06;
+}
+
+function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+function clamp255(x){ return Math.max(0, Math.min(255, x)); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+function gradientAnchor(p, t){
+  const kind = paletteSel.value;
+  const k = (kind==="ember") ? 1.2 : (kind==="ion") ? 1.0 : (kind==="nebula") ? 0.9 : 0.8;
+  const rr = 128 + 110*Math.sin(TAU*(t*k + p*0.55 + (kind==="ember"?0.1:0.0)));
+  const gg = 128 + 110*Math.sin(TAU*(t*k*1.1 + p*0.65 + (kind==="ion"?0.2:0.45)));
+  const bb = 128 + 110*Math.sin(TAU*(t*k*0.9 + p*0.75 + (kind==="nebula"?0.35:0.65)));
+  return [clamp255(rr), clamp255(gg), clamp255(bb)];
+}
+
+function applyPhaseToRGB(r,g,b, time, dx, dy){
+  const t = (time*phaseSpeed()) % 1;
+  const a0 = gradientAnchor(0, t);
+  const a1 = gradientAnchor(0.5, t);
+  const a2 = gradientAnchor(1, t);
+
+  const u = clamp01(0.65*dx + 0.35*(1-dy));
+  let gr,gg,gb;
+  if (u < 0.5){
+    const k = u/0.5;
+    gr = lerp(a0[0], a1[0], k);
+    gg = lerp(a0[1], a1[1], k);
+    gb = lerp(a0[2], a1[2], k);
+  } else {
+    const k = (u-0.5)/0.5;
+    gr = lerp(a1[0], a2[0], k);
+    gg = lerp(a1[1], a2[1], k);
+    gb = lerp(a1[2], a2[2], k);
+  }
+
+  const wave = 0.35 + 0.35*Math.sin(TAU*(t + dx*0.13 + dy*0.09));
+  const mix = 0.20 + 0.55*wave;
+
+  return [
+    r*(1-mix) + gr*mix,
+    g*(1-mix) + gg*mix,
+    b*(1-mix) + gb*mix
+  ];
+}
+
+// ------------------ Dot Instruction Model ------------------
+let DOTS = [];
+let ATLAS_B64 = "";
+
+// ------------------ Border->Center Spiral (baker order) ------------------
+function* borderSpiralCoords(w,h){
+  let left=0, top=0, right=w-1, bottom=h-1;
+  while(left<=right && top<=bottom){
+    for(let x=left; x<=right; x++) yield [x, top];
+    for(let y=top+1; y<=bottom; y++) yield [right, y];
+    if (bottom>top) for(let x=right-1; x>=left; x--) yield [x, bottom];
+    if (right>left) for(let y=bottom-1; y>top; y--) yield [left, y];
+    left++; top++; right--; bottom--;
+  }
+}
+
+// ------------------ Atlas encode/decode ------------------
+function u32(n){ return new Uint8Array([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]); }
+function readU32(b,o){ return ((b[o]<<24)>>>0)|(b[o+1]<<16)|(b[o+2]<<8)|b[o+3]; }
+
+function toB64(bytes){
+  let s=""; for(let i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+function fromB64(b64){
+  const s=atob(b64);
+  const out=new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++) out[i]=s.charCodeAt(i)&255;
+  return out;
+}
+
+async function deflate(bytes){
+  if(!("CompressionStream" in window)) return bytes;
+  const cs = new CompressionStream("deflate");
+  const w = cs.writable.getWriter();
+  w.write(bytes); w.close();
+  const buf = await new Response(cs.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+async function inflate(bytes){
+  if(!("DecompressionStream" in window)) return bytes;
+  const ds = new DecompressionStream("deflate");
+  const w = ds.writable.getWriter();
+  w.write(bytes); w.close();
+  const buf = await new Response(ds.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+/**
+ * Atlas binary layout:
+ * [u32 count]
+ * repeat:
+ *  dX u16, dY u16,
+ *  Xv i16, Yv i16,
+ *  Prs u8,
+ *  size u8,
+ *  r u8, g u8, b u8,
+ *  P u8
+ */
+async function encodeAtlas(dots){
+  const count = dots.length>>>0;
+  const raw = new Uint8Array(4 + count*(2+2+2+2+1+1+3+1));
+  raw.set(u32(count),0);
+  let o=4;
+
+  for(const d of dots){
+    const dx = Math.max(0,Math.min(65535, Math.round(d.dX*65535)));
+    const dy = Math.max(0,Math.min(65535, Math.round(d.dY*65535)));
+    const xv = Math.max(-32768,Math.min(32767, Math.round(d.Xv*32767)));
+    const yv = Math.max(-32768,Math.min(32767, Math.round(d.Yv*32767)));
+
+    raw[o++]=dx>>>8; raw[o++]=dx&255;
+    raw[o++]=dy>>>8; raw[o++]=dy&255;
+
+    raw[o++]=(xv>>>8)&255; raw[o++]=xv&255;
+    raw[o++]=(yv>>>8)&255; raw[o++]=yv&255;
+
+    raw[o++]=Math.max(0,Math.min(255, Math.round(d.Prs*255)));
+    raw[o++]=Math.max(0,Math.min(255, Math.round(d.size*255)));
+
+    raw[o++]=d.r&255; raw[o++]=d.g&255; raw[o++]=d.b&255;
+    raw[o++]=d.P?1:0;
+  }
+
+  const packed = await deflate(raw);
+  return toB64(packed);
+}
+
+async function decodeAtlas(b64){
+  const packed = fromB64(b64);
+  const raw = await inflate(packed);
+
+  const count = readU32(raw,0);
+  let o=4;
+  const dots = new Array(count);
+
+  for(let i=0;i<count;i++){
+    const dx = (raw[o]<<8)|raw[o+1]; o+=2;
+    const dy = (raw[o]<<8)|raw[o+1]; o+=2;
+
+    let xv = (raw[o]<<8)|raw[o+1]; o+=2;
+    let yv = (raw[o]<<8)|raw[o+1]; o+=2;
+    if (xv & 0x8000) xv = xv - 0x10000;
+    if (yv & 0x8000) yv = yv - 0x10000;
+
+    const prs = raw[o++]/255;
+    const size = Math.max(0.002, raw[o++]/255);
+
+    const r = raw[o++], g = raw[o++], b = raw[o++];
+    const P = raw[o++]===1;
+
+    dots[i] = {
+      P,
+      dX: dx/65535,
+      dY: dy/65535,
+      Xv: xv/32767,
+      Yv: yv/32767,
+      Prs: prs,
+      size,
+      r,g,b
+    };
+  }
+  return dots;
+}
+
+// ------------------ Baker (Image -> Dots, spiral order) ------------------
+async function bakeImageToDots(img){
+  const density = Number(densitySel.value);
+  const maxDots = Math.floor((img.naturalWidth*img.naturalHeight)/(1000*1000) * density * 120);
+
+  const off = document.createElement("canvas");
+  off.width = img.naturalWidth;
+  off.height = img.naturalHeight;
+  const octx = off.getContext("2d", { willReadFrequently:true });
+  octx.drawImage(img,0,0);
+  const data = octx.getImageData(0,0,off.width,off.height).data;
+
+  const coords = borderSpiralCoords(off.width, off.height);
+
+  const dots = [];
+  let takeEvery = Math.max(1, Math.floor((off.width*off.height) / Math.max(1,maxDots)));
+  let step=0;
+
+  for(const [x,y] of coords){
+    if ((step++ % takeEvery) !== 0) continue;
+
+    const idx=(y*off.width + x)*4;
+    const r=data[idx], g=data[idx+1], b=data[idx+2], a=data[idx+3];
+    if (a<20) continue;
+
+    const lum = (0.2126*r + 0.7152*g + 0.0722*b) / 255;
+    const prs = 0.25 + lum*0.75;
+
+    dots.push({
+      P:true,
+      dX: x/(off.width-1),
+      dY: y/(off.height-1),
+      Xv:(Math.sin(x*0.013)+Math.cos(y*0.011))*0.04,
+      Yv:(Math.cos(x*0.010)-Math.sin(y*0.012))*0.04,
+      Prs:prs,
+      size:0.004 + (1-lum)*0.006,
+      r,g,b
+    });
+
+    if (dots.length>=maxDots) break;
+  }
+  return dots;
+}
+
+// ------------------ LSB STEGO in DOT RGB ------------------
+function toUtf8Bytes(str){ return new TextEncoder().encode(str); }
+function fromUtf8Bytes(bytes){ return new TextDecoder().decode(bytes); }
+function u32ToBytes(n){ return new Uint8Array([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]); }
+function bytesToU32(b, off){ return ((b[off]<<24)>>>0)|(b[off+1]<<16)|(b[off+2]<<8)|b[off+3]; }
+
+// CRC32
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for(let i=0;i<256;i++){
+    let c=i;
+    for(let k=0;k<8;k++) c = (c&1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1);
+    t[i]=c>>>0;
+  }
+  return t;
+})();
+function crc32(bytes){
+  let c=0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++){
+    c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c>>>8);
+  }
+  return (c ^ 0xFFFFFFFF)>>>0;
+}
+
+async function compressBytes(bytes){
+  if (!("CompressionStream" in window)) return bytes;
+  const cs = new CompressionStream("deflate");
+  const w = cs.writable.getWriter();
+  w.write(bytes); w.close();
+  const buf = await new Response(cs.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+async function decompressBytes(bytes){
+  if (!("DecompressionStream" in window)) return bytes;
+  const ds = new DecompressionStream("deflate");
+  const w = ds.writable.getWriter();
+  w.write(bytes); w.close();
+  const buf = await new Response(ds.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+function bytesToBits(bytes){
+  const bits = new Uint8Array(bytes.length*8);
+  let bi=0;
+  for(const b of bytes){
+    for(let k=7;k>=0;k--) bits[bi++] = (b>>>k)&1;
+  }
+  return bits;
+}
+function bitsToBytes(bits){
+  const out = new Uint8Array(Math.ceil(bits.length/8));
+  let oi=0, acc=0, n=0;
+  for(const bit of bits){
+    acc = (acc<<1) | (bit&1);
+    n++;
+    if (n===8){ out[oi++]=acc; acc=0; n=0; }
+  }
+  if (n>0) out[oi++] = acc << (8-n);
+  return out.slice(0, oi);
+}
+
+function dotCapacityBytes(dots){
+  return Math.floor((dots.length*3) / 8);
+}
+
+async function buildDotPayloadContainer(text){
+  const plain = toUtf8Bytes(text);
+  const crc = crc32(plain);
+
+  const comp = await compressBytes(plain);
+  const useComp = comp.length < plain.length;
+  const data = useComp ? comp : plain;
+  const flags = useComp ? 1 : 0;
+
+  const magic = toUtf8Bytes("CGDOTLS1"); // 8 bytes
+  const header = new Uint8Array(8 + 1 + 4 + 4);
+  header.set(magic,0);
+  header[8] = flags;
+  header.set(u32ToBytes(data.length), 9);
+  header.set(u32ToBytes(crc), 13);
+
+  const container = new Uint8Array(header.length + data.length);
+  container.set(header,0);
+  container.set(data,header.length);
+
+  const full = new Uint8Array(4 + container.length);
+  full.set(u32ToBytes(container.length), 0);
+  full.set(container, 4);
+  return full;
+}
+
+async function parseDotPayloadContainer(fullBytes){
+  if (fullBytes.length < 4+17) throw new Error("Payload too small");
+  const containerLen = bytesToU32(fullBytes, 0);
+  const container = fullBytes.slice(4, 4+containerLen);
+  if (container.length !== containerLen) throw new Error("Bad container length");
+
+  const magic = fromUtf8Bytes(container.slice(0,8));
+  if (magic !== "CGDOTLS1") throw new Error("Bad magic");
+  const flags = container[8];
+  const len = bytesToU32(container, 9);
+  const crc = bytesToU32(container, 13);
+  const data = container.slice(17, 17+len);
+  if (data.length !== len) throw new Error("Bad data length");
+
+  let plain = data;
+  if (flags & 1) plain = await decompressBytes(data);
+
+  const got = crc32(plain);
+  if (got !== crc) throw new Error("CRC mismatch");
+
+  return fromUtf8Bytes(plain);
+}
+
+function embedLSBIntoDotsRGB(dots, payloadBytes){
+  const cap = dotCapacityBytes(dots);
+  if (payloadBytes.length > cap){
+    throw new Error(`Payload too big. Dot capacity ~${cap} bytes, need ${payloadBytes.length} bytes.`);
+  }
+
+  const bits = bytesToBits(payloadBytes);
+  let bi=0;
+
+  for (let i=0;i<dots.length && bi<bits.length;i++){
+    const d = dots[i];
+    if (!d.P) continue;
+
+    if (bi < bits.length) d.r = (d.r & 0xFE) | bits[bi++];
+    if (bi < bits.length) d.g = (d.g & 0xFE) | bits[bi++];
+    if (bi < bits.length) d.b = (d.b & 0xFE) | bits[bi++];
+  }
+
+  if (bi < bits.length) throw new Error("Not enough active dots to embed payload.");
+}
+
+function extractLSBFromDotsRGB(dots){
+  const firstBits = new Uint8Array(32);
+  let bi=0;
+  let wantBits = null;
+  let allBits = null;
+
+  for (let i=0;i<dots.length;i++){
+    const d = dots[i];
+    if (!d.P) continue;
+
+    const channels = [d.r, d.g, d.b];
+    for (let c=0;c<3;c++){
+      const bit = channels[c] & 1;
+
+      if (wantBits === null){
+        firstBits[bi++] = bit;
+        if (bi === 32){
+          const lenBytes = bitsToBytes(firstBits);
+          const containerLen = bytesToU32(lenBytes, 0);
+          const totalBytes = 4 + containerLen;
+          wantBits = totalBytes * 8;
+          allBits = new Uint8Array(wantBits);
+          allBits.set(firstBits, 0);
+        }
+      } else {
+        if (bi < allBits.length) allBits[bi++] = bit;
+        if (bi >= allBits.length){
+          return bitsToBytes(allBits);
+        }
+      }
+    }
+  }
+  throw new Error("No stego payload found (or insufficient dots).");
+}
+
+// ------------------ Load embedded atlas ------------------
+const LS_KEY = "CG_DOT_ATLAS_B64";
+const EMBEDDED_ATLAS_B64 = ""; // exporter will fill this in
+async function loadAtlas(){
+  const b64 = EMBEDDED_ATLAS_B64 || localStorage.getItem(LS_KEY) || "";
+  if (!b64){
+    statusEl.textContent = "No atlas embedded yet";
+    return;
+  }
+  statusEl.textContent = "Decoding atlas...";
+  DOTS = await decodeAtlas(b64);
+  ATLAS_B64 = b64;
+  statusEl.textContent = `✅ Atlas loaded: ${DOTS.length.toLocaleString()} dots (cap ~${dotCapacityBytes(DOTS).toLocaleString()} bytes)`;
+}
+loadAtlas();
+
+// ------------------ Bake flow ------------------
+bakeBtn.addEventListener("click", ()=> fileInput.click());
+fileInput.addEventListener("change", async ()=>{
+  try{
+    const f = fileInput.files?.[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+
+    await new Promise((res, rej)=>{
+      img.onload = ()=>res();
+      img.onerror = ()=>rej(new Error("Image load failed"));
+      img.src = url;
+    });
+
+    statusEl.textContent = "Baking dots (border→center)...";
+    const dots = await bakeImageToDots(img);
+
+    statusEl.textContent = "Encoding atlas...";
+    const b64 = await encodeAtlas(dots);
+
+    localStorage.setItem(LS_KEY, b64);
+    DOTS = dots;
+    ATLAS_B64 = b64;
+
+    statusEl.textContent = `✅ Baked: ${DOTS.length.toLocaleString()} dots (cap ~${dotCapacityBytes(DOTS).toLocaleString()} bytes)`;
+  }catch(e){
+    __NEXUS_HEAL__.report(e);
+    alert("Bake failed: " + (e?.message || e));
+  }
+});
+
+// ------------------ Embed / Verify Stego ------------------
+embedStegoBtn.addEventListener("click", async ()=>{
+  try{
+    if (!DOTS.length) { alert("Bake or load an atlas first."); return; }
+    const txt = payloadTA.value || "";
+    const payload = await buildDotPayloadContainer(txt);
+    const cap = dotCapacityBytes(DOTS);
+    statusEl.textContent = `Embedding stego... payload ${payload.length} bytes / cap ~${cap} bytes`;
+
+    embedLSBIntoDotsRGB(DOTS, payload);
+
+    ATLAS_B64 = await encodeAtlas(DOTS);
+    localStorage.setItem(LS_KEY, ATLAS_B64);
+
+    statusEl.textContent = `✅ Stego embedded (LSB in dot RGB). Export to freeze into HTML.`;
+  }catch(err){
+    __NEXUS_HEAL__.report(err);
+    alert("Embed stego failed: " + (err?.message || err));
+  }
+});
+
+verifyStegoBtn.addEventListener("click", async ()=>{
+  try{
+    if (!DOTS.length) { alert("Bake or load an atlas first."); return; }
+    const full = extractLSBFromDotsRGB(DOTS);
+    const text = await parseDotPayloadContainer(full);
+    console.log("Extracted stego text:", text);
+    payloadTA.value = text;
+    statusEl.textContent = `✅ Stego verified. Text length: ${text.length.toLocaleString()} chars`;
+    alert("Stego verified ✅ (payload loaded into textbox + console)");
+  }catch(err){
+    __NEXUS_HEAL__.report(err);
+    alert("Verify/extract failed: " + (err?.message || err));
+  }
+});
+
+// ------------------ Export self-contained HTML ------------------
+exportBtn.addEventListener("click", async ()=>{
+  if (!ATLAS_B64){
+    alert("No atlas available. Bake an image first.");
+    return;
+  }
+  const html = document.documentElement.outerHTML;
+  const needle = 'const EMBEDDED_ATLAS_B64 = "";';
+  const repl   = 'const EMBEDDED_ATLAS_B64 = "' + ATLAS_B64 + '";';
+
+  if (!html.includes(needle)){
+    alert("Export failed: marker not found.");
+    return;
+  }
+
+  const out = "<!doctype html>\n" + html.replace(needle, repl);
+  const blob = new Blob([out], {type:"text/html;charset=utf-8"});
+  const a = document.createElement("a");
+  a.download = "CosmicGuardian_DotEngine_SelfContained_Stego.html";
+  a.href = URL.createObjectURL(blob);
+  a.click();
+
+  statusEl.textContent = "✅ Exported self-contained HTML (atlas embedded)";
+});
+
+// ------------------ Clear atlas ------------------
+clearBtn.addEventListener("click", ()=>{
+  localStorage.removeItem(LS_KEY);
+  DOTS = [];
+  ATLAS_B64 = "";
+  statusEl.textContent = "Cleared atlas";
+});
+
+// ------------------ Parallax input ------------------
+let aimX=0, aimY=0;
+addEventListener("pointermove",(e)=>{
+  aimX = (e.clientX/W - 0.5)*2;
+  aimY = (e.clientY/H - 0.5)*2;
+},{passive:true});
+
+// ------------------ Background grade ------------------
+function drawBackground(time){
+  const t = (time*phaseSpeed()) % 1;
+  const a0 = gradientAnchor(0, t);
+  const a1 = gradientAnchor(0.5, t);
+  const a2 = gradientAnchor(1, t);
+
+  const g = ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,   `rgb(${a0[0]|0},${a0[1]|0},${a0[2]|0})`);
+  g.addColorStop(0.5, `rgb(${a1[0]|0},${a1[1]|0},${a1[2]|0})`);
+  g.addColorStop(1,   `rgb(${a2[0]|0},${a2[1]|0},${a2[2]|0})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,W,H);
+
+  const v = ctx.createRadialGradient(W*0.5,H*0.5,0,W*0.5,H*0.5,Math.max(W,H)*0.7);
+  v.addColorStop(0,"rgba(0,0,0,0)");
+  v.addColorStop(1,"rgba(0,0,0,0.62)");
+  ctx.fillStyle=v;
+  ctx.fillRect(0,0,W,H);
+}
+
+// ------------------ Render dots ------------------
+function renderDots(time){
+  if (!DOTS.length) return;
+
+  const driftX = aimX*18 + Math.sin(time*0.12)*10;
+  const driftY = aimY*12 + Math.cos(time*0.10)*8;
+
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+
+  for (let i=0;i<DOTS.length;i++){
+    const d = DOTS[i];
+    if (!d.P) continue;
+
+    const x = (d.dX*W) + driftX + Math.sin(time*0.35 + i*0.001)* (d.Xv*26);
+    const y = (d.dY*H) + driftY + Math.cos(time*0.32 + i*0.001)* (d.Yv*22);
+
+    const baseSize = Math.max(0.75, d.size * Math.min(W,H));
+    const pulse = 1 + 0.12*Math.sin(time*2.3 + i*0.002);
+    const r0 = baseSize * pulse;
+
+    const [rr,gg,bb] = applyPhaseToRGB(d.r,d.g,d.b, time, d.dX, d.dY);
+
+    const alpha = 0.18 + 0.55*d.Prs;
+    ctx.fillStyle = `rgba(${rr|0},${gg|0},${bb|0},${Math.min(0.98, alpha)})`;
+    ctx.beginPath();
+    ctx.arc(x,y,r0,0,TAU);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// ------------------ Main loop ------------------
+function loop(){
+  requestAnimationFrame(loop);
+  const time = performance.now()/1000;
+  drawBackground(time);
+  renderDots(time);
+
+  ctx.save();
+  ctx.globalCompositeOperation = "overlay";
+  ctx.globalAlpha = 0.10;
+  ctx.fillStyle = "rgba(255,255,255,0.16)";
+  ctx.fillRect(0,0,W,H);
+  ctx.restore();
+}
+loop();
+</script>
+</body>
+</html>

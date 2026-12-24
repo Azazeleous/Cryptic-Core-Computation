@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en" class="dark h-full w-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GAIASSOUL // NESTED RECESSED INTERACTIVE (
+, 
+, and 
+)COMMAND HUB [SWA_V16]</title>
+    
+    <!-- Dependencies -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Space+Grotesk:wght@300;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --cyan-glow: #00e5ff;
+            --purple-glow: #a855f7;
+            --emerald-glow: #10b981;
+            --gold-glow: #ffd700;
+            --bg-void: #010003;
+        }
+
+        html, body {
+            margin: 0; padding: 0; width: 100vw; height: 100vh;
+            background-color: var(--bg-void) !important;
+            color: var(--cyan-glow);
+            font-family: 'Space Grotesk', sans-serif;
+            overflow: hidden;
+            user-select: none; -webkit-user-select: none;
+        }
+
+        .mono { font-family: 'Share Tech Mono', monospace; }
+        .fira { font-family: 'Fira Code', monospace; }
+
+        /* Nested Recessed Hub Architecture */
+        .recessed-well {
+            background: rgba(2, 4, 10, 0.95);
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.9), 0 0 15px rgba(0, 229, 255, 0.08);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            backdrop-filter: blur(20px);
+        }
+
+        .glass-panel {
+            background: rgba(5, 7, 14, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.9);
+        }
+
+        #three-container {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: auto;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.5); border-radius: 2px; }
+
+        @keyframes scanline {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100vh); }
+        }
+        .scanline {
+            position: absolute; top: 0; left: 0; width: 100%; height: 4px;
+            background: rgba(0, 229, 255, 0.15); opacity: 0.3;
+            animation: scanline 7s linear infinite; pointer-events: none; z-index: 999;
+        }
+
+        .app-icon {
+            display: flex; align-items: center; justify-content: center;
+            width: 36px; height: 36px; border-radius: 10px;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; font-size: 16px;
+        }
+        .app-icon:hover { transform: scale(1.15) translateY(-3px); box-shadow: 0 5px 15px rgba(0, 229, 255, 0.4); border-color: var(--cyan-glow); }
+    </style>
+</head>
+<body class="flex flex-col h-screen w-screen relative overflow-hidden">
+
+    <div class="scanline"></div>
+
+    <!-- 3D Hamiltonian / Torus Singularity Canvas -->
+    <div id="three-container"></div>
+
+    <!-- TOP HEADER OMNIBAR -->
+    <div class="absolute top-0 w-full h-12 bg-[#03050a]/90 backdrop-blur-md border-b border-cyan-900/50 z-[1000] flex items-center justify-between px-4">
+        <div class="flex items-center gap-4">
+            <div class="flex gap-2">
+                <div class="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_5px_rgba(239,68,68,0.5)]"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500 shadow-[0_0_5px_rgba(234,179,8,0.5)]"></div>
+                <div class="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_5px_rgba(34,197,94,0.5)]"></div>
+            </div>
+            <div class="flex items-center gap-2 px-3 py-1 bg-cyan-950/30 rounded border border-cyan-500/30 text-[10px] text-cyan-400 mono">
+                <i class="fa-solid fa-atom animate-spin"></i> GAIASSOUL // MESH CORE V16 [137451921129154222]
+            </div>
+        </div>
+
+        <div class="flex-1 max-w-2xl mx-8 flex items-center bg-[#070a14] border border-white/10 rounded-full px-4 py-1.5 shadow-inner">
+            <i class="fa-solid fa-lock text-emerald-500 text-[10px] mr-2"></i>
+            <span class="text-slate-500 text-xs mono">omni://mesh.core/</span>
+            <input type="text" id="omnibox" value="Hamiltonian.init({ target: 'Payload_Alpha', mode: 'Recursive_Repair' })" readonly class="flex-1 bg-transparent border-none text-xs text-white fira outline-none text-center tracking-wider">
+            <i class="fa-solid fa-satellite-dish text-purple-400 text-xs ml-2"></i>
+        </div>
+
+        <div class="flex gap-3 items-center">
+            <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-cyan-400 to-purple-600 flex items-center justify-center text-black font-bold text-xs shadow-[0_0_10px_rgba(0,229,255,0.5)] cursor-pointer">
+                ⨋
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN WORKSPACE: EMBEDDED RECESSED COMMAND HUB -->
+    <div class="absolute inset-x-4 top-16 bottom-24 z-20 pointer-events-none grid grid-cols-1 lg:grid-cols-12 gap-4">
+        
+        <!-- LEFT RECESSED WING: NEXUS VFS DIRECTORY -->
+        <div class="lg:col-span-3 recessed-well rounded-2xl p-4 flex flex-col pointer-events-auto">
+            <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-2 border-b border-emerald-900/50 pb-2 mb-3">
+                <i class="fa-solid fa-box-archive"></i> nexus_vfs Repository
+            </h3>
+            <div class="flex flex-col gap-2 overflow-y-auto custom-scrollbar flex-1 pr-2" id="vfs-list"></div>
+        </div>
+
+        <!-- CENTER RECESSED WELL: THE ACTIVE COMMAND HUB INFOGRAPHIC -->
+        <div class="lg:col-span-6 recessed-well rounded-2xl p-6 flex flex-col pointer-events-auto border-cyan-500/40 shadow-[0_0_40px_rgba(0,229,255,0.15)]">
+            <div class="flex justify-between items-center border-b border-cyan-900/50 pb-3 mb-4">
+                <div class="flex items-center gap-2 text-cyan-300 font-bold text-xs mono">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                    NESTED COMMAND HUB // SWA INFOGRAPHIC INTERFACE
+                </div>
+                <div class="text-[10px] text-yellow-400 mono">§ɣ¹¹ STATE: CONVERGED</div>
+            </div>
+
+            <!-- Infographic Stats Grid -->
+            <div class="grid grid-cols-3 gap-3 mb-4">
+                <div class="bg-black/50 border border-slate-800 p-2.5 rounded-lg text-center">
+                    <div class="text-[9px] text-slate-500 mono">ENTROPY H(p)</div>
+                    <div id="stat-entropy" class="text-sm font-bold text-yellow-400 fira">0.8422</div>
+                </div>
+                <div class="bg-black/50 border border-slate-800 p-2.5 rounded-lg text-center">
+                    <div class="text-[9px] text-slate-500 mono">MESH NODES</div>
+                    <div id="stat-nodes" class="text-sm font-bold text-cyan-400 fira">137</div>
+                </div>
+                <div class="bg-black/50 border border-slate-800 p-2.5 rounded-lg text-center">
+                    <div class="text-[9px] text-slate-500 mono">REPAIR STATUS</div>
+                    <div class="text-sm font-bold text-emerald-400 fira">ACTIVE</div>
+                </div>
+            </div>
+
+            <!-- Active Canvas / Payload Panel -->
+            <div class="flex-1 bg-black/80 border border-cyan-950 rounded-xl p-4 flex flex-col justify-between font-mono text-xs overflow-y-auto custom-scrollbar">
+                <div class="space-y-2 text-slate-300" id="infographic-body">
+                    <div class="text-cyan-400 font-bold">// HAMILTONIAN PROCEDURE ACTIVE</div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">
+                        The system is operating as an immutable, self-rendering perpetual motion knowledge engine. Bridging Samsung A15 Termux CLI, local hardware switches, and remote ledger sync.
+                    </p>
+                    <div class="p-2 bg-slate-950 border border-cyan-900/40 rounded text-[10px] text-emerald-400">
+                        > Target: Payload_Alpha<br>
+                        > Mode: Recursive_Repair<br>
+                        > Hardware Nodes: Optiplex, HPAIO, Toshiba TV, Samsung A15
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-800 flex gap-2">
+                    <input type="text" id="cmd-input" placeholder="Enter command or query..." class="flex-1 bg-black/60 border border-slate-800 rounded px-3 py-1.5 text-xs text-cyan-300 outline-none fira">
+                    <button onclick="executeCommand()" class="px-4 bg-cyan-900 hover:bg-cyan-800 text-cyan-200 text-xs font-bold rounded transition">Dispatch</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT RECESSED WING: TELEMETRY & COMMAND LOG -->
+        <div class="lg:col-span-3 recessed-well rounded-2xl p-4 flex flex-col pointer-events-auto">
+            <h3 class="text-xs font-bold text-purple-400 uppercase tracking-widest flex items-center gap-2 border-b border-purple-900/50 pb-2 mb-3">
+                <i class="fa-solid fa-terminal"></i> Synaptic Log Stream
+            </h3>
+            <div class="flex-1 bg-black/70 border border-slate-900 rounded-lg p-2.5 overflow-y-auto custom-scrollbar font-mono text-[9px] text-slate-400 space-y-1.5" id="terminal-feed">
+                <div class="text-emerald-400">[SYSTEM] SWA Canvas initialized. Mesh Core v16 online.</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- BOTTOM MMORPG TRI-SECTION DOCK -->
+    <div class="absolute bottom-0 w-full h-[80px] bg-[#020306]/95 backdrop-blur-xl border-t border-white/5 z-[1000] flex items-center justify-between px-8">
+        <div class="flex items-center gap-3">
+            <div class="app-icon text-blue-400" title="Dell Optiplex"><i class="fa-solid fa-server"></i></div>
+            <div class="app-icon text-sky-400" title="HP All-in-One"><i class="fa-solid fa-eye"></i></div>
+        </div>
+        
+        <div class="relative group cursor-pointer" onclick="triggerConvergence()">
+            <div class="absolute -inset-2 bg-gradient-to-r from-cyan-500 via-purple-500 to-emerald-500 rounded-full blur opacity-50 group-hover:opacity-100 transition duration-500"></div>
+            <div class="relative w-12 h-12 flex items-center justify-center rounded-full bg-cyan-950 border-2 border-cyan-400 text-cyan-300 shadow-[0_0_15px_rgba(0,229,255,0.6)]">
+                <i class="fa-solid fa-atom animate-spin"></i>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <div class="app-icon text-purple-400" title="Samsung A15"><i class="fa-solid fa-mobile-screen"></i></div>
+            <div class="app-icon text-pink-400" title="Toshiba Display"><i class="fa-solid fa-tv"></i></div>
+        </div>
+    </div>
+
+    <script>
+        // VFS Artifacts representing the live environment
+        const Artifacts = [
+            { id: "QUANTUM_NEXUS_COMMAND_HUB.html", type: "Login/Lock Screen", data: "Primary Authentication Gate for the Sovereign Architecture." },
+            { id: "Gaia.Nexus_Personal_Hub.html", type: "Command & Control", data: "Primary Command Hub integrating telemetry and neural mesh." },
+            { id: "NexusSandbox_2.html", type: "IDE Environment", data: "AI-Integrated Browser-Terminal Development Environment." },
+            { id: "ledger.appendonly", type: "Immutable Ledger", data: "TDOC:ENCLAVE:VERSION:1:HASH:137451921129154222:AUTH:AZAZEL-01" },
+            { id: "gemini.md", type: "Central Memory", data: "Long-term episodic and semantic memory engram cluster." }
+        ];
+
+        const vfsList = document.getElementById('vfs-list');
+        Artifacts.forEach((art, idx) => {
+            vfsList.innerHTML += `
+                <div class="bg-[#05070a] border border-[#222] p-2.5 rounded-lg hover:border-cyan-500/50 transition-colors cursor-pointer" onclick="logTerm('Loaded artifact: ${art.id}')">
+                    <div class="flex items-center gap-2">
+                        <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#00e5ff]"></div>
+                        <div class="flex flex-col truncate">
+                            <span class="text-[11px] text-white truncate font-bold fira">${art.id}</span>
+                            <span class="text-[8px] text-slate-500 mono">${art.type}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        function logTerm(msg) {
+            const feed = document.getElementById('terminal-feed');
+            feed.innerHTML += `<div class="text-slate-300">> ${msg}</div>`;
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function executeCommand() {
+            const input = document.getElementById('cmd-input');
+            const val = input.value.trim();
+            if(val) {
+                logTerm(`[EXEC] ${val}`);
+                input.value = '';
+                setTimeout(() => logTerm(`[SUCCESS] Command evaluated by Hamiltonian engine.`), 300);
+            }
+        }
+
+        function triggerConvergence() {
+            logTerm("[CONVERGENCE] Re-anchoring all local hardware switches (Optiplex, AIO, A15, TV)...");
+        }
+
+        // Three.js Torus / Hamiltonian Singularity Background Engine
+        let scene, camera, renderer, controls, toruses = [];
+        function initThree() {
+            const container = document.getElementById('three-container');
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 3000);
+            camera.position.set(0, 300, 700);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.3;
+
+            const colors = [0x00e5ff, 0xa855f7, 0x10b981, 0xffd700];
+            for(let i=0; i<4; i++) {
+                const geo = new THREE.TorusGeometry(120 + (i * 60), 1.5, 16, 100);
+                const mat = new THREE.MeshBasicMaterial({ color: colors[i], transparent: true, opacity: 0.35, wireframe: true });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.rotation.x = Math.PI / 2;
+                scene.add(mesh);
+                toruses.push(mesh);
+            }
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                toruses.forEach((t, i) => {
+                    t.rotation.z += 0.002 * (i % 2 === 0 ? 1 : -1);
+                });
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        window.onload = initThree;
+    </script>
+</body>
+</html>

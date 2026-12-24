@@ -13,10 +13,10 @@
       "coin": "ETH",
       "label": "Ethereum",
       "network": "ETHEREUM_MAINNET",
-      "address": "",
-      "updatedAt": null,
-      "totalManifestedAmount": "0",
-      "payoutCount": 0
+      "address": "0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0",
+      "updatedAt": "2026-12-23T06:39:56.938Z",
+      "totalManifestedAmount": "0.000750",
+      "payoutCount": 2
     },
     "SOL": {
       "coin": "SOL",
@@ -65,6 +65,40 @@
     }
   },
   "payouts": [
+    {
+      "payoutId": "WLT-ETH-MXZRJDHM-9C46C3",
+      "coin": "ETH",
+      "network": "ETHEREUM_MAINNET",
+      "address": "0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0",
+      "verifiedTau": 0.5,
+      "cryptoAmount": "0.000375 ETH",
+      "usdEquivalent": 1.2,
+      "paymentUri": "ethereum:0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0",
+      "manifestDigestSha256": "99cf6269bf48042d99dcf4b896f87cab58856d8a500b3d1f1d7a4d7100f5d4a8",
+      "mode": "DIRECT_WALLET_PAYOUT_MANIFEST",
+      "onChainBroadcasted": false,
+      "note": "Signed payout manifest & URI created for configured wallet. Custody/signing remains external (no private keys stored on server).",
+      "batchId": "TERMUX-BATCH-1798007996",
+      "escrowIds": [],
+      "createdAt": "2026-12-23T06:39:56.938Z"
+    },
+    {
+      "payoutId": "WLT-ETH-MXZR46SI-C950BF",
+      "coin": "ETH",
+      "network": "ETHEREUM_MAINNET",
+      "address": "0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0",
+      "verifiedTau": 0.5,
+      "cryptoAmount": "0.000375 ETH",
+      "usdEquivalent": 1.2,
+      "paymentUri": "ethereum:0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0",
+      "manifestDigestSha256": "f39b2c98994a51c815a237a760d3687d2512f44c80484425c800deae51603b70",
+      "mode": "DIRECT_WALLET_PAYOUT_MANIFEST",
+      "onChainBroadcasted": false,
+      "note": "Signed payout manifest & URI created for configured wallet. Custody/signing remains external (no private keys stored on server).",
+      "batchId": "TERMUX-BATCH-1798007288",
+      "escrowIds": [],
+      "createdAt": "2026-12-23T06:28:08.418Z"
+    },
     {
       "payoutId": "WLT-BTC-MXI3SWGD-4CBFF5",
       "coin": "BTC",

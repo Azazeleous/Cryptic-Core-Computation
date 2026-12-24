@@ -1,0 +1,181 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email == 'machackabook@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isValidPersonalityProfile(data) {
+      return data.profileName is string &&
+             data.profileName.size() <= 128 &&
+             data.traits is list &&
+             data.traits.size() <= 32 &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidUserScore(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.totalScore is number &&
+             data.totalScore >= 0 &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidHistory(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.timestamp is timestamp &&
+             data.action is string &&
+             data.action.size() <= 256 &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidPublicKey(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.key is string &&
+             data.key.size() <= 8192 &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidConnectorConfig(data, connectorId) {
+      return data.keys().hasAll(['userId', 'connectorId', 'provider', 'enabled', 'status', 'indexedCount', 'scopes', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'connectorId', 'provider', 'enabled', 'status', 'indexedCount', 'scopes', 'lastSyncedAt', 'updatedAt']) &&
+             data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.connectorId is string &&
+             data.connectorId == connectorId &&
+             data.connectorId.size() <= 64 &&
+             data.provider is string &&
+             data.provider.size() <= 64 &&
+             data.enabled is bool &&
+             data.status is string &&
+             data.status.size() <= 32 &&
+             data.indexedCount is number &&
+             data.indexedCount >= 0 &&
+             data.scopes is list &&
+             data.scopes.size() <= 30 &&
+             (data.scopes.size() == 0 || data.scopes[0] is string) &&
+             (!('lastSyncedAt' in data) || (data.lastSyncedAt is string && data.lastSyncedAt.size() <= 64)) &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceSearchEntry(data, entryId) {
+      return data.keys().hasAll(['userId', 'entryId', 'source', 'externalId', 'title', 'snippet', 'tags', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'entryId', 'source', 'externalId', 'title', 'snippet', 'url', 'mimeType', 'tags', 'updatedAt']) &&
+             data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.entryId is string &&
+             data.entryId == entryId &&
+             data.entryId.size() <= 128 &&
+             data.source is string &&
+             data.source.size() <= 64 &&
+             data.externalId is string &&
+             data.externalId.size() <= 256 &&
+             data.title is string &&
+             data.title.size() <= 240 &&
+             data.snippet is string &&
+             data.snippet.size() <= 1200 &&
+             (!('url' in data) || (data.url is string && data.url.size() <= 512)) &&
+             (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 128)) &&
+             data.tags is list &&
+             data.tags.size() <= 12 &&
+             (data.tags.size() == 0 || data.tags[0] is string) &&
+             data.updatedAt is timestamp;
+    }
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /userStates/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /atcStreams/{streamId} {
+        allow get, create, update, delete: if isOwner(userId) && isValidId(streamId);
+        allow list: if isOwner(userId);
+      }
+      match /vaultConfigs/{configId} {
+        allow get, create, update, delete: if isOwner(userId) && isValidId(configId);
+        allow list: if isOwner(userId);
+      }
+      match /waybackConfigs/{configId} {
+        allow get, create, update, delete: if isOwner(userId) && isValidId(configId);
+        allow list: if isOwner(userId);
+      }
+      match /connectorConfigs/{connectorId} {
+        allow get: if isOwner(userId) && isValidId(connectorId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+                        isValidId(connectorId) &&
+                        isValidConnectorConfig(incoming(), connectorId) &&
+                        incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+                        isValidId(connectorId) &&
+                        isValidConnectorConfig(incoming(), connectorId) &&
+                        incoming().userId == existing().userId &&
+                        incoming().connectorId == existing().connectorId &&
+                        incoming().updatedAt == request.time;
+        allow delete: if isOwner(userId) && isValidId(connectorId);
+      }
+      match /workspaceSearchIndex/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+                        isValidId(entryId) &&
+                        isValidWorkspaceSearchEntry(incoming(), entryId) &&
+                        incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+                        isValidId(entryId) &&
+                        isValidWorkspaceSearchEntry(incoming(), entryId) &&
+                        incoming().userId == existing().userId &&
+                        incoming().entryId == existing().entryId &&
+                        incoming().updatedAt == request.time;
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+      match /score {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId) && isValidUserScore(incoming());
+      }
+      match /history/{historyId} {
+        allow get, delete: if isOwner(userId) && isValidId(historyId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create, update: if isOwner(userId) && isValidId(historyId) && isValidHistory(incoming());
+      }
+      match /hashReceipts/{receiptId} {
+        allow get, delete: if isOwner(userId) && isValidId(receiptId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create, update: if isOwner(userId) && isValidId(receiptId) && isValidHistory(incoming());
+      }
+      match /metadata/{metaId} {
+        allow get, create, update, delete: if isOwner(userId) && isValidId(metaId);
+        allow list: if isOwner(userId);
+      }
+    }
+
+    match /systemMetadata/{metaId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /publicKeys/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId) && isValidPublicKey(incoming());
+    }
+
+    match /personalityProfiles/{profileId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidPersonalityProfile(incoming());
+    }
+  }
+}

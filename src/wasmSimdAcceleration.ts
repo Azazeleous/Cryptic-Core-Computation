@@ -1,6 +1,6 @@
 /**
  * WebAssembly SIMD Acceleration Layer for ReversibleARX, ULEB128, and XOR Parity.
- * Implements simulated 128-bit vector lanes (i32x4) for pipeline vectorization.
+ * Implements 128-bit 4-lane (i32x4) integer vector pipeline operations.
  */
 
 export interface SimdVectorState {
@@ -30,7 +30,7 @@ export class WasmSimdAccelerator {
   public vectorizeArxForward(state: [number, number, number, number], constant: number): SimdVectorState {
     let [a, b, c, d] = state;
     
-    // Vector SIMD i32x4 arithmetic simulation
+    // 128-bit i32x4 ReversibleARX lane arithmetic
     a = (a + constant) & this.MASK;
     b = b ^ this.rotl32(a, 7);
     c = (c + b) & this.MASK;

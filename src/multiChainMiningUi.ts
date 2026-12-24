@@ -36,9 +36,11 @@ export function initMultiChainMiningUi(): void {
   const statsBox = el('div', 'bg-slate-950 px-2 py-1.5 rounded border border-slate-800 space-y-1 text-[8.5px] tabular-nums');
   const balanceVal = el('span', 'text-amber-300 font-bold', '12.8450 τ');
   balanceVal.id = 'multichain-balance-val';
+  const ethVaultVal = el('span', 'text-cyan-300 font-mono font-semibold truncate max-w-[200px]', '0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0 (ETH)');
+  ethVaultVal.id = 'multichain-eth-vault-val';
   const lorenzVal = el('span', 'text-cyan-300 font-semibold', '42.5°C · 348.0W');
   lorenzVal.id = 'multichain-lorenz-val';
-  const lanesVal = el('span', 'text-purple-300 font-semibold', '6 Engines Running (Simultaneous)');
+  const lanesVal = el('span', 'text-purple-300 font-semibold', '7 Engines Running (Simultaneous)');
   lanesVal.id = 'multichain-lanes-val';
 
   const mkRow = (lbl: string, valEl: HTMLElement) => {
@@ -49,6 +51,7 @@ export function initMultiChainMiningUi(): void {
 
   statsBox.append(
     mkRow('WALLET VAULT BALANCE:', balanceVal),
+    mkRow('ETHEREUM SETTLEMENT:', ethVaultVal),
     mkRow('LORENZ SUMP & POWER:', lorenzVal),
     mkRow('CONCURRENT ENGINES:', lanesVal)
   );
@@ -121,6 +124,9 @@ export function initMultiChainMiningUi(): void {
 
   const renderStatus = (st: ReturnType<typeof globalMultiChainMiner.getStatus>) => {
     balanceVal.textContent = `${st.wallet.totalTauBalance.toFixed(4)} τ`;
+    if (st.wallet.ethAddress) {
+      ethVaultVal.textContent = `${st.wallet.ethAddress} (ETH)`;
+    }
     lorenzVal.textContent = `${st.lorenzSumpTemp}°C · ${st.powerDrawWatts}W (${st.isHalfMining ? 'Exp ^2 Stagger' : 'Normal'})`;
     lanesVal.textContent = `${st.lanes.length} Engines Running (64-Lane Mesh)`;
 

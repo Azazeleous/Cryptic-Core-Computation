@@ -1,0 +1,993 @@
+/**
+ * ============================================================================
+ * AZAZELS I|I| LEDGER — REMEMBRAL SEED KERNEL (ZERO-DEPENDENCY BASE BEACON)
+ * ============================================================================
+ * A standalone, integrable seed kernel that tracks temporal session boundaries
+ * (start & end), embeds an internal cryptographic meta-taint microdot ledger,
+ * persists across live sessions (URL, localStorage, BroadcastChannel, and memory),
+ * and unifies parallel state (||) with Intelligence Interaction (II) via the
+ * `I|I|` command function.
+ *
+ * Includes higher-order `wrapAPI` and `wrapMCP` middleware wrappers to inject
+ * checkpoint memory, microdot provenance, and weights directly into external
+ * service calls & tools.
+ */
+
+/**
+ * Instantiates a self-contained Azazels I|I| Ledger Seed Kernel.
+ * Can run standalone in browser, Node.js, Edge Workers, or embedded runtimes.
+ *
+ * @param {Object} [config={}] - Kernel initialization configuration
+ * @param {string} [config.seed='default-seed'] - Base deterministic seed
+ * @param {string} [config.defaultTab='Inspector'] - Default UI/context focus tab
+ * @param {string} [config.storageKey='azazels_iii_ledger_v1'] - Live session persistence key
+ * @param {Object} [config.weights] - Core feature weights & balances
+ * @param {Object} [config.uiRefs] - Optional DOM references for UI syncing
+ * @param {boolean} [config.autoBindLifecycle=true] - Auto-bind unload/hydration/live-sync hooks
+ * @returns {Object} Kernel instance with beacon, microdot taint, I|I| command, weights, and wrappers
+ */
+function createRemembralKernel(config = {}) {
+  const {
+    seed = 'default-seed',
+    defaultTab = 'Inspector',
+    storageKey = 'azazels_iii_ledger_v1',
+    weights: initialWeights = {},
+    uiRefs = {},
+    autoBindLifecycle = true,
+  } = config;
+
+  // Ephemeral runtime instance identifier for live cross-session lineage
+  const instanceId = `NODE-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+
+  // Internal Kernel State
+  const state = {
+    seed,
+    instanceId,
+    sessionBounds: {
+      start: null, // Exact boundary when session initialized
+      end: null,   // Exact boundary of most recent checkpoint/exit
+    },
+    lastRemembral: null,
+    // Internal Meta-Taint Microdot Registry & Append-Only Provenance Chain
+    microdot: {
+      originSeedHash: null,
+      taintGeneration: 0,
+      currentDot: null,
+      lineage: [], // Bounded microdot trail tracking mutations across live sessions
+    },
+    // Parallel State Tracks (||) & Intelligence Interaction (II) Registry
+    parallelTracks: new Map(),
+    interactionLog: [],
+    // Core Feature Weights & Balances (normalized & tunable)
+    weights: {
+      temporalDecay: 0.85,      // Weight applied to elapsed session time
+      continuityBias: 1.0,      // Priority weight for restoring prior session context
+      integrityStrictness: 1.0, // FNV-1a hash verification strictness (0.0 - 1.0)
+      checkpointBalance: 0.5,   // Balance between start-anchor (0) and end-anchor (1)
+      taintPersistence: 1.0,    // Weight governing meta-taint microdot propagation across sessions
+      ...initialWeights,
+    },
+    // Pluggable storage/param adapters (URL + localStorage + BroadcastChannel + in-memory)
+    memoryParams: new Map(),
+  };
+
+  let liveChannel = null;
+
+  // ==========================================================================
+  // 1. DETERMINISTIC CRYPTOGRAPHIC, MICRODOT TAINT & TEMPORAL PRIMITIVES
+  // ==========================================================================
+
+  /**
+   * Deterministic FNV-1a 32-bit hash for state, microdot & weight integrity verification.
+   */
+  function computeFnv1a32(input) {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < input.length; i++) {
+      hash ^= input.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    return (hash >>> 0).toString(16).toUpperCase().padStart(8, '0');
+  }
+
+  // Initialize immutable origin seed microdot anchor
+  state.microdot.originSeedHash = computeFnv1a32(`AZAZEL_ORIGIN|${seed}`);
+
+  /**
+   * Encodes an internal Meta-Taint Microdot: a compact, zero-width/steganographic &
+   * cryptographic provenance stamp embedded into checkpoints, live storage, and I|I| frames.
+   *
+   * @param {string} vector - Mutation or interaction vector (e.g., 'CHECKPOINT', 'I|I|', 'API')
+   * @param {string} isoUtc - Timestamp of taint stamping
+   * @param {string} stateHash - Current FNV-1a state hash
+   * @returns {Object} Microdot stamp object with compact sigil and zero-width carrier
+   */
+  function forgeMetaTaintMicrodot(vector, isoUtc, stateHash) {
+    state.microdot.taintGeneration += 1;
+    const prevHash = state.microdot.currentDot
+      ? state.microdot.currentDot.dotHash
+      : state.microdot.originSeedHash;
+
+    const rawPayload = `${state.microdot.originSeedHash}:${prevHash}:${state.microdot.taintGeneration}:${vector}:${state.instanceId}:${isoUtc}:${stateHash}`;
+    const dotHash = computeFnv1a32(rawPayload);
+
+    // Compact dot signature: ORIGIN.GEN.NODE.HASH
+    const sigil = `μDot[${state.microdot.originSeedHash.slice(0, 4)}.${state.microdot.taintGeneration}.${state.instanceId.slice(-4)}.${dotHash}]`;
+
+    // Zero-width binary microdot encoding (U+200B = 0, U+200C = 1) for invisible text/payload embedding
+    const hexBits = parseInt(dotHash, 16).toString(2).padStart(32, '0');
+    const zeroWidthCarrier = `\u200D${hexBits
+      .split('')
+      .map((b) => (b === '1' ? '\u200C' : '\u200B'))
+      .join('')}\u200D`;
+
+    const dotRecord = {
+      generation: state.microdot.taintGeneration,
+      originSeedHash: state.microdot.originSeedHash,
+      prevHash,
+      dotHash,
+      vector,
+      instanceId: state.instanceId,
+      isoUtc,
+      sigil,
+      zeroWidthCarrier,
+    };
+
+    state.microdot.currentDot = dotRecord;
+    state.microdot.lineage.push({
+      gen: dotRecord.generation,
+      vec: vector,
+      hash: dotHash,
+      ts: isoUtc,
+    });
+
+    // Keep lineage bounded to the last 64 microdots to prevent memory bloat
+    if (state.microdot.lineage.length > 64) {
+      state.microdot.lineage.shift();
+    }
+
+    return dotRecord;
+  }
+
+  /**
+   * Decodes and verifies a zero-width microdot carrier embedded inside any string.
+   * @param {string} text - Text potentially carrying an embedded microdot
+   * @returns {Object|null} Decoded microdot hash verification or null
+   */
+  function inspectMicrodotCarrier(text) {
+    if (typeof text !== 'string') return null;
+    const match = text.match(/\u200D([\u200B\u200C]{32})\u200D/);
+    if (!match) return null;
+
+    const bits = match[1]
+      .split('')
+      .map((ch) => (ch === '\u200C' ? '1' : '0'))
+      .join('');
+    const extractedHash = parseInt(bits, 2).toString(16).toUpperCase().padStart(8, '0');
+    const isKnownInLineage =
+      extractedHash === state.microdot.originSeedHash ||
+      state.microdot.lineage.some((entry) => entry.hash === extractedHash);
+
+    return {
+      detected: true,
+      extractedHash,
+      verifiedInLedger: isKnownInLineage,
+      originSeedHash: state.microdot.originSeedHash,
+    };
+  }
+
+  /**
+   * Samples high-resolution temporal markers (ISO UTC, Swatch .beat, 30s slot, FNV-1a)
+   * bound to the current seed, microdot generation, and weights signature.
+   */
+  function samplePicosecondClock(customSeed = state.seed) {
+    const now = new Date();
+    const isoUtc = now.toISOString();
+
+    // Swatch Internet Time (.beats in UTC+1 / BMT)
+    const utcSeconds =
+      now.getUTCHours() * 3600 +
+      now.getUTCMinutes() * 60 +
+      now.getUTCSeconds() +
+      now.getUTCMilliseconds() / 1000;
+    const bmtSeconds = (utcSeconds + 3600) % 86400;
+    const beats = (bmtSeconds / 86.4).toFixed(2).padStart(6, '0');
+    const swatchBeat = `@${beats}`;
+
+    // 30-second epoch slot index
+    const beat30Slot = Math.floor(now.getTime() / 30000);
+
+    // Include serialized weights & microdot generation in the hash
+    const weightSig = Object.entries(state.weights)
+      .map(([k, v]) => `${k}:${Number(v).toFixed(3)}`)
+      .join(',');
+
+    const fnv1a32 = computeFnv1a32(
+      `${customSeed}|${isoUtc}|${beat30Slot}|${weightSig}|G${state.microdot.taintGeneration}`
+    );
+
+    return {
+      isoUtc,
+      swatchBeat,
+      beat30Slot,
+      fnv1a32,
+      weightSig,
+    };
+  }
+
+  // ==========================================================================
+  // 2. WEIGHTS, BALANCES & LIVE CROSS-SESSION PARAMETER SYNC ENGINE
+  // ==========================================================================
+
+  /**
+   * Updates core feature weights & balances and recalculates balance ratios.
+   */
+  function tuneWeights(updates = {}) {
+    for (const [key, val] of Object.entries(updates)) {
+      if (typeof val === 'number' && !Number.isNaN(val)) {
+        state.weights[key] = Math.max(0, Math.min(10, val));
+      }
+    }
+    syncParams();
+    return { ...state.weights };
+  }
+
+  /**
+   * Computes dynamic temporal confidence & balance metrics between session start & end.
+   */
+  function computeBalanceMetrics() {
+    const { start, end } = state.sessionBounds;
+    if (!start || !end) {
+      return {
+        elapsedMs: 0,
+        decayFactor: 1.0,
+        effectiveContinuityScore: 0,
+        anchorBias: state.weights.checkpointBalance,
+        taintIntegrity: state.weights.taintPersistence,
+      };
+    }
+
+    const elapsedMs = Math.max(0, new Date(end.isoUtc).getTime() - new Date(start.isoUtc).getTime());
+    const elapsedMinutes = elapsedMs / 60000;
+
+    const decayFactor = Math.exp(-(1 - state.weights.temporalDecay) * (elapsedMinutes / 60));
+    const effectiveContinuityScore = Number(
+      (decayFactor * state.weights.continuityBias).toFixed(4)
+    );
+
+    return {
+      elapsedMs,
+      decayFactor: Number(decayFactor.toFixed(4)),
+      effectiveContinuityScore,
+      anchorBias: state.weights.checkpointBalance,
+      taintIntegrity: state.weights.taintPersistence,
+    };
+  }
+
+  /**
+   * Serializes session start/end checkpoints, meta-taint microdot state, parallel tracks (||),
+   * and weights into URL query params, live localStorage, BroadcastChannel, and memory Map.
+   */
+  function syncParams(broadcast = true) {
+    const entries = {};
+
+    if (state.sessionBounds.start) {
+      entries.ckpt_start_iso = state.sessionBounds.start.isoUtc;
+      entries.ckpt_start_beat = state.sessionBounds.start.swatchBeat;
+      entries.ckpt_start_slot = String(state.sessionBounds.start.beat30Slot);
+      entries.ckpt_start_fnv = state.sessionBounds.start.fnv1a32;
+    }
+
+    if (state.sessionBounds.end) {
+      entries.ckpt_end_iso = state.sessionBounds.end.isoUtc;
+      entries.ckpt_end_beat = state.sessionBounds.end.swatchBeat;
+      entries.ckpt_end_slot = String(state.sessionBounds.end.beat30Slot);
+      entries.ckpt_end_fnv = state.sessionBounds.end.fnv1a32;
+      entries.ckpt_tab = state.sessionBounds.end.activeTab || defaultTab;
+      entries.ckpt_reason = state.sessionBounds.end.reason || 'auto';
+    }
+
+    // Serialize meta-taint microdot signature
+    if (state.microdot.currentDot) {
+      entries.ckpt_microdot = state.microdot.currentDot.sigil;
+      entries.ckpt_taint_gen = String(state.microdot.taintGeneration);
+    }
+
+    // Serialize weights & balances
+    entries.ckpt_weights = Object.entries(state.weights)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(';');
+
+    // 1. Sync to internal map (always available, zero dependencies)
+    for (const [k, v] of Object.entries(entries)) {
+      state.memoryParams.set(k, v);
+    }
+
+    // Full live ledger snapshot for persistent & cross-tab sessions
+    const liveLedgerSnapshot = {
+      seed: state.seed,
+      updatedBy: state.instanceId,
+      sessionBounds: state.sessionBounds,
+      lastRemembral: state.lastRemembral,
+      microdot: state.microdot,
+      parallelTracks: Object.fromEntries(state.parallelTracks.entries()),
+      interactionLog: state.interactionLog.slice(-32),
+      weights: state.weights,
+      params: entries,
+    };
+
+    // 2. Sync to Persistent Live Session Storage (localStorage)
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(liveLedgerSnapshot));
+      } catch (_) {
+        // Ignore quota or private-browsing storage restrictions
+      }
+    }
+
+    // 3. Broadcast to other active tabs/windows in real time
+    if (broadcast && liveChannel) {
+      try {
+        liveChannel.postMessage({
+          type: 'AZAZEL_LEDGER_SYNC',
+          sourceInstance: state.instanceId,
+          snapshot: liveLedgerSnapshot,
+        });
+      } catch (_) {
+        // Ignore channel errors
+      }
+    }
+
+    // 4. Sync to Browser URL if window.history is available
+    if (typeof window !== 'undefined' && window.location && window.history) {
+      try {
+        const url = new URL(window.location.href);
+        for (const [k, v] of Object.entries(entries)) {
+          url.searchParams.set(k, v);
+        }
+        window.history.replaceState(
+          { sessionBounds: state.sessionBounds, weights: state.weights, microdot: state.microdot.currentDot },
+          '',
+          url.toString()
+        );
+      } catch (_) {
+        // Ignore in sandboxed/opaque origin contexts
+      }
+    }
+
+    return Object.fromEntries(state.memoryParams.entries());
+  }
+
+  /**
+   * Hydrates checkpoints, microdot lineage, parallel tracks (||), and weights from
+   * explicit source, persistent localStorage, URL search string, or internal map.
+   */
+  function hydrateParams(source) {
+    let hydratedFromLiveStorage = false;
+
+    // 1. Attempt live session hydration from localStorage first if no explicit source passed
+    if (!source && typeof window !== 'undefined' && window.localStorage) {
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.seed === state.seed) {
+            if (parsed.weights) Object.assign(state.weights, parsed.weights);
+            if (parsed.sessionBounds) state.sessionBounds = parsed.sessionBounds;
+            if (parsed.lastRemembral) state.lastRemembral = parsed.lastRemembral;
+            if (parsed.microdot) {
+              state.microdot.taintGeneration = Math.max(
+                state.microdot.taintGeneration,
+                parsed.microdot.taintGeneration || 0
+              );
+              state.microdot.currentDot = parsed.microdot.currentDot || state.microdot.currentDot;
+              if (Array.isArray(parsed.microdot.lineage)) {
+                state.microdot.lineage = parsed.microdot.lineage.slice(-64);
+              }
+            }
+            if (parsed.parallelTracks) {
+              state.parallelTracks = new Map(Object.entries(parsed.parallelTracks));
+            }
+            if (Array.isArray(parsed.interactionLog)) {
+              state.interactionLog = parsed.interactionLog.slice(-32);
+            }
+            hydratedFromLiveStorage = Boolean(parsed.sessionBounds?.start || parsed.sessionBounds?.end);
+          }
+        }
+      } catch (_) {
+        // Fallback to URL/param hydration
+      }
+    }
+
+    // 2. Overlay URL or explicit parameter overrides
+    let getter = (key) => state.memoryParams.get(key) || null;
+
+    if (typeof source === 'string') {
+      const sp = new URLSearchParams(source);
+      getter = (key) => sp.get(key);
+    } else if (source && typeof source === 'object') {
+      getter = (key) => (key in source ? String(source[key]) : null);
+    } else if (typeof window !== 'undefined' && window.location && window.location.search) {
+      const sp = new URLSearchParams(window.location.search);
+      getter = (key) => sp.get(key);
+    }
+
+    const rawWeights = getter('ckpt_weights');
+    if (rawWeights) {
+      rawWeights.split(';').forEach((pair) => {
+        const [k, v] = pair.split('=');
+        if (k && v !== undefined && !Number.isNaN(Number(v))) {
+          state.weights[k] = Number(v);
+        }
+      });
+    }
+
+    const startIso = getter('ckpt_start_iso');
+    const endIso = getter('ckpt_end_iso');
+
+    if (startIso) {
+      state.sessionBounds.start = {
+        isoUtc: startIso,
+        swatchBeat: getter('ckpt_start_beat') || '@000.00',
+        beat30Slot: Number(getter('ckpt_start_slot') || 0),
+        fnv1a32: getter('ckpt_start_fnv') || '00000000',
+        activeTab: getter('ckpt_tab') || defaultTab,
+        reason: 'Restored Session Start',
+        summary: `Session Start @ ${getter('ckpt_start_beat') || '@000.00'}`,
+      };
+    }
+
+    if (endIso) {
+      state.sessionBounds.end = {
+        isoUtc: endIso,
+        swatchBeat: getter('ckpt_end_beat') || '@000.00',
+        beat30Slot: Number(getter('ckpt_end_slot') || 0),
+        fnv1a32: getter('ckpt_end_fnv') || '00000000',
+        activeTab: getter('ckpt_tab') || defaultTab,
+        reason: getter('ckpt_reason') || 'Restored Session End',
+        summary: `${getter('ckpt_reason') || 'Saved'} @ ${getter('ckpt_end_beat') || '@000.00'} (30s#${getter('ckpt_end_slot') || 0})`,
+      };
+      state.lastRemembral = state.sessionBounds.end;
+    }
+
+    return Boolean(hydratedFromLiveStorage || startIso || endIso);
+  }
+
+  // ==========================================================================
+  // 3. INTELLIGENCE INTERACTION (II) & PARALLEL TOTALITY (I|I|) COMMAND ENGINE
+  // ==========================================================================
+
+  /**
+   * Intelligence Interaction ("II") Command Function
+   * Executes a structured intelligence interaction event, stamps it with a fresh
+   * meta-taint microdot, updates live session persistence, and returns the tainted
+   * interaction frame.
+   *
+   * @param {string} intent - Interaction intent or command verb
+   * @param {*} payload - Data/context involved in the intelligence interaction
+   * @param {Object} [meta={}] - Optional channel/session metadata
+   * @returns {Object} Recorded II interaction frame with embedded microdot
+   */
+  function intelligenceInteraction(intent, payload = {}, meta = {}) {
+    const sample = samplePicosecondClock(state.seed);
+    const microdot = forgeMetaTaintMicrodot(`II:${intent}`, sample.isoUtc, sample.fnv1a32);
+
+    const frame = {
+      id: `II-${sample.beat30Slot}-${microdot.generation}`,
+      intent,
+      payload,
+      channel: meta.channel || 'live_session',
+      instanceId: state.instanceId,
+      isoUtc: sample.isoUtc,
+      swatchBeat: sample.swatchBeat,
+      fnv1a32: sample.fnv1a32,
+      microdotSigil: microdot.sigil,
+      microdotHash: microdot.dotHash,
+      taintedCarrier:
+        typeof payload === 'string'
+          ? `${payload}${microdot.zeroWidthCarrier}`
+          : microdot.zeroWidthCarrier,
+    };
+
+    state.interactionLog.push(frame);
+    if (state.interactionLog.length > 32) {
+      state.interactionLog.shift();
+    }
+
+    // Advance session end boundary on every Intelligence Interaction
+    saveCheckpoint(`II:${intent}`, meta.activeTab || state.lastRemembral?.activeTab || defaultTab, false);
+
+    return frame;
+  }
+
+  /**
+   * Unified `I|I|` Totality Command Function (Parallel State `||` + Intelligence Interaction `II`)
+   * Maintains parallel state tracks (`||`) alongside active Intelligence Interactions (`II`)
+   * in full totality, binding both under a synchronized meta-taint microdot across all
+   * live sessions.
+   *
+   * Supported operations:
+   *  - 'SYNC'   : Synchronizes a parallel state track (`||`) and fires an `II` frame in unison
+   *  - 'FORK'   : Forks a named parallel track (`||`) from current totality state
+   *  - 'MERGE'  : Reconciles & merges a parallel track (`||`) back into primary totality
+   *  - 'VERIFY' : Audits microdot taint lineage & totality integrity across live sessions
+   *  - 'AUDIT'  : Returns the complete Azazels I|I| Ledger state snapshot
+   *
+   * @param {string} [op='SYNC'] - Totality operation ('SYNC' | 'FORK' | 'MERGE' | 'VERIFY' | 'AUDIT')
+   * @param {Object} [directive={}] - Command parameters (`track`, `statePatch`, `intent`, `payload`, `activeTab`)
+   * @returns {Object} Full I|I| totality ledger envelope
+   */
+  function executeTotalityCommand(op = 'SYNC', directive = {}) {
+    const normalizedOp = String(op).toUpperCase();
+    const {
+      track = 'primary',
+      statePatch = {},
+      intent = `TOTALITY_${normalizedOp}`,
+      payload = {},
+      activeTab = state.lastRemembral?.activeTab || defaultTab,
+    } = directive;
+
+    const sample = samplePicosecondClock(state.seed);
+
+    if (normalizedOp === 'FORK') {
+      const existing = state.parallelTracks.get(track) || {};
+      state.parallelTracks.set(track, {
+        ...existing,
+        ...statePatch,
+        forkedAt: sample.isoUtc,
+        forkedFromGen: state.microdot.taintGeneration,
+        status: 'ACTIVE_PARALLEL',
+      });
+    } else if (normalizedOp === 'MERGE') {
+      const sourceTrack = state.parallelTracks.get(track) || {};
+      const primaryTrack = state.parallelTracks.get('primary') || {};
+      state.parallelTracks.set('primary', {
+        ...primaryTrack,
+        ...sourceTrack,
+        ...statePatch,
+        lastMergedTrack: track,
+        mergedAt: sample.isoUtc,
+      });
+      if (track !== 'primary') {
+        state.parallelTracks.set(track, {
+          ...sourceTrack,
+          status: 'MERGED_INTO_TOTALITY',
+          mergedAt: sample.isoUtc,
+        });
+      }
+    } else if (normalizedOp === 'SYNC') {
+      const currentTrack = state.parallelTracks.get(track) || {};
+      state.parallelTracks.set(track, {
+        ...currentTrack,
+        ...statePatch,
+        updatedAt: sample.isoUtc,
+        status: 'SYNCHRONIZED',
+      });
+    }
+
+    // Execute coupled Intelligence Interaction (II) to bind || and II in full totality
+    const iiFrame = intelligenceInteraction(
+      `I|I|:${normalizedOp}[${track}]->${intent}`,
+      {
+        op: normalizedOp,
+        track,
+        statePatch,
+        payload,
+      },
+      { channel: 'totality_bus', activeTab }
+    );
+
+    const totalityDigest = computeFnv1a32(
+      `${state.microdot.currentDot?.dotHash}|${JSON.stringify(Object.fromEntries(state.parallelTracks))}|${iiFrame.microdotHash}`
+    );
+
+    return {
+      ledger: 'Azazels I|I| Ledger',
+      op: normalizedOp,
+      totalityDigest,
+      microdot: state.microdot.currentDot,
+      parallelTracks_II_bound: Object.fromEntries(state.parallelTracks.entries()),
+      latestInteraction_II: iiFrame,
+      beacon: emitBeacon().kernel_beacon,
+    };
+  }
+
+  // ==========================================================================
+  // 4. UI SYNC & BEACON CHECKPOINTING
+  // ==========================================================================
+
+  /**
+   * Synchronizes optional DOM UI references if running in a browser interface.
+   */
+  function syncCheckpointUI() {
+    const { elLastMomentWrap, elLastMomentText, btnRestore } = uiRefs;
+    if (!elLastMomentWrap) return;
+
+    if (!state.lastRemembral) {
+      elLastMomentWrap.classList.add('hidden');
+      elLastMomentWrap.classList.remove('md:inline-flex');
+      if (btnRestore) {
+        btnRestore.classList.add('hidden');
+        btnRestore.classList.remove('inline-flex');
+      }
+      return;
+    }
+
+    const startLabel = state.sessionBounds.start
+      ? `Start: ${state.sessionBounds.start.swatchBeat} (${state.sessionBounds.start.isoUtc.slice(11, 19)}Z)`
+      : 'Start: N/A';
+    const endLabel = `End: ${state.lastRemembral.swatchBeat} (${state.lastRemembral.isoUtc.slice(11, 19)}Z)`;
+    const dotLabel = state.microdot.currentDot ? ` · ${state.microdot.currentDot.sigil}` : '';
+
+    elLastMomentWrap.classList.remove('hidden');
+    elLastMomentWrap.classList.add('md:inline-flex');
+    elLastMomentWrap.title = `Azazels I|I| Ledger: ${lastRemembralTitle(state.lastRemembral)}\n${startLabel} -> ${endLabel}${dotLabel}`;
+
+    if (elLastMomentText) {
+      elLastMomentText.textContent = `Last Moment: ${state.lastRemembral.swatchBeat} (${state.lastRemembral.isoUtc.slice(11, 19)}Z) · FNV:${state.lastRemembral.fnv1a32}${dotLabel}`;
+    }
+
+    if (btnRestore) {
+      btnRestore.classList.remove('hidden');
+      btnRestore.classList.add('inline-flex');
+      btnRestore.title = `Restore saved moment (${state.lastRemembral.activeTab}, ${startLabel} -> ${state.lastRemembral.isoUtc})`;
+    }
+  }
+
+  function lastRemembralTitle(rem) {
+    return rem ? rem.summary : '';
+  }
+
+  /**
+   * Emits a Beacon Payload: structured, self-contained telemetry, meta-taint microdot,
+   * I|I| totality state, and AI memory state ready for LLM system prompts, URL params,
+   * live sessions, or wrapper envelopes.
+   */
+  function emitBeacon() {
+    const { start, end } = state.sessionBounds;
+    const balanceMetrics = computeBalanceMetrics();
+
+    return {
+      kernel_beacon: {
+        ledger_title: 'Azazels I|I| Ledger',
+        seed: state.seed,
+        instance_id: state.instanceId,
+        has_prior_session: Boolean(start && end),
+        session_started_at: start
+          ? {
+              iso_utc: start.isoUtc,
+              swatch_beat: start.swatchBeat,
+              slot_30s: start.beat30Slot,
+              fnv1a32: start.fnv1a32,
+            }
+          : null,
+        session_ended_at: end
+          ? {
+              iso_utc: end.isoUtc,
+              swatch_beat: end.swatchBeat,
+              slot_30s: end.beat30Slot,
+              fnv1a32: end.fnv1a32,
+              active_tab: end.activeTab,
+              exit_reason: end.reason,
+            }
+          : null,
+        meta_taint_microdot: state.microdot.currentDot
+          ? {
+              sigil: state.microdot.currentDot.sigil,
+              generation: state.microdot.taintGeneration,
+              origin_seed_hash: state.microdot.originSeedHash,
+              dot_hash: state.microdot.currentDot.dotHash,
+              zero_width_carrier: state.microdot.currentDot.zeroWidthCarrier,
+              lineage_depth: state.microdot.lineage.length,
+            }
+          : null,
+        totality_state: {
+          parallel_tracks_count: state.parallelTracks.size,
+          parallel_tracks: Object.fromEntries(state.parallelTracks.entries()),
+          recent_interactions: state.interactionLog.slice(-5),
+        },
+        weights_and_balances: {
+          weights: { ...state.weights },
+          metrics: balanceMetrics,
+        },
+        params_snapshot: Object.fromEntries(state.memoryParams.entries()),
+        context_prompt_header:
+          start && end
+            ? `[AZAZELS_I|I|_LEDGER | START:${start.isoUtc}(${start.swatchBeat},FNV:${start.fnv1a32}) | END:${end.isoUtc}(${end.swatchBeat},FNV:${end.fnv1a32}) | ${state.microdot.currentDot?.sigil || 'μDot:INIT'} | CONTINUITY:${balanceMetrics.effectiveContinuityScore} | TAB:${end.activeTab}]`
+            : `[AZAZELS_I|I|_LEDGER | NEW_SESSION | SEED:${state.seed} | ${state.microdot.currentDot?.sigil || 'μDot:INIT'}]`,
+      },
+    };
+  }
+
+  /**
+   * Saves a temporal checkpoint, stamps a meta-taint microdot, advances session
+   * boundaries, syncs live storage/params/UI, and returns the updated beacon payload.
+   */
+  function saveCheckpoint(reason, activeTab = defaultTab, isSessionStart = false) {
+    const sample = samplePicosecondClock(state.seed);
+    const microdot = forgeMetaTaintMicrodot(`CKPT:${reason}`, sample.isoUtc, sample.fnv1a32);
+
+    const checkpoint = {
+      isoUtc: sample.isoUtc,
+      swatchBeat: sample.swatchBeat,
+      beat30Slot: sample.beat30Slot,
+      fnv1a32: sample.fnv1a32,
+      microdotSigil: microdot.sigil,
+      microdotHash: microdot.dotHash,
+      activeTab,
+      reason,
+      summary: `${reason} @ ${sample.swatchBeat} (30s#${sample.beat30Slot}) [${microdot.sigil}]`,
+    };
+
+    if (isSessionStart || !state.sessionBounds.start) {
+      state.sessionBounds.start = { ...checkpoint, reason: 'Session Start' };
+    }
+
+    state.sessionBounds.end = checkpoint;
+    state.lastRemembral = checkpoint;
+
+    syncParams(true);
+    syncCheckpointUI();
+
+    if (uiRefs.elFeedback) {
+      uiRefs.elFeedback.innerHTML = `<span class="text-emerald-400">Saved checkpoint:</span> ${state.lastRemembral.swatchBeat} (${state.lastRemembral.isoUtc.slice(11, 19)}Z) · FNV:${state.lastRemembral.fnv1a32} · <span class="text-purple-400">${microdot.sigil}</span>`;
+    }
+
+    return emitBeacon();
+  }
+
+  // ==========================================================================
+  // 5. HIGHER-ORDER WRAPPERS (API & MCP SERVER INTEGRATION)
+  // ==========================================================================
+
+  /**
+   * Wraps any asynchronous API client function or fetch handler.
+   * Automatically checkpoints pre/post execution, embeds meta-taint microdot headers,
+   * and dynamically adjusts weights based on execution latency/success.
+   */
+  function wrapAPI(apiFn, options = {}) {
+    const { operationName = apiFn.name || 'api_call', activeTab = defaultTab } = options;
+
+    return async function wrappedApiCall(payload = {}, callOptions = {}) {
+      const preBeacon = saveCheckpoint(`API_START:${operationName}`, activeTab, false);
+      const startTime = Date.now();
+
+      const enrichedContext = {
+        beacon: preBeacon.kernel_beacon,
+        headers: {
+          'X-Remembral-Beacon': preBeacon.kernel_beacon.context_prompt_header,
+          'X-Remembral-Microdot': preBeacon.kernel_beacon.meta_taint_microdot?.sigil || '',
+          'X-Remembral-Start-FNV': preBeacon.kernel_beacon.session_started_at?.fnv1a32 || '',
+          'X-Remembral-End-FNV': preBeacon.kernel_beacon.session_ended_at?.fnv1a32 || '',
+          ...(callOptions.headers || {}),
+        },
+        queryParams: preBeacon.kernel_beacon.params_snapshot,
+      };
+
+      try {
+        const result = await apiFn(payload, enrichedContext);
+
+        const elapsed = Date.now() - startTime;
+        if (elapsed < 2000) {
+          tuneWeights({ continuityBias: Math.min(2.0, state.weights.continuityBias + 0.02) });
+        }
+        const postBeacon = saveCheckpoint(`API_OK:${operationName}`, activeTab, false);
+
+        return {
+          data: result,
+          _remembral: postBeacon.kernel_beacon,
+        };
+      } catch (error) {
+        saveCheckpoint(`API_ERR:${operationName}`, activeTab, false);
+        throw error;
+      }
+    };
+  }
+
+  /**
+   * Wraps an MCP (Model Context Protocol) tool handler or server request router.
+   * Hydrates incoming `_meta` / `params` checkpoints & microdot state, executes the tool
+   * with full I|I| totality awareness, and appends the updated beacon to `_meta`.
+   */
+  function wrapMCP(mcpHandler, options = {}) {
+    const { toolName = 'mcp_tool', activeTab = 'MCP_Server' } = options;
+
+    return async function wrappedMcpHandler(mcpRequest = {}) {
+      const incomingParams = mcpRequest?.params?._remembral_params || mcpRequest?._meta?.params;
+      if (incomingParams) {
+        hydrateParams(incomingParams);
+      }
+
+      const entryBeacon = saveCheckpoint(`MCP_INVOKE:${toolName}`, activeTab, false);
+
+      const mcpResponse = await mcpHandler(
+        {
+          ...mcpRequest,
+          remembralContext: entryBeacon.kernel_beacon,
+        },
+        kernelInstance
+      );
+
+      const exitBeacon = saveCheckpoint(`MCP_COMPLETE:${toolName}`, activeTab, false);
+
+      return {
+        ...mcpResponse,
+        _meta: {
+          ...(mcpResponse?._meta || {}),
+          remembral_beacon: exitBeacon.kernel_beacon,
+          remembral_params: exitBeacon.kernel_beacon.params_snapshot,
+          meta_taint_microdot: exitBeacon.kernel_beacon.meta_taint_microdot,
+        },
+      };
+    };
+  }
+
+  // ==========================================================================
+  // 6. LIVE CROSS-SESSION & LIFECYCLE INITIALIZATION
+  // ==========================================================================
+
+  if (autoBindLifecycle) {
+    const restored = hydrateParams();
+    if (restored) {
+      // Stamp a live-session resume microdot so continuity is tracked across reloads/tabs
+      saveCheckpoint('Live Session Resumed', state.lastRemembral?.activeTab || defaultTab, false);
+    } else {
+      saveCheckpoint('Kernel Seed Initialized', defaultTab, true);
+    }
+
+    if (typeof window !== 'undefined') {
+      // Real-time cross-tab synchronization via BroadcastChannel
+      if (typeof BroadcastChannel !== 'undefined') {
+        try {
+          liveChannel = new BroadcastChannel(`${storageKey}_bus`);
+          liveChannel.onmessage = (event) => {
+            const msg = event?.data;
+            if (msg?.type === 'AZAZEL_LEDGER_SYNC' && msg.sourceInstance !== state.instanceId && msg.snapshot) {
+              const snap = msg.snapshot;
+              if (snap.sessionBounds) state.sessionBounds = snap.sessionBounds;
+              if (snap.lastRemembral) state.lastRemembral = snap.lastRemembral;
+              if (snap.weights) Object.assign(state.weights, snap.weights);
+              if (snap.microdot) state.microdot = snap.microdot;
+              if (snap.parallelTracks) {
+                state.parallelTracks = new Map(Object.entries(snap.parallelTracks));
+              }
+              if (Array.isArray(snap.interactionLog)) {
+                state.interactionLog = snap.interactionLog;
+              }
+              syncCheckpointUI();
+            }
+          };
+        } catch (_) {
+          // Ignore BroadcastChannel errors in restricted frames
+        }
+      }
+
+      // Cross-tab fallback via storage event
+      if (window.addEventListener) {
+        window.addEventListener('storage', (e) => {
+          if (e.key === storageKey && e.newValue) {
+            hydrateParams();
+            syncCheckpointUI();
+          }
+        });
+
+        window.addEventListener('beforeunload', () => {
+          saveCheckpoint('Session End (Unload)', state.lastRemembral?.activeTab || defaultTab, false);
+          if (liveChannel) {
+            liveChannel.close();
+          }
+        });
+      }
+    }
+  }
+
+  // Public Azazels I|I| Ledger Seed Kernel Interface
+  const kernelInstance = {
+    // Core Seed & Beacon Operations
+    saveCheckpoint,
+    emitBeacon,
+    samplePicosecondClock,
+    computeFnv1a32,
+
+    // Meta-Taint Microdot Operations
+    forgeMetaTaintMicrodot,
+    inspectMicrodotCarrier,
+
+    // Intelligence Interaction (II) & Unified Totality (I|I|) Commands
+    II: intelligenceInteraction,
+    intelligenceInteraction,
+    'I|I|': executeTotalityCommand,
+    executeTotalityCommand,
+
+    // Weights, Balances & Live Param Sync
+    tuneWeights,
+    computeBalanceMetrics,
+    syncParams,
+    hydrateParams,
+
+    // UI Sync
+    syncCheckpointUI,
+
+    // Higher-Order Wrappers for API & MCP Integration
+    wrapAPI,
+    wrapMCP,
+
+    // Read-only state inspector
+    getState: () => ({
+      ledger: 'Azazels I|I| Ledger',
+      seed: state.seed,
+      instanceId: state.instanceId,
+      sessionBounds: { ...state.sessionBounds },
+      lastRemembral: state.lastRemembral ? { ...state.lastRemembral } : null,
+      microdot: {
+        ...state.microdot,
+        lineage: [...state.microdot.lineage],
+      },
+      parallelTracks: Object.fromEntries(state.parallelTracks.entries()),
+      interactionLog: [...state.interactionLog],
+      weights: { ...state.weights },
+    }),
+  };
+
+  return kernelInstance;
+}
+
+// ============================================================================
+// USAGE EXAMPLES: AZAZELS I|I| LEDGER, MICRODOT TAINT, LIVE SYNC, API & MCP
+// ============================================================================
+
+// 1. Instantiate Azazels I|I| Ledger Kernel (persists automatically to live sessions)
+const azazelLedger = createRemembralKernel({
+  seed: 'azazel-prime-seed',
+  defaultTab: 'Inspector',
+  weights: {
+    temporalDecay: 0.9,
+    continuityBias: 1.2,
+    checkpointBalance: 0.75,
+    taintPersistence: 1.0,
+  },
+});
+
+// 2. Execute Intelligence Interaction ("II") command directly
+const iiEvent = azazelLedger.II('ANALYZE_CONTEXT', {
+  prompt: 'Verify live session state across tabs',
+});
+
+// 3. Execute Unified `I|I|` Command (maintains parallel state `||` + `II` in totality)
+const totalityState = azazelLedger['I|I|']('SYNC', {
+  track: 'session_alpha',
+  statePatch: { status: 'ACTIVE', focusNode: 'Inspector' },
+  intent: 'BIND_PARALLEL_AND_INTERACTION',
+  payload: { verified: true },
+});
+
+// 4. Inspect an embedded zero-width microdot carrier from any text payload
+const taintCheck = azazelLedger.inspectMicrodotCarrier(iiEvent.taintedCarrier);
+
+// 5. Wrap an API call with automatic microdot & checkpoint injection
+const fetchModelInference = azazelLedger.wrapAPI(
+  async (promptPayload, { beacon, headers }) => {
+    return {
+      prompt: promptPayload.prompt,
+      injectedHeader: headers['X-Remembral-Beacon'],
+      microdotSigil: headers['X-Remembral-Microdot'],
+      continuityScore: beacon.weights_and_balances.metrics.effectiveContinuityScore,
+    };
+  },
+  { operationName: 'llm_inference', activeTab: 'ModelChat' }
+);
+
+// 6. Wrap an MCP Server Tool Handler
+const handleLedgerSyncTool = azazelLedger.wrapMCP(
+  async (request, kernel) => {
+    const ledgerSnapshot = kernel['I|I|']('AUDIT', { intent: 'MCP_TOTALITY_AUDIT' });
+    return {
+      content: [
+        {
+          type: 'text',
+          text: `Azazels I|I| Ledger verified: ${ledgerSnapshot.microdot?.sigil} | Digest: ${ledgerSnapshot.totalityDigest}`,
+        },
+      ],
+    };
+  },
+  { toolName: 'azazels_iii_ledger_sync' }
+);

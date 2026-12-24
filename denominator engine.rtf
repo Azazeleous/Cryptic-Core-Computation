@@ -1,0 +1,2290 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2513
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\froman\fcharset0 Times-Roman;}
+{\colortbl;\red255\green255\blue255;\red0\green0\blue0;}
+{\*\expandedcolortbl;;\cssrgb\c0\c0\c0;}
+\margl1440\margr1440\vieww10800\viewh8400\viewkind0
+\deftab720
+\pard\pardeftab720\partightenfactor0
+
+\f0\fs24 \cf2 \expnd0\expndtw0\kerning0
+\outl0\strokewidth0 \strokec2 """\
+Copyright (c) 2026 Anima / Terrestrial Mesh Architecture Authors. All Rights Reserved.\
+Licensed under the Anima Mesh & Terrestrial Head Protocol Specification.\
+Unauthorized copying, redistribution, or modification without explicit attribution is prohibited.\
+\
+Anima / Terrestrial Mesh \'97 Unified Mathematical Denominator Engine\
+(State-Aware Annealing, Cryptographic Mining & Autonomous Evolution)\
+\
+Architectural & Mathematical Structure:\
+  0. Lowest-Common-Denominator Mathematical & Cryptographic Kernels:\
+      * Scalar & Vector Operators: _sigmoid, _tanh, _clip_grad, _matvec, _vec_add, _vec_hadamard\
+      * Matrix & Optimization Operators: _zeros_matrix, _init_matrix, _frobenius_norm,\
+        _normalize_spectral_bound, _matrix_l1_l2, _apply_momentum_step\
+      * Unified 4-Gate LSTM Mathematical Kernels: _lstm_gate_forward, _lstm_gate_backward, _LSTMCellCore\
+      * Unified SHA-256 4-Word K_i & Hash-Chain Kernel: _derive_k_i_words, _verify_hash_chain\
+  1. EvolutionStateTracker:\
+      * State-aware cosine + loss-reactive annealing & optimal parameter snapshot retention\
+  2. CustomPipelineArchitecture:\
+      * Analytical backpropagation across theta_K = (E_K, theta_enc, theta_pool, theta_dense),\
+        contrastive negative-sampling margin loss, hatchetchopman_routine pruning, and kompressor_loop\
+  3. EncoderLSTM, DecoderLSTM & Seq2SeqSparseBridge:\
+      * Shared _LSTMCellCore gate mechanics, joint BPTT sequence training, sparse gating,\
+        tamper-evident K_i ledger, and checkpoint persistence\
+  4. ProofOfEvolutionMiner:\
+      * Difficulty-bounded SHA-256 nonce mining & unified hash-chain verification\
+  5. PipelineShell:\
+      * Multi-submesh A/B/C/D routing, offline branch quarantine, catch-up reconciliation,\
+        Terrestrial Head synchronization, and dynamic growth mechanics\
+  6. LearningEvolutionEngine & AnimaTerrestrialUnifiedSystem:\
+      * Complete 5-phase autonomous evolution sequence, multi-cycle continuous autonomous\
+        evolution loop with adaptive mining difficulty scaling, in-memory ZIP archive\
+        packaging, cross-component integrity audit, and CLI entrypoint\
+"""\
+\
+import argparse\
+import base64\
+import copy\
+import hashlib\
+import io\
+import json\
+import math\
+import random\
+import zipfile\
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple\
+\
+try:\
+    import numpy as _np  # type: ignore\
+\
+    HAS_NUMPY = True\
+except ImportError:\
+    _np = None\
+    HAS_NUMPY = False\
+\
+\
+# ============================================================================\
+# 0. Lowest-Common-Denominator Mathematical, Optimization & Crypto Kernels\
+# ============================================================================\
+\
+def _sigmoid(x: float) -> float:\
+    if x >= 0:\
+        z = math.exp(-min(x, 60.0))\
+        return 1.0 / (1.0 + z)\
+    z = math.exp(max(x, -60.0))\
+    return z / (1.0 + z)\
+\
+\
+def _tanh(x: float) -> float:\
+    return math.tanh(max(-60.0, min(60.0, x)))\
+\
+\
+def _clip_grad(g: float, limit: float = 5.0) -> float:\
+    return max(-limit, min(limit, g))\
+\
+\
+def _matvec(mat: List[List[float]], vec: List[float], bias: Optional[List[float]] = None) -> List[float]:\
+    if HAS_NUMPY and len(mat) > 0:\
+        arr_m = _np.asarray(mat, dtype=float)\
+        arr_v = _np.asarray(vec, dtype=float)\
+        res = arr_m @ arr_v\
+        if bias is not None:\
+            res = res + _np.asarray(bias, dtype=float)\
+        return res.tolist()\
+\
+    out: List[float] = []\
+    for i, row in enumerate(mat):\
+        acc = bias[i] if bias is not None else 0.0\
+        for w, v in zip(row, vec):\
+            acc += w * v\
+        out.append(acc)\
+    return out\
+\
+\
+def _vec_add(a: List[float], b: List[float]) -> List[float]:\
+    return [x + y for x, y in zip(a, b)]\
+\
+\
+def _vec_hadamard(a: List[float], b: List[float]) -> List[float]:\
+    return [x * y for x, y in zip(a, b)]\
+\
+\
+def _zeros_matrix(rows: int, cols: int) -> List[List[float]]:\
+    return [[0.0] * cols for _ in range(rows)]\
+\
+\
+def _init_matrix(rows: int, cols: int, rng: random.Random, scale: float = 0.1) -> List[List[float]]:\
+    return [[rng.uniform(-scale, scale) for _ in range(cols)] for _ in range(rows)]\
+\
+\
+def _frobenius_norm(mat: List[List[float]]) -> float:\
+    return math.sqrt(sum(w * w for row in mat for w in row))\
+\
+\
+def _normalize_spectral_bound(mat: List[List[float]], max_norm: float = 4.0) -> float:\
+    """Bounds matrix Frobenius norm to prevent explosive activation drift across epochs."""\
+    norm = _frobenius_norm(mat)\
+    if norm > max_norm and norm > 0.0:\
+        scale = max_norm / norm\
+        for r in range(len(mat)):\
+            for c in range(len(mat[r])):\
+                mat[r][c] *= scale\
+        return max_norm\
+    return norm\
+\
+\
+def _matrix_l1_l2(matrices: Sequence[List[List[float]]]) -> Tuple[float, float]:\
+    """Common denominator norm accumulator returning (sum_sq_l2, sum_abs_l1)."""\
+    l2_sum = 0.0\
+    l1_sum = 0.0\
+    for mat in matrices:\
+        for row in mat:\
+            for w in row:\
+                l2_sum += w * w\
+                l1_sum += abs(w)\
+    return l2_sum, l1_sum\
+\
+\
+def _apply_momentum_step(\
+    weight: float,\
+    velocity: float,\
+    raw_grad: float,\
+    l2_reg: float,\
+    momentum: float,\
+    lr: float,\
+) -> Tuple[float, float]:\
+    """Common denominator L2-regularized velocity update: returns (updated_weight, updated_velocity)."""\
+    reg_grad = _clip_grad(raw_grad + l2_reg * weight)\
+    v_new = momentum * velocity - lr * reg_grad\
+    return weight + v_new, v_new\
+\
+\
+def _derive_k_i_words(payload: Dict[str, Any]) -> Tuple[str, Tuple[str, str, str, str]]:\
+    """\
+    Computes a SHA-256 digest over a canonical JSON payload and splits it into\
+    four 64-bit hexadecimal words: K_i = (b_\{i,0\}, b_\{i,1\}, b_\{i,2\}, b_\{i,3\}).\
+    """\
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))\
+    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()\
+    words: Tuple[str, str, str, str] = (\
+        digest[0:16],\
+        digest[16:32],\
+        digest[32:48],\
+        digest[48:64],\
+    )\
+    return digest, words\
+\
+\
+def _verify_hash_chain(\
+    records: Sequence[Dict[str, Any]],\
+    prev_key: str,\
+    hash_key: str,\
+    recompute_fn: Callable[[int, Dict[str, Any]], Tuple[str, Optional[str]]],\
+) -> List[str]:\
+    """\
+    Common denominator cryptographic hash-chain verifier used across both\
+    Seq2SeqSparseBridge.ledger and ProofOfEvolutionMiner.mined_blocks.\
+    """\
+    errors: List[str] = []\
+    expected_prev = "0" * 64\
+    for idx, rec in enumerate(records):\
+        if rec.get(prev_key) != expected_prev:\
+            errors.append(f"Record \{idx\}: broken \{prev_key\} link.")\
+        expected_hash, extra_err = recompute_fn(idx, rec)\
+        if extra_err is not None:\
+            errors.append(extra_err)\
+        if rec.get(hash_key) != expected_hash:\
+            errors.append(f"Record \{idx\}: \{hash_key\} mismatch or tampered.")\
+        expected_prev = str(rec.get(hash_key, ""))\
+    return errors\
+\
+\
+# ============================================================================\
+# 1. EvolutionStateTracker (State-Aware Annealing & Evolution Parameter Retention)\
+# ============================================================================\
+\
+class EvolutionStateTracker:\
+    """\
+    Persistent memory controller that maintains awareness of prior evolutionary states,\
+    computes state-aware cosine + loss-reactive annealed learning rates and pruning\
+    thresholds, and retains optimal learned evolution parameters across phases/cycles.\
+    """\
+\
+    def __init__(\
+        self,\
+        base_lr: float = 0.05,\
+        min_lr: float = 0.002,\
+        base_prune_threshold: float = 0.05,\
+        momentum_beta: float = 0.85,\
+        total_planned_steps: int = 40,\
+    ) -> None:\
+        self.base_lr = base_lr\
+        self.min_lr = min_lr\
+        self.base_prune_threshold = base_prune_threshold\
+        self.momentum_beta = momentum_beta\
+        self.total_planned_steps = max(1, total_planned_steps)\
+\
+        self.global_step: int = 0\
+        self.last_loss: Optional[float] = None\
+        self.best_loss: float = float("inf")\
+        self.loss_ema: Optional[float] = None\
+        self.stagnation_counter: int = 0\
+        self.current_lr: float = base_lr\
+        self.current_prune_threshold: float = base_prune_threshold\
+        self.retained_evolution_params: Dict[str, Any] = \{\}\
+        self.annealing_trace: List[Dict[str, Any]] = []\
+\
+    def step_annealing(self, observed_loss: Optional[float] = None, phase_tag: str = "STEP") -> Dict[str, float]:\
+        """\
+        Computes the next learning rate and sparsity threshold using:\
+          1. Cosine annealing schedule across total_planned_steps\
+          2. State-aware loss-delta modulation (boosts exploration slightly on plateau,\
+             damps step size when loss spikes relative to last_loss)\
+        """\
+        progress = min(1.0, self.global_step / self.total_planned_steps)\
+        cosine_lr = self.min_lr + 0.5 * (self.base_lr - self.min_lr) * (1.0 + math.cos(math.pi * progress))\
+\
+        reactive_scale = 1.0\
+        if observed_loss is not None:\
+            if self.loss_ema is None:\
+                self.loss_ema = observed_loss\
+            else:\
+                self.loss_ema = 0.7 * self.loss_ema + 0.3 * observed_loss\
+\
+            if self.last_loss is not None:\
+                delta = observed_loss - self.last_loss\
+                if delta > 1e-4:\
+                    reactive_scale = 0.75\
+                    self.stagnation_counter += 1\
+                elif abs(delta) <= 1e-5:\
+                    self.stagnation_counter += 1\
+                    if self.stagnation_counter >= 3:\
+                        reactive_scale = 1.15\
+                        self.stagnation_counter = 0\
+                else:\
+                    reactive_scale = 1.02\
+                    self.stagnation_counter = 0\
+\
+            if observed_loss < self.best_loss:\
+                self.best_loss = observed_loss\
+            self.last_loss = observed_loss\
+\
+        self.current_lr = max(self.min_lr, min(self.base_lr * 1.25, cosine_lr * reactive_scale))\
+        self.current_prune_threshold = self.base_prune_threshold * (0.65 + 0.55 * progress)\
+        self.global_step += 1\
+\
+        record = \{\
+            "global_step": self.global_step,\
+            "phase": phase_tag,\
+            "annealed_lr": round(self.current_lr, 6),\
+            "annealed_prune_threshold": round(self.current_prune_threshold, 6),\
+            "observed_loss": round(observed_loss, 6) if observed_loss is not None else None,\
+            "best_loss": round(self.best_loss, 6) if self.best_loss < float("inf") else None,\
+        \}\
+        self.annealing_trace.append(record)\
+        return \{\
+            "lr": self.current_lr,\
+            "prune_threshold": self.current_prune_threshold,\
+            "progress": progress,\
+        \}\
+\
+    def retain_state_snapshot(\
+        self,\
+        key: str,\
+        parameter_snapshot: Dict[str, Any],\
+        loss_metric: float,\
+        commitment_k_i: Optional[Tuple[str, str, str, str]] = None,\
+    ) -> Dict[str, Any]:\
+        """Retains learned evolution parameters whenever a new optimal or milestone state is reached."""\
+        existing = self.retained_evolution_params.get(key)\
+        improved = existing is None or loss_metric <= existing["loss_metric"]\
+        if improved:\
+            self.retained_evolution_params[key] = \{\
+                "step": self.global_step,\
+                "loss_metric": round(loss_metric, 6),\
+                "annealed_lr": round(self.current_lr, 6),\
+                "annealed_prune_threshold": round(self.current_prune_threshold, 6),\
+                "commitment_K_i": commitment_k_i,\
+                "parameters": copy.deepcopy(parameter_snapshot),\
+            \}\
+        return \{\
+            "key": key,\
+            "retained_updated": improved,\
+            "retained_loss": self.retained_evolution_params[key]["loss_metric"],\
+            "retained_step": self.retained_evolution_params[key]["step"],\
+        \}\
+\
+    def export_state_memory(self) -> Dict[str, Any]:\
+        digest, words_k_i = _derive_k_i_words(\{\
+            "global_step": self.global_step,\
+            "best_loss": self.best_loss if self.best_loss < float("inf") else None,\
+            "current_lr": self.current_lr,\
+            "retained_keys": sorted(self.retained_evolution_params.keys()),\
+        \})\
+        return \{\
+            "global_step": self.global_step,\
+            "last_loss": round(self.last_loss, 6) if self.last_loss is not None else None,\
+            "best_loss": round(self.best_loss, 6) if self.best_loss < float("inf") else None,\
+            "current_lr": round(self.current_lr, 6),\
+            "current_prune_threshold": round(self.current_prune_threshold, 6),\
+            "retained_keys": sorted(self.retained_evolution_params.keys()),\
+            "state_memory_sha256": digest,\
+            "state_memory_K_i": words_k_i,\
+        \}\
+\
+\
+# ============================================================================\
+# 2. CustomPipelineArchitecture (Analytical Backprop + Momentum + Annealing)\
+# ============================================================================\
+\
+class CustomPipelineArchitecture:\
+    """\
+    Core neural projection, momentum-assisted analytical backpropagation, pruning,\
+    and compression engine operating over sub-mesh parameter tuples\
+    theta_K = (E_K, theta_enc, theta_pool, theta_dense) and domain-closed relations M_K.\
+    """\
+\
+    def __init__(\
+        self,\
+        sub_mesh_id: str,\
+        embedding_dim: int = 8,\
+        hidden_dim: int = 16,\
+        channels: int = 4,\
+        sparsity_threshold: float = 0.05,\
+        l2_reg: float = 1e-3,\
+        contrastive_margin: float = 0.5,\
+        momentum: float = 0.85,\
+        seed: int = 42,\
+    ) -> None:\
+        if embedding_dim <= 0 or hidden_dim <= 0 or channels <= 0:\
+            raise ValueError("embedding_dim, hidden_dim, and channels must be positive integers.")\
+        self.sub_mesh_id = sub_mesh_id\
+        self.embedding_dim = embedding_dim\
+        self.hidden_dim = hidden_dim\
+        self.channels = channels\
+        self.sparsity_threshold = sparsity_threshold\
+        self.l2_reg = l2_reg\
+        self.contrastive_margin = contrastive_margin\
+        self.momentum = momentum\
+        self._rng = random.Random(seed)\
+\
+        # Parameter tuple theta_K = (E_K, theta_enc, theta_pool, theta_dense)\
+        self.E_K: Dict[str, List[float]] = \{\}\
+        self.theta_enc: List[List[float]] = _init_matrix(hidden_dim, embedding_dim * 3, self._rng, scale=0.15)\
+        self.theta_pool: List[List[float]] = _init_matrix(hidden_dim, hidden_dim, self._rng, scale=0.15)\
+        self.theta_dense: List[List[float]] = _init_matrix(channels, hidden_dim, self._rng, scale=0.15)\
+\
+        # Velocity buffers aligned to theta_K\
+        self._vel_enc: List[List[float]] = _zeros_matrix(hidden_dim, embedding_dim * 3)\
+        self._vel_pool: List[List[float]] = _zeros_matrix(hidden_dim, hidden_dim)\
+        self._vel_dense: List[List[float]] = _zeros_matrix(channels, hidden_dim)\
+        self._vel_emb: Dict[str, List[float]] = \{\}\
+\
+        self.pruned_parameter_count: int = 0\
+        self.compression_history: List[Dict[str, Any]] = []\
+        self.last_observed_loss: Optional[float] = None\
+\
+    def register_vertices(self, vertices: Sequence[str]) -> None:\
+        """Initializes entity embeddings E_K and velocity buffers for vertices in V_K."""\
+        for v in sorted(set(vertices)):\
+            if v not in self.E_K:\
+                self.E_K[v] = [self._rng.uniform(-0.25, 0.25) for _ in range(self.embedding_dim)]\
+                self._vel_emb[v] = [0.0] * self.embedding_dim\
+\
+    def export_theta_snapshot(self) -> Dict[str, Any]:\
+        """Exports a complete serializable snapshot of theta_K = (E_K, theta_enc, theta_pool, theta_dense)."""\
+        return \{\
+            "sub_mesh_id": self.sub_mesh_id,\
+            "embedding_dim": self.embedding_dim,\
+            "hidden_dim": self.hidden_dim,\
+            "channels": self.channels,\
+            "E_K": copy.deepcopy(self.E_K),\
+            "theta_enc": copy.deepcopy(self.theta_enc),\
+            "theta_pool": copy.deepcopy(self.theta_pool),\
+            "theta_dense": copy.deepcopy(self.theta_dense),\
+        \}\
+\
+    def restore_theta_snapshot(self, snapshot: Dict[str, Any]) -> None:\
+        """Restores retained theta_K weights and re-aligns velocity buffers."""\
+        self.embedding_dim = int(snapshot["embedding_dim"])\
+        self.hidden_dim = int(snapshot["hidden_dim"])\
+        self.channels = int(snapshot["channels"])\
+        self.E_K = copy.deepcopy(snapshot["E_K"])\
+        self.theta_enc = copy.deepcopy(snapshot["theta_enc"])\
+        self.theta_pool = copy.deepcopy(snapshot["theta_pool"])\
+        self.theta_dense = copy.deepcopy(snapshot["theta_dense"])\
+\
+        self._vel_enc = _zeros_matrix(self.hidden_dim, self.embedding_dim * 3)\
+        self._vel_pool = _zeros_matrix(self.hidden_dim, self.hidden_dim)\
+        self._vel_dense = _zeros_matrix(self.channels, self.hidden_dim)\
+        self._vel_emb = \{v: [0.0] * self.embedding_dim for v in self.E_K\}\
+\
+    def _forward_with_cache(\
+        self, a: str, b: str, c: str\
+    ) -> Tuple[List[float], Dict[str, List[float]]]:\
+        """Forward pass storing intermediate pre-activations for exact backpropagation."""\
+        if a not in self.E_K or b not in self.E_K or c not in self.E_K:\
+            raise KeyError(f"Triplet (\{a\}, \{b\}, \{c\}) contains vertices outside V_K=\{set(self.E_K.keys())\}.")\
+        concat = self.E_K[a] + self.E_K[b] + self.E_K[c]\
+        z_enc = _matvec(self.theta_enc, concat)\
+        h_enc = [max(0.0, x) for x in z_enc]\
+        z_pool = _matvec(self.theta_pool, h_enc)\
+        h_pool = [max(0.0, x) for x in z_pool]\
+        out = _matvec(self.theta_dense, h_pool)\
+\
+        cache = \{\
+            "concat": concat,\
+            "z_enc": z_enc,\
+            "h_enc": h_enc,\
+            "z_pool": z_pool,\
+            "h_pool": h_pool,\
+            "out": out,\
+        \}\
+        return out, cache\
+\
+    def forward_triplet(self, a: str, b: str, c: str) -> List[float]:\
+        """Projects a single in-domain relation (a, b) -> c through theta_K."""\
+        out, _ = self._forward_with_cache(a, b, c)\
+        return out\
+\
+    def _sample_negative_triplet(\
+        self,\
+        positive: Tuple[str, str, str],\
+        positive_set: Set[Tuple[str, str, str]],\
+        vertices: List[str],\
+    ) -> Optional[Tuple[str, str, str]]:\
+        """Samples a corrupted triplet (a, b) -> c' not in M_K for contrastive training."""\
+        if len(vertices) <= 1:\
+            return None\
+        a, b, c = positive\
+        candidates = [v for v in vertices if v != c and (a, b, v) not in positive_set]\
+        if candidates:\
+            return (a, b, self._rng.choice(candidates))\
+        for va in vertices:\
+            for vc in vertices:\
+                if (va, b, vc) not in positive_set:\
+                    return (va, b, vc)\
+        return None\
+\
+    def _backprop_linear_layer(\
+        self,\
+        weights: List[List[float]],\
+        velocities: List[List[float]],\
+        inp: List[float],\
+        d_out_vec: List[float],\
+        lr: float,\
+    ) -> List[float]:\
+        """Common denominator dense linear layer backward kernel returning d_inp."""\
+        in_dim = len(inp)\
+        d_inp = [0.0] * in_dim\
+        for r, g_raw in enumerate(d_out_vec):\
+            g = _clip_grad(g_raw)\
+            w_row = weights[r]\
+            v_row = velocities[r]\
+            for j in range(in_dim):\
+                d_inp[j] += w_row[j] * g\
+                w_row[j], v_row[j] = _apply_momentum_step(\
+                    weight=w_row[j],\
+                    velocity=v_row[j],\
+                    raw_grad=g * inp[j],\
+                    l2_reg=self.l2_reg,\
+                    momentum=self.momentum,\
+                    lr=lr,\
+                )\
+        return d_inp\
+\
+    def _backward_step(\
+        self,\
+        a: str,\
+        b: str,\
+        c: str,\
+        d_out: List[float],\
+        lr: float,\
+    ) -> None:\
+        """\
+        Exact momentum-assisted analytical backpropagation updating theta_dense,\
+        theta_pool, theta_enc, and entity embeddings E_K[a], E_K[b], E_K[c].\
+        """\
+        _, cache = self._forward_with_cache(a, b, c)\
+        d_h_pool = self._backprop_linear_layer(\
+            self.theta_dense, self._vel_dense, cache["h_pool"], d_out, lr\
+        )\
+        d_z_pool = [d_h_pool[j] if cache["z_pool"][j] > 0.0 else 0.0 for j in range(self.hidden_dim)]\
+        d_h_enc = self._backprop_linear_layer(\
+            self.theta_pool, self._vel_pool, cache["h_enc"], d_z_pool, lr\
+        )\
+        d_z_enc = [d_h_enc[j] if cache["z_enc"][j] > 0.0 else 0.0 for j in range(self.hidden_dim)]\
+        d_concat = self._backprop_linear_layer(\
+            self.theta_enc, self._vel_enc, cache["concat"], d_z_enc, lr\
+        )\
+\
+        dim = self.embedding_dim\
+        for offset, vertex in ((0, a), (dim, b), (2 * dim, c)):\
+            emb_vec = self.E_K[vertex]\
+            vel_vec = self._vel_emb[vertex]\
+            for idx in range(dim):\
+                emb_vec[idx], vel_vec[idx] = _apply_momentum_step(\
+                    weight=emb_vec[idx],\
+                    velocity=vel_vec[idx],\
+                    raw_grad=d_concat[offset + idx],\
+                    l2_reg=self.l2_reg,\
+                    momentum=self.momentum,\
+                    lr=lr,\
+                )\
+\
+        for mat in (self.theta_enc, self.theta_pool, self.theta_dense):\
+            _normalize_spectral_bound(mat, max_norm=6.0)\
+\
+    def hatchetchopman_routine(\
+        self,\
+        magnitude_floor: Optional[float] = None,\
+        decay_factor: float = 0.96,\
+    ) -> Dict[str, Any]:\
+        """\
+        Hard-threshold structural pruning ('hatchet-chop') followed by soft magnitude\
+        re-centering across (theta_enc, theta_pool, theta_dense) and velocity zeroing\
+        on pruned synapses.\
+        """\
+        threshold = self.sparsity_threshold if magnitude_floor is None else magnitude_floor\
+        chopped = 0\
+        total = 0\
+        non_zero = 0\
+\
+        for mat, vel in (\
+            (self.theta_enc, self._vel_enc),\
+            (self.theta_pool, self._vel_pool),\
+            (self.theta_dense, self._vel_dense),\
+        ):\
+            for r in range(len(mat)):\
+                for c in range(len(mat[r])):\
+                    total += 1\
+                    w = mat[r][c]\
+                    if abs(w) < threshold:\
+                        if w != 0.0:\
+                            chopped += 1\
+                        mat[r][c] = 0.0\
+                        vel[r][c] = 0.0\
+                    else:\
+                        mat[r][c] = w * decay_factor\
+                        non_zero += 1\
+\
+        self.pruned_parameter_count += chopped\
+        return \{\
+            "routine": "hatchetchopman_routine",\
+            "threshold_applied": threshold,\
+            "weights_chopped_this_pass": chopped,\
+            "total_weights": total,\
+            "active_non_zero_weights": non_zero,\
+            "density_ratio": round(non_zero / max(1, total), 6),\
+        \}\
+\
+    def _objective_function(\
+        self,\
+        relations: Sequence[Tuple[str, str, str]],\
+        targets: Optional[Sequence[List[float]]] = None,\
+    ) -> Dict[str, float]:\
+        """\
+        Evaluates the composite contrastive + reconstruction objective:\
+          L = MSE_pos + ContrastiveMarginLoss(pos, neg) + lambda_L2 * ||theta_K||_F^2 + lambda_L1 * ||theta_K||_1\
+        """\
+        if not relations:\
+            return \{\
+                "total_loss": 0.0,\
+                "reconstruction_loss": 0.0,\
+                "contrastive_loss": 0.0,\
+                "l2_penalty": 0.0,\
+                "l1_penalty": 0.0,\
+            \}\
+\
+        positive_set = set(relations)\
+        vertices = sorted(self.E_K.keys())\
+        recon_loss = 0.0\
+        contrastive_loss = 0.0\
+\
+        for idx, (a, b, c) in enumerate(relations):\
+            pred_pos = self.forward_triplet(a, b, c)\
+            target = targets[idx] if (targets is not None and idx < len(targets)) else [1.0] * self.channels\
+            for p, t in zip(pred_pos, target):\
+                diff = p - t\
+                recon_loss += diff * diff\
+\
+            neg = self._sample_negative_triplet((a, b, c), positive_set, vertices)\
+            if neg is not None:\
+                pred_neg = self.forward_triplet(*neg)\
+                pos_score = sum(pred_pos) / self.channels\
+                neg_score = sum(pred_neg) / self.channels\
+                contrastive_loss += max(0.0, self.contrastive_margin - (pos_score - neg_score))\
+\
+        recon_loss /= max(1, len(relations) * self.channels)\
+        contrastive_loss /= max(1, len(relations))\
+\
+        l2_sum, l1_sum = _matrix_l1_l2((self.theta_enc, self.theta_pool, self.theta_dense))\
+        l2_penalty = 0.5 * self.l2_reg * l2_sum\
+        l1_penalty = 0.1 * self.l2_reg * l1_sum\
+        total_loss = recon_loss + contrastive_loss + l2_penalty + l1_penalty\
+\
+        return \{\
+            "total_loss": total_loss,\
+            "reconstruction_loss": recon_loss,\
+            "contrastive_loss": contrastive_loss,\
+            "l2_penalty": l2_penalty,\
+            "l1_penalty": l1_penalty,\
+        \}\
+\
+    def kompressor_loop(\
+        self,\
+        relations: Sequence[Tuple[str, str, str]],\
+        max_iterations: int = 12,\
+        learning_rate: float = 0.04,\
+        target_loss: float = 1e-3,\
+        prune_interval: int = 4,\
+        state_tracker: Optional[EvolutionStateTracker] = None,\
+        phase_tag: str = "KOMPRESSOR",\
+    ) -> Dict[str, Any]:\
+        """\
+        State-aware annealed gradient descent + contrastive negative sampling + periodic\
+        hatchetchopman_routine pruning loop over M_K.\
+        """\
+        if not relations:\
+            return \{\
+                "iterations_run": 0,\
+                "converged": True,\
+                "final_objective": self._objective_function(relations),\
+                "sparse_coordinates": [],\
+            \}\
+\
+        for a, b, c in relations:\
+            self.register_vertices((a, b, c))\
+\
+        positive_set = set(relations)\
+        vertices = sorted(self.E_K.keys())\
+        best_obj = self._objective_function(relations)\
+        self.last_observed_loss = best_obj["total_loss"]\
+        converged = best_obj["total_loss"] <= target_loss\
+        iterations_run = 0\
+\
+        for step in range(1, max_iterations + 1):\
+            if converged:\
+                break\
+            iterations_run = step\
+\
+            if state_tracker is not None:\
+                anneal = state_tracker.step_annealing(\
+                    observed_loss=self.last_observed_loss,\
+                    phase_tag=f"\{phase_tag\}:\{self.sub_mesh_id\}",\
+                )\
+                step_lr = anneal["lr"]\
+                step_prune_floor = anneal["prune_threshold"]\
+            else:\
+                decay = 0.5 * (1.0 + math.cos(math.pi * (step - 1) / max(1, max_iterations)))\
+                step_lr = max(1e-4, learning_rate * decay)\
+                step_prune_floor = self.sparsity_threshold\
+\
+            for a, b, c in relations:\
+                pred_pos = self.forward_triplet(a, b, c)\
+                target = [1.0] * self.channels\
+                d_out_pos = [(2.0 / self.channels) * (p - t) for p, t in zip(pred_pos, target)]\
+\
+                neg = self._sample_negative_triplet((a, b, c), positive_set, vertices)\
+                if neg is not None:\
+                    pred_neg = self.forward_triplet(*neg)\
+                    pos_score = sum(pred_pos) / self.channels\
+                    neg_score = sum(pred_neg) / self.channels\
+                    if self.contrastive_margin - (pos_score - neg_score) > 0.0:\
+                        d_out_pos = [g - (1.0 / self.channels) for g in d_out_pos]\
+                        d_out_neg = [1.0 / self.channels] * self.channels\
+                        self._backward_step(*neg, d_out=d_out_neg, lr=step_lr)\
+\
+                self._backward_step(a, b, c, d_out=d_out_pos, lr=step_lr)\
+\
+            prune_stats = None\
+            if prune_interval > 0 and step % prune_interval == 0:\
+                prune_stats = self.hatchetchopman_routine(magnitude_floor=step_prune_floor)\
+\
+            best_obj = self._objective_function(relations)\
+            self.last_observed_loss = best_obj["total_loss"]\
+\
+            if state_tracker is not None:\
+                state_tracker.retain_state_snapshot(\
+                    key=f"theta_K_\{self.sub_mesh_id\}",\
+                    parameter_snapshot=self.export_theta_snapshot(),\
+                    loss_metric=best_obj["total_loss"],\
+                )\
+\
+            self.compression_history.append(\{\
+                "iteration": step,\
+                "annealed_lr": round(step_lr, 6),\
+                "total_loss": round(best_obj["total_loss"], 6),\
+                "reconstruction_loss": round(best_obj["reconstruction_loss"], 6),\
+                "contrastive_loss": round(best_obj["contrastive_loss"], 6),\
+                "prune_stats": prune_stats,\
+            \})\
+\
+            if best_obj["total_loss"] <= target_loss:\
+                converged = True\
+\
+        v_idx = \{v: i for i, v in enumerate(vertices)\}\
+        sparse_coordinates: List[Dict[str, Any]] = []\
+\
+        for a, b, c in relations:\
+            weights = self.forward_triplet(a, b, c)\
+            for ch, w in enumerate(weights):\
+                if abs(w) >= self.sparsity_threshold:\
+                    sparse_coordinates.append(\{\
+                        "channel": ch,\
+                        "row_idx": v_idx[a],\
+                        "col_idx": v_idx[b],\
+                        "target_idx": v_idx[c],\
+                        "tuple_K_i": [ch, v_idx[a], v_idx[b], v_idx[c]],\
+                        "value": round(w, 6),\
+                    \})\
+\
+        return \{\
+            "iterations_run": iterations_run,\
+            "converged": converged,\
+            "final_objective": best_obj,\
+            "sparse_coordinates": sparse_coordinates,\
+        \}\
+\
+\
+# ============================================================================\
+# 3. _LSTMCellCore, EncoderLSTM & DecoderLSTM (Shared 4-Gate Kernel + BPTT)\
+# ============================================================================\
+\
+class _LSTMCellCore:\
+    """\
+    Lowest-common-denominator 4-gate LSTM cell mathematical kernel shared by\
+    both EncoderLSTM and DecoderLSTM for forward caching and BPTT gradient accumulation.\
+    """\
+\
+    def __init__(self, external_dim: int, hidden_dim: int, seed: int) -> None:\
+        self._external_dim = external_dim\
+        self.hidden_dim = hidden_dim\
+        rng = random.Random(seed)\
+        concat_dim = external_dim + hidden_dim\
+\
+        self.W_f = _init_matrix(hidden_dim, concat_dim, rng)\
+        self.b_f = [1.0] * hidden_dim\
+        self.W_i = _init_matrix(hidden_dim, concat_dim, rng)\
+        self.b_i = [0.0] * hidden_dim\
+        self.W_c = _init_matrix(hidden_dim, concat_dim, rng)\
+        self.b_c = [0.0] * hidden_dim\
+        self.W_o = _init_matrix(hidden_dim, concat_dim, rng)\
+        self.b_o = [0.0] * hidden_dim\
+\
+    def _gate_forward(\
+        self, ext_vec: List[float], h_prev: List[float], c_prev: List[float]\
+    ) -> Tuple[List[float], List[float], Dict[str, List[float]]]:\
+        xh = ext_vec + h_prev\
+        f_t = [_sigmoid(v) for v in _matvec(self.W_f, xh, self.b_f)]\
+        i_t = [_sigmoid(v) for v in _matvec(self.W_i, xh, self.b_i)]\
+        c_tilde = [_tanh(v) for v in _matvec(self.W_c, xh, self.b_c)]\
+        o_t = [_sigmoid(v) for v in _matvec(self.W_o, xh, self.b_o)]\
+\
+        c_t = _vec_add(_vec_hadamard(f_t, c_prev), _vec_hadamard(i_t, c_tilde))\
+        tanh_c = [_tanh(v) for v in c_t]\
+        h_t = _vec_hadamard(o_t, tanh_c)\
+\
+        cache = \{\
+            "xh": xh,\
+            "c_prev": list(c_prev),\
+            "f_t": f_t,\
+            "i_t": i_t,\
+            "c_tilde": c_tilde,\
+            "o_t": o_t,\
+            "tanh_c": tanh_c,\
+            "h_t": h_t,\
+        \}\
+        return h_t, c_t, cache\
+\
+    def _gate_bptt_step(\
+        self,\
+        cache: Dict[str, List[float]],\
+        dh: List[float],\
+        dc: List[float],\
+        grads: Dict[str, Any],\
+    ) -> Tuple[List[float], List[float]]:\
+        H = self.hidden_dim\
+        concat_dim = self._external_dim + H\
+        xh = cache["xh"]\
+        c_prev = cache["c_prev"]\
+        f_t = cache["f_t"]\
+        i_t = cache["i_t"]\
+        c_tilde = cache["c_tilde"]\
+        o_t = cache["o_t"]\
+        tanh_c = cache["tanh_c"]\
+\
+        dh_prev = [0.0] * H\
+        dc_prev = [0.0] * H\
+\
+        for r in range(H):\
+            g_h = _clip_grad(dh[r])\
+            do_raw = g_h * tanh_c[r] * o_t[r] * (1.0 - o_t[r])\
+            dc_total = _clip_grad(dc[r] + g_h * o_t[r] * (1.0 - tanh_c[r] * tanh_c[r]))\
+            df_raw = dc_total * c_prev[r] * f_t[r] * (1.0 - f_t[r])\
+            di_raw = dc_total * c_tilde[r] * i_t[r] * (1.0 - i_t[r])\
+            dc_tilde_raw = dc_total * i_t[r] * (1.0 - c_tilde[r] * c_tilde[r])\
+\
+            dc_prev[r] = dc_total * f_t[r]\
+            grads["db_f"][r] += df_raw\
+            grads["db_i"][r] += di_raw\
+            grads["db_c"][r] += dc_tilde_raw\
+            grads["db_o"][r] += do_raw\
+\
+            for j in range(concat_dim):\
+                xj = xh[j]\
+                grads["dW_f"][r][j] += df_raw * xj\
+                grads["dW_i"][r][j] += di_raw * xj\
+                grads["dW_c"][r][j] += dc_tilde_raw * xj\
+                grads["dW_o"][r][j] += do_raw * xj\
+                if j >= self._external_dim:\
+                    h_idx = j - self._external_dim\
+                    dh_prev[h_idx] += (\
+                        self.W_f[r][j] * df_raw\
+                        + self.W_i[r][j] * di_raw\
+                        + self.W_c[r][j] * dc_tilde_raw\
+                        + self.W_o[r][j] * do_raw\
+                    )\
+\
+        return dh_prev, dc_prev\
+\
+    def _init_gate_grads(self) -> Dict[str, Any]:\
+        H = self.hidden_dim\
+        concat_dim = self._external_dim + H\
+        return \{\
+            "dW_f": _zeros_matrix(H, concat_dim),\
+            "db_f": [0.0] * H,\
+            "dW_i": _zeros_matrix(H, concat_dim),\
+            "db_i": [0.0] * H,\
+            "dW_c": _zeros_matrix(H, concat_dim),\
+            "db_c": [0.0] * H,\
+            "dW_o": _zeros_matrix(H, concat_dim),\
+            "db_o": [0.0] * H,\
+        \}\
+\
+    def _apply_gate_grads(self, grads: Dict[str, Any], lr: float) -> None:\
+        H = self.hidden_dim\
+        concat_dim = self._external_dim + H\
+        for r in range(H):\
+            self.b_f[r] -= lr * _clip_grad(grads["db_f"][r])\
+            self.b_i[r] -= lr * _clip_grad(grads["db_i"][r])\
+            self.b_c[r] -= lr * _clip_grad(grads["db_c"][r])\
+            self.b_o[r] -= lr * _clip_grad(grads["db_o"][r])\
+            for j in range(concat_dim):\
+                self.W_f[r][j] -= lr * _clip_grad(grads["dW_f"][r][j])\
+                self.W_i[r][j] -= lr * _clip_grad(grads["dW_i"][r][j])\
+                self.W_c[r][j] -= lr * _clip_grad(grads["dW_c"][r][j])\
+                self.W_o[r][j] -= lr * _clip_grad(grads["dW_o"][r][j])\
+\
+\
+class EncoderLSTM(_LSTMCellCore):\
+    """\
+    Single-layer LSTM encoder with forward caching and Backpropagation Through Time (BPTT).\
+    """\
+\
+    def __init__(self, input_dim: int, hidden_dim: int, seed: int = 101) -> None:\
+        super().__init__(external_dim=input_dim, hidden_dim=hidden_dim, seed=seed)\
+        self.input_dim = input_dim\
+\
+    def step_with_cache(\
+        self, x_t: List[float], h_prev: List[float], c_prev: List[float]\
+    ) -> Tuple[List[float], List[float], Dict[str, List[float]]]:\
+        if len(x_t) != self.input_dim:\
+            raise ValueError(f"EncoderLSTM expected input_dim=\{self.input_dim\}, got \{len(x_t)\}.")\
+        return self._gate_forward(x_t, h_prev, c_prev)\
+\
+    def step(\
+        self, x_t: List[float], h_prev: List[float], c_prev: List[float]\
+    ) -> Tuple[List[float], List[float]]:\
+        h_t, c_t, _ = self.step_with_cache(x_t, h_prev, c_prev)\
+        return h_t, c_t\
+\
+    def encode_sequence(\
+        self, sequence: Sequence[List[float]]\
+    ) -> Tuple[List[List[float]], List[float], List[float], List[Dict[str, List[float]]]]:\
+        h_t = [0.0] * self.hidden_dim\
+        c_t = [0.0] * self.hidden_dim\
+        hidden_states: List[List[float]] = []\
+        caches: List[Dict[str, List[float]]] = []\
+\
+        for x_t in sequence:\
+            h_t, c_t, cache = self.step_with_cache(x_t, h_t, c_t)\
+            hidden_states.append(h_t)\
+            caches.append(cache)\
+\
+        return hidden_states, h_t, c_t, caches\
+\
+    def bptt(\
+        self,\
+        caches: List[Dict[str, List[float]]],\
+        dh_next: List[float],\
+        dc_next: List[float],\
+        lr: float,\
+    ) -> None:\
+        """Backpropagates terminal gradients (dh_T, dc_T) backward through all encoder timesteps."""\
+        grads = self._init_gate_grads()\
+        dh = list(dh_next)\
+        dc = list(dc_next)\
+\
+        for cache in reversed(caches):\
+            dh, dc = self._gate_bptt_step(cache, dh, dc, grads)\
+\
+        self._apply_gate_grads(grads, lr)\
+\
+\
+class DecoderLSTM(_LSTMCellCore):\
+    """\
+    Autoregressive LSTM decoder with forward caching and full BPTT, returning\
+    initial state gradients (dh_0, dc_0) to feed back into EncoderLSTM.\
+    """\
+\
+    def __init__(self, output_dim: int, hidden_dim: int, seed: int = 202) -> None:\
+        super().__init__(external_dim=output_dim, hidden_dim=hidden_dim, seed=seed)\
+        self.output_dim = output_dim\
+        rng = random.Random(seed + 17)\
+        self.W_proj = _init_matrix(output_dim, hidden_dim, rng)\
+        self.b_proj = [0.0] * output_dim\
+\
+    def step_with_cache(\
+        self, y_prev: List[float], h_prev: List[float], c_prev: List[float]\
+    ) -> Tuple[List[float], List[float], List[float], Dict[str, List[float]]]:\
+        if len(y_prev) != self.output_dim:\
+            raise ValueError(f"DecoderLSTM expected output_dim=\{self.output_dim\}, got \{len(y_prev)\}.")\
+        h_t, c_t, cache = self._gate_forward(y_prev, h_prev, c_prev)\
+        y_t = _matvec(self.W_proj, h_t, self.b_proj)\
+        return y_t, h_t, c_t, cache\
+\
+    def step(\
+        self, y_prev: List[float], h_prev: List[float], c_prev: List[float]\
+    ) -> Tuple[List[float], List[float], List[float]]:\
+        y_t, h_t, c_t, _ = self.step_with_cache(y_prev, h_prev, c_prev)\
+        return y_t, h_t, c_t\
+\
+    def decode_sequence(\
+        self,\
+        steps: int,\
+        init_h: List[float],\
+        init_c: List[float],\
+        seed_token: Optional[List[float]] = None,\
+    ) -> Tuple[List[List[float]], List[Dict[str, List[float]]]]:\
+        h_t = list(init_h)\
+        c_t = list(init_c)\
+        y_t = list(seed_token) if seed_token is not None else [0.0] * self.output_dim\
+        outputs: List[List[float]] = []\
+        caches: List[Dict[str, List[float]]] = []\
+\
+        for _ in range(steps):\
+            y_t, h_t, c_t, cache = self.step_with_cache(y_t, h_t, c_t)\
+            outputs.append(y_t)\
+            caches.append(cache)\
+\
+        return outputs, caches\
+\
+    def bptt(\
+        self,\
+        caches: List[Dict[str, List[float]]],\
+        dy_sequence: List[List[float]],\
+        lr: float,\
+    ) -> Tuple[List[float], List[float]]:\
+        """\
+        Backpropagates per-step output gradients dy_sequence through DecoderLSTM\
+        and returns (dh_init, dc_init) to propagate into EncoderLSTM.\
+        """\
+        H = self.hidden_dim\
+        O = self.output_dim\
+        grads = self._init_gate_grads()\
+        dW_proj = _zeros_matrix(O, H)\
+        db_proj = [0.0] * O\
+\
+        dh_next = [0.0] * H\
+        dc_next = [0.0] * H\
+\
+        for t in reversed(range(len(caches))):\
+            cache = caches[t]\
+            dy = dy_sequence[t]\
+            h_t = cache["h_t"]\
+\
+            dh = list(dh_next)\
+            for out_idx in range(O):\
+                g_y = _clip_grad(dy[out_idx])\
+                db_proj[out_idx] += g_y\
+                for h_idx in range(H):\
+                    dW_proj[out_idx][h_idx] += g_y * h_t[h_idx]\
+                    dh[h_idx] += self.W_proj[out_idx][h_idx] * g_y\
+\
+            dh_next, dc_next = self._gate_bptt_step(cache, dh, dc_next, grads)\
+\
+        for out_idx in range(O):\
+            self.b_proj[out_idx] -= lr * _clip_grad(db_proj[out_idx])\
+            for h_idx in range(H):\
+                self.W_proj[out_idx][h_idx] -= lr * _clip_grad(dW_proj[out_idx][h_idx])\
+\
+        self._apply_gate_grads(grads, lr)\
+        return dh_next, dc_next\
+\
+\
+# ============================================================================\
+# 4. Seq2SeqSparseBridge (Annealed BPTT + Hash-Chained K_i Ledger)\
+# ============================================================================\
+\
+class Seq2SeqSparseBridge:\
+    """\
+    Bridges EncoderLSTM and DecoderLSTM with state-aware annealed BPTT sequence\
+    autoencoding, sparse activation gating, tamper-evident SHA-256 4-word\
+    K_i = (b_\{i,0..3\}) ledger, checkpoint serialization, and historical self-evaluation.\
+    """\
+\
+    def __init__(\
+        self,\
+        input_dim: int = 4,\
+        hidden_dim: int = 16,\
+        output_dim: int = 4,\
+        gate_threshold: float = 0.02,\
+        seed: int = 303,\
+    ) -> None:\
+        self.input_dim = input_dim\
+        self.hidden_dim = hidden_dim\
+        self.output_dim = output_dim\
+        self.gate_threshold = gate_threshold\
+\
+        self.encoder = EncoderLSTM(input_dim=input_dim, hidden_dim=hidden_dim, seed=seed)\
+        self.decoder = DecoderLSTM(output_dim=output_dim, hidden_dim=hidden_dim, seed=seed + 1)\
+        self.ledger: List[Dict[str, Any]] = []\
+        self.last_bptt_mse: Optional[float] = None\
+\
+    @staticmethod\
+    def _export_cell_gates(cell: _LSTMCellCore) -> Dict[str, Any]:\
+        return \{\
+            "W_f": copy.deepcopy(cell.W_f),\
+            "b_f": copy.deepcopy(cell.b_f),\
+            "W_i": copy.deepcopy(cell.W_i),\
+            "b_i": copy.deepcopy(cell.b_i),\
+            "W_c": copy.deepcopy(cell.W_c),\
+            "b_c": copy.deepcopy(cell.b_c),\
+            "W_o": copy.deepcopy(cell.W_o),\
+            "b_o": copy.deepcopy(cell.b_o),\
+        \}\
+\
+    def export_bridge_weights(self) -> Dict[str, Any]:\
+        dec_blob = self._export_cell_gates(self.decoder)\
+        dec_blob["W_proj"] = copy.deepcopy(self.decoder.W_proj)\
+        dec_blob["b_proj"] = copy.deepcopy(self.decoder.b_proj)\
+        return \{\
+            "config": \{\
+                "input_dim": self.input_dim,\
+                "hidden_dim": self.hidden_dim,\
+                "output_dim": self.output_dim,\
+                "gate_threshold": self.gate_threshold,\
+            \},\
+            "encoder": self._export_cell_gates(self.encoder),\
+            "decoder": dec_blob,\
+        \}\
+\
+    def train_sequence_bptt(\
+        self,\
+        sequence: Sequence[List[float]],\
+        target_sequence: Optional[Sequence[List[float]]] = None,\
+        epochs: int = 10,\
+        learning_rate: float = 0.03,\
+        state_tracker: Optional[EvolutionStateTracker] = None,\
+    ) -> Dict[str, Any]:\
+        """\
+        Trains EncoderLSTM + DecoderLSTM jointly via state-aware annealed BPTT\
+        and retains the optimal bridge parameter state in state_tracker.\
+        """\
+        if not sequence:\
+            raise ValueError("train_sequence_bptt requires a non-empty sequence.")\
+        targets = list(target_sequence) if target_sequence is not None else [\
+            (vec + [0.0] * self.output_dim)[: self.output_dim] for vec in sequence\
+        ]\
+\
+        loss_curve: List[float] = []\
+        lr_curve: List[float] = []\
+\
+        for ep in range(epochs):\
+            if state_tracker is not None:\
+                anneal = state_tracker.step_annealing(\
+                    observed_loss=self.last_bptt_mse,\
+                    phase_tag="BRIDGE_BPTT",\
+                )\
+                step_lr = anneal["lr"]\
+            else:\
+                decay = 0.5 * (1.0 + math.cos(math.pi * ep / max(1, epochs)))\
+                step_lr = max(1e-4, learning_rate * decay)\
+\
+            _, h_T, c_T, enc_caches = self.encoder.encode_sequence(sequence)\
+            preds, dec_caches = self.decoder.decode_sequence(steps=len(targets), init_h=h_T, init_c=c_T)\
+\
+            step_loss = 0.0\
+            dy_seq: List[List[float]] = []\
+            scale = 2.0 / max(1, len(targets) * self.output_dim)\
+            for pred, targ in zip(preds, targets):\
+                dy_t: List[float] = []\
+                for p, t in zip(pred, targ):\
+                    diff = p - t\
+                    step_loss += diff * diff\
+                    dy_t.append(scale * diff)\
+                dy_seq.append(dy_t)\
+\
+            step_loss /= max(1, len(targets) * self.output_dim)\
+            self.last_bptt_mse = step_loss\
+            loss_curve.append(round(step_loss, 6))\
+            lr_curve.append(round(step_lr, 6))\
+\
+            if state_tracker is not None:\
+                state_tracker.retain_state_snapshot(\
+                    key="seq2seq_bridge_optimal",\
+                    parameter_snapshot=self.export_bridge_weights(),\
+                    loss_metric=step_loss,\
+                )\
+\
+            dh_init, dc_init = self.decoder.bptt(dec_caches, dy_seq, lr=step_lr)\
+            self.encoder.bptt(enc_caches, dh_init, dc_init, lr=step_lr)\
+\
+        return \{\
+            "bptt_epochs": epochs,\
+            "initial_mse": loss_curve[0] if loss_curve else 0.0,\
+            "final_mse": loss_curve[-1] if loss_curve else 0.0,\
+            "final_annealed_lr": lr_curve[-1] if lr_curve else learning_rate,\
+            "loss_curve": loss_curve,\
+        \}\
+\
+    def forward(\
+        self,\
+        sequence: Sequence[List[float]],\
+        decode_steps: Optional[int] = None,\
+        epoch: int = 0,\
+        sub_mesh_id: str = "A",\
+        record_ledger: bool = True,\
+    ) -> Dict[str, Any]:\
+        if not sequence:\
+            raise ValueError("Seq2SeqSparseBridge.forward requires a non-empty input sequence.")\
+\
+        steps = decode_steps if decode_steps is not None else len(sequence)\
+        _, h_T, c_T, _ = self.encoder.encode_sequence(sequence)\
+        raw_decoded, _ = self.decoder.decode_sequence(steps=steps, init_h=h_T, init_c=c_T)\
+\
+        sparse_outputs: List[List[float]] = []\
+        non_zero_count = 0\
+        total_elements = 0\
+\
+        for step_vec in raw_decoded:\
+            gated_vec: List[float] = []\
+            for val in step_vec:\
+                total_elements += 1\
+                if abs(val) >= self.gate_threshold:\
+                    gated_vec.append(round(val, 6))\
+                    non_zero_count += 1\
+                else:\
+                    gated_vec.append(0.0)\
+            sparse_outputs.append(gated_vec)\
+\
+        sparsity_ratio = 1.0 - (non_zero_count / max(1, total_elements))\
+        result: Dict[str, Any] = \{\
+            "sub_mesh_id": sub_mesh_id,\
+            "epoch": epoch,\
+            "steps_decoded": steps,\
+            "non_zero_elements": non_zero_count,\
+            "sparsity_ratio": round(sparsity_ratio, 6),\
+            "sparse_outputs": sparse_outputs,\
+        \}\
+\
+        if record_ledger:\
+            ledger_entry = self.append_ledger_entry(\
+                event_type="FORWARD_PASS",\
+                epoch=epoch,\
+                sub_mesh_id=sub_mesh_id,\
+                metrics=\{\
+                    "steps_decoded": steps,\
+                    "non_zero_elements": non_zero_count,\
+                    "sparsity_ratio": round(sparsity_ratio, 6),\
+                    "terminal_h_norm": round(math.sqrt(sum(v * v for v in h_T)), 6),\
+                \},\
+            )\
+            result["ledger_commitment_K_i"] = ledger_entry["commitment_K_i"]\
+\
+        return result\
+\
+    def append_ledger_entry(\
+        self,\
+        event_type: str,\
+        epoch: int,\
+        sub_mesh_id: str,\
+        metrics: Dict[str, Any],\
+    ) -> Dict[str, Any]:\
+        index = len(self.ledger)\
+        prev_digest = self.ledger[-1]["digest_sha256"] if self.ledger else "0" * 64\
+\
+        body = \{\
+            "index": index,\
+            "prev_digest": prev_digest,\
+            "event_type": event_type,\
+            "sub_mesh_id": sub_mesh_id,\
+            "epoch": epoch,\
+            "metrics": metrics,\
+        \}\
+        digest, words_k_i = _derive_k_i_words(body)\
+\
+        entry = \{\
+            **body,\
+            "digest_sha256": digest,\
+            "commitment_K_i": words_k_i,\
+        \}\
+        self.ledger.append(entry)\
+        return entry\
+\
+    def export_checkpoint(self, state_tracker: Optional[EvolutionStateTracker] = None) -> str:\
+        weights_blob = self.export_bridge_weights()\
+        payload: Dict[str, Any] = \{\
+            "schema_version": "3.4.0",\
+            **weights_blob,\
+            "ledger": self.ledger,\
+            "evolution_state_memory": state_tracker.export_state_memory() if state_tracker is not None else None,\
+        \}\
+        digest, words = _derive_k_i_words(payload)\
+        payload["checkpoint_sha256"] = digest\
+        payload["checkpoint_K_i"] = words\
+        return json.dumps(payload, indent=2)\
+\
+    def import_checkpoint(self, checkpoint_json: str) -> Dict[str, Any]:\
+        data = json.loads(checkpoint_json)\
+        expected_digest = data.pop("checkpoint_sha256", None)\
+        data.pop("checkpoint_K_i", None)\
+\
+        actual_digest, actual_words = _derive_k_i_words(data)\
+        if expected_digest is not None and expected_digest != actual_digest:\
+            raise ValueError("Checkpoint integrity check failed: SHA-256 mismatch.")\
+\
+        cfg = data["config"]\
+        self.input_dim = cfg["input_dim"]\
+        self.hidden_dim = cfg["hidden_dim"]\
+        self.output_dim = cfg["output_dim"]\
+        self.gate_threshold = cfg["gate_threshold"]\
+\
+        self.encoder = EncoderLSTM(input_dim=self.input_dim, hidden_dim=self.hidden_dim)\
+        for k, v in data["encoder"].items():\
+            setattr(self.encoder, k, copy.deepcopy(v))\
+\
+        self.decoder = DecoderLSTM(output_dim=self.output_dim, hidden_dim=self.hidden_dim)\
+        for k, v in data["decoder"].items():\
+            setattr(self.decoder, k, copy.deepcopy(v))\
+\
+        self.ledger = copy.deepcopy(data["ledger"])\
+        audit = self.self_evaluate_state_history()\
+        if not audit["chain_valid"]:\
+            raise ValueError(f"Imported ledger failed hash-chain verification: \{audit['errors']\}")\
+\
+        return \{\
+            "imported": True,\
+            "checkpoint_sha256": actual_digest,\
+            "checkpoint_K_i": actual_words,\
+            "ledger_entries": len(self.ledger),\
+            "retained_state_memory_K_i": (\
+                data["evolution_state_memory"]["state_memory_K_i"]\
+                if data.get("evolution_state_memory")\
+                else None\
+            ),\
+        \}\
+\
+    def self_evaluate_state_history(self) -> Dict[str, Any]:\
+        def _check_entry(idx: int, entry: Dict[str, Any]) -> Tuple[str, Optional[str]]:\
+            if entry["index"] != idx:\
+                return "", f"Entry \{idx\}: index mismatch (\{entry['index']\})."\
+            body = \{\
+                "index": entry["index"],\
+                "prev_digest": entry["prev_digest"],\
+                "event_type": entry["event_type"],\
+                "sub_mesh_id": entry["sub_mesh_id"],\
+                "epoch": entry["epoch"],\
+                "metrics": entry["metrics"],\
+            \}\
+            recomputed_digest, recomputed_words = _derive_k_i_words(body)\
+            if tuple(entry["commitment_K_i"]) != recomputed_words:\
+                return recomputed_digest, f"Entry \{idx\}: commitment_K_i mismatch."\
+            return recomputed_digest, None\
+\
+        errors = _verify_hash_chain(\
+            records=self.ledger,\
+            prev_key="prev_digest",\
+            hash_key="digest_sha256",\
+            recompute_fn=_check_entry,\
+        )\
+        sparsity_series = [\
+            float(e["metrics"]["sparsity_ratio"])\
+            for e in self.ledger\
+            if "sparsity_ratio" in e["metrics"]\
+        ]\
+        mean_sparsity = sum(sparsity_series) / len(sparsity_series) if sparsity_series else 0.0\
+        sparsity_drift = (sparsity_series[-1] - sparsity_series[0]) if len(sparsity_series) >= 2 else 0.0\
+\
+        return \{\
+            "chain_valid": len(errors) == 0,\
+            "total_entries": len(self.ledger),\
+            "errors": errors,\
+            "mean_sparsity_ratio": round(mean_sparsity, 6),\
+            "sparsity_drift": round(sparsity_drift, 6),\
+            "latest_commitment_K_i": self.ledger[-1]["commitment_K_i"] if self.ledger else None,\
+        \}\
+\
+\
+# ============================================================================\
+# 5. ProofOfEvolutionMiner (Cryptographic State-Commitment Mining Subsystem)\
+# ============================================================================\
+\
+class ProofOfEvolutionMiner:\
+    """\
+    Cryptographic Proof-of-Evolution miner that binds sub-mesh theta_K commitments,\
+    Terrestrial Head epoch tuples, and state-memory K_i words into a difficulty-bounded\
+    SHA-256 block proof and appends the sealed mining receipt to Seq2SeqSparseBridge.\
+    """\
+\
+    def __init__(self, difficulty_zeros: int = 3, max_nonces: int = 250_000) -> None:\
+        if difficulty_zeros < 1 or difficulty_zeros > 8:\
+            raise ValueError("difficulty_zeros must be between 1 and 8.")\
+        self.difficulty_zeros = difficulty_zeros\
+        self.max_nonces = max_nonces\
+        self.target_prefix = "0" * difficulty_zeros\
+        self.mined_blocks: List[Dict[str, Any]] = []\
+\
+    def set_difficulty(self, difficulty_zeros: int) -> None:\
+        """Dynamically updates leading-zero mining difficulty target within [1, 8]."""\
+        clamped = max(1, min(8, int(difficulty_zeros)))\
+        self.difficulty_zeros = clamped\
+        self.target_prefix = "0" * clamped\
+\
+    def mine_epoch_commitment(\
+        self,\
+        bridge: Seq2SeqSparseBridge,\
+        epoch: int,\
+        sub_mesh_id: str,\
+        state_payload: Dict[str, Any],\
+    ) -> Dict[str, Any]:\
+        prev_block_hash = self.mined_blocks[-1]["block_hash"] if self.mined_blocks else "0" * 64\
+        block_index = len(self.mined_blocks)\
+        canonical_state = json.dumps(state_payload, sort_keys=True, separators=(",", ":"))\
+        state_digest = hashlib.sha256(canonical_state.encode("utf-8")).hexdigest()\
+\
+        found_nonce: Optional[int] = None\
+        found_hash: Optional[str] = None\
+\
+        for nonce in range(self.max_nonces):\
+            candidate = f"\{block_index\}:\{prev_block_hash\}:\{epoch\}:\{sub_mesh_id\}:\{state_digest\}:\{nonce\}"\
+            digest = hashlib.sha256(candidate.encode("utf-8")).hexdigest()\
+            if digest.startswith(self.target_prefix):\
+                found_nonce = nonce\
+                found_hash = digest\
+                break\
+\
+        if found_nonce is None or found_hash is None:\
+            raise RuntimeError(\
+                f"ProofOfEvolutionMiner exceeded max_nonces=\{self.max_nonces\} at difficulty=\{self.difficulty_zeros\}."\
+            )\
+\
+        words_k_i: Tuple[str, str, str, str] = (\
+            found_hash[0:16],\
+            found_hash[16:32],\
+            found_hash[32:48],\
+            found_hash[48:64],\
+        )\
+\
+        ledger_entry = bridge.append_ledger_entry(\
+            event_type="MINED_EVOLUTION_PROOF",\
+            epoch=epoch,\
+            sub_mesh_id=sub_mesh_id,\
+            metrics=\{\
+                "block_index": block_index,\
+                "difficulty_zeros": self.difficulty_zeros,\
+                "nonce": found_nonce,\
+                "block_hash": found_hash,\
+                "state_digest": state_digest,\
+            \},\
+        )\
+\
+        block_record = \{\
+            "block_index": block_index,\
+            "prev_block_hash": prev_block_hash,\
+            "epoch": epoch,\
+            "sub_mesh_id": sub_mesh_id,\
+            "difficulty_zeros": self.difficulty_zeros,\
+            "nonce": found_nonce,\
+            "state_digest": state_digest,\
+            "block_hash": found_hash,\
+            "mined_commitment_K_i": words_k_i,\
+            "ledger_commitment_K_i": ledger_entry["commitment_K_i"],\
+        \}\
+        self.mined_blocks.append(block_record)\
+        return block_record\
+\
+    def verify_chain(self) -> Dict[str, Any]:\
+        def _check_block(idx: int, blk: Dict[str, Any]) -> Tuple[str, Optional[str]]:\
+            candidate = (\
+                f"\{blk['block_index']\}:\{blk['prev_block_hash']\}:\{blk['epoch']\}:"\
+                f"\{blk['sub_mesh_id']\}:\{blk['state_digest']\}:\{blk['nonce']\}"\
+            )\
+            recomputed = hashlib.sha256(candidate.encode("utf-8")).hexdigest()\
+            if not recomputed.startswith("0" * blk["difficulty_zeros"]):\
+                return recomputed, f"Block \{idx\}: insufficient leading-zero difficulty."\
+            return recomputed, None\
+\
+        errors = _verify_hash_chain(\
+            records=self.mined_blocks,\
+            prev_key="prev_block_hash",\
+            hash_key="block_hash",\
+            recompute_fn=_check_block,\
+        )\
+        return \{\
+            "mining_chain_valid": len(errors) == 0,\
+            "total_mined_blocks": len(self.mined_blocks),\
+            "errors": errors,\
+        \}\
+\
+\
+# ============================================================================\
+# 6. PipelineShell (Multi-Submesh A/B/C/D Routing + Catch-Up Reconciliation)\
+# ============================================================================\
+\
+class PipelineShell:\
+    """\
+    Multi-submesh orchestration shell managing isolated partitions (V_K, M_K, theta_K)\
+    for Sub-Meshes A, B, C, D, Terrestrial Head transitions (e.g., 104 -> 105),\
+    offline branch catch-up reconciliation, state-aware annealing, and adaptive growth.\
+    """\
+\
+    FINALIZED_STATUSES = \{"CONSENSUS COMPLETE", "PROOF VERIFIED"\}\
+    CANONICAL_SLOTS = ("A", "B", "C", "D")\
+\
+    def __init__(\
+        self,\
+        architectures: Dict[str, CustomPipelineArchitecture],\
+        bridge: Seq2SeqSparseBridge,\
+        state_tracker: Optional[EvolutionStateTracker] = None,\
+        miner: Optional[ProofOfEvolutionMiner] = None,\
+        anima_root_epoch: int = 0,\
+        terrestrial_head_epoch: int = 104,\
+        growth_loss_threshold: float = 0.05,\
+        growth_step_size: int = 4,\
+    ) -> None:\
+        if not architectures:\
+            raise ValueError("PipelineShell requires at least one sub-mesh CustomPipelineArchitecture.")\
+        self.architectures = architectures\
+        self.bridge = bridge\
+        self.state_tracker = state_tracker if state_tracker is not None else EvolutionStateTracker()\
+        self.miner = miner if miner is not None else ProofOfEvolutionMiner(difficulty_zeros=3)\
+        self.anima_root_epoch = anima_root_epoch\
+        self.terrestrial_head_epoch = terrestrial_head_epoch\
+        self.growth_loss_threshold = growth_loss_threshold\
+        self.growth_step_size = growth_step_size\
+        self.cycle_history: List[Dict[str, Any]] = []\
+        self.quarantined_checkpoints: Dict[str, Dict[str, Any]] = \{\}\
+\
+    def _project_relations_to_bridge(\
+        self, arch: CustomPipelineArchitecture, relations: Sequence[Tuple[str, str, str]]\
+    ) -> List[List[float]]:\
+        """Common denominator helper projecting sub-mesh triplets into bridge input vectors."""\
+        return [\
+            (arch.forward_triplet(*rel) + [0.0] * self.bridge.input_dim)[: self.bridge.input_dim]\
+            for rel in relations\
+        ]\
+\
+    def reconcile_lagging_branch(\
+        self,\
+        sub_mesh_id: str,\
+        reconnected_epoch: int,\
+        catchup_relations: Sequence[Tuple[str, str, str]],\
+        new_status: str = "PROOF VERIFIED",\
+    ) -> Dict[str, Any]:\
+        """\
+        Reconciles a previously offline or lagging branch (e.g., Sub-Mesh D at EPOCH 091)\
+        by replaying delta relations through its isolated M_K with state-aware annealing,\
+        verifying ledger lineage, and issuing a catch-up K_i commitment before re-admission.\
+        """\
+        if sub_mesh_id not in self.architectures:\
+            raise KeyError(f"Unknown sub-mesh partition: \{sub_mesh_id\}")\
+\
+        arch = self.architectures[sub_mesh_id]\
+        prior_checkpoint = self.quarantined_checkpoints.get(sub_mesh_id, \{"last_known_epoch": 0\})\
+        last_known = int(prior_checkpoint.get("last_known_epoch", 0))\
+        epoch_delta = max(0, reconnected_epoch - last_known)\
+\
+        komp_report = arch.kompressor_loop(\
+            relations=catchup_relations,\
+            max_iterations=8,\
+            state_tracker=self.state_tracker,\
+            phase_tag="RECONCILE",\
+        )\
+        seq = self._project_relations_to_bridge(arch, catchup_relations) or [[0.0] * self.bridge.input_dim]\
+\
+        bridge_out = self.bridge.forward(\
+            sequence=seq,\
+            epoch=reconnected_epoch,\
+            sub_mesh_id=sub_mesh_id,\
+            record_ledger=False,\
+        )\
+\
+        ledger_entry = self.bridge.append_ledger_entry(\
+            event_type="BRANCH_RECONCILIATION",\
+            epoch=reconnected_epoch,\
+            sub_mesh_id=sub_mesh_id,\
+            metrics=\{\
+                "reconciled_from_epoch": last_known,\
+                "reconciled_to_epoch": reconnected_epoch,\
+                "epoch_delta_replayed": epoch_delta,\
+                "catchup_relations_count": len(catchup_relations),\
+                "post_sync_loss": round(komp_report["final_objective"]["total_loss"], 6),\
+                "annealed_lr": round(self.state_tracker.current_lr, 6),\
+                "new_status": new_status,\
+            \},\
+        )\
+\
+        self.quarantined_checkpoints.pop(sub_mesh_id, None)\
+        return \{\
+            "sub_mesh_id": sub_mesh_id,\
+            "reconciled_from_epoch": last_known,\
+            "reconciled_to_epoch": reconnected_epoch,\
+            "epoch_delta_replayed": epoch_delta,\
+            "new_status": new_status,\
+            "bridge_sparsity_ratio": bridge_out["sparsity_ratio"],\
+            "reconciliation_commitment_K_i": ledger_entry["commitment_K_i"],\
+        \}\
+\
+    def run_evaluation_cycle(\
+        self,\
+        sub_mesh_states: Sequence[Dict[str, Any]],\
+        partitioned_relations: Dict[str, Sequence[Tuple[str, str, str]]],\
+        max_kompressor_iters: int = 8,\
+        mine_proof: bool = True,\
+    ) -> Dict[str, Any]:\
+        """\
+        Executes a multi-submesh evaluation and Terrestrial Head synchronization cycle:\
+          1. Runs isolated state-aware annealed kompressor_loop per active sub-mesh partition.\
+          2. Quarantines TEMPORARILY OFFLINE branches at their last known epoch checkpoint.\
+          3. Aggregates finalized sub-mesh projections (CONSENSUS COMPLETE / PROOF VERIFIED)\
+             through Seq2SeqSparseBridge and seals Terrestrial Head transition.\
+          4. Optionally mines a Proof-of-Evolution commitment block over the epoch receipt.\
+          5. Triggers apply_growth_mechanics if mean finalized loss exceeds threshold.\
+        """\
+        committed: List[Dict[str, Any]] = []\
+        deferred: List[Dict[str, Any]] = []\
+        epoch_slots = \{slot: 0 for slot in self.CANONICAL_SLOTS\}\
+        status_mask = \{slot: 0 for slot in self.CANONICAL_SLOTS\}\
+\
+        aggregated_bridge_seq: List[List[float]] = []\
+        finalized_losses: List[float] = []\
+\
+        for sm in sub_mesh_states:\
+            sm_id = str(sm["sub_mesh_id"])\
+            sm_epoch = int(sm["epoch"])\
+            sm_status = str(sm["status"])\
+\
+            if sm_id in epoch_slots:\
+                epoch_slots[sm_id] = sm_epoch\
+                status_mask[sm_id] = 1 if sm_status in self.FINALIZED_STATUSES else 0\
+\
+            if sm_status == "TEMPORARILY OFFLINE":\
+                self.quarantined_checkpoints[sm_id] = \{\
+                    "last_known_epoch": sm_epoch,\
+                    "status": sm_status,\
+                \}\
+                deferred.append(\{\
+                    "sub_mesh_id": sm_id,\
+                    "epoch": sm_epoch,\
+                    "status": sm_status,\
+                    "action": "QUARANTINED_AT_CHECKPOINT",\
+                \})\
+                continue\
+\
+            arch = self.architectures.get(sm_id)\
+            rels = partitioned_relations.get(sm_id, [])\
+\
+            if sm_status in self.FINALIZED_STATUSES and arch is not None:\
+                komp = arch.kompressor_loop(\
+                    relations=rels,\
+                    max_iterations=max_kompressor_iters,\
+                    state_tracker=self.state_tracker,\
+                    phase_tag="EVAL_CYCLE",\
+                )\
+                loss_val = komp["final_objective"]["total_loss"]\
+                finalized_losses.append(loss_val)\
+                aggregated_bridge_seq.extend(self._project_relations_to_bridge(arch, rels))\
+\
+                committed.append(\{\
+                    "sub_mesh_id": sm_id,\
+                    "epoch": sm_epoch,\
+                    "status": sm_status,\
+                    "relations_processed": len(rels),\
+                    "sparse_coordinates_count": len(komp["sparse_coordinates"]),\
+                    "final_loss": round(loss_val, 6),\
+                \})\
+            else:\
+                deferred.append(\{\
+                    "sub_mesh_id": sm_id,\
+                    "epoch": sm_epoch,\
+                    "status": sm_status,\
+                    "action": "NON_BLOCKING_DELIBERATION",\
+                \})\
+\
+        if not aggregated_bridge_seq:\
+            aggregated_bridge_seq = [[0.0] * self.bridge.input_dim]\
+\
+        bridge_report = self.bridge.forward(\
+            sequence=aggregated_bridge_seq,\
+            epoch=self.terrestrial_head_epoch + 1,\
+            sub_mesh_id="TERRESTRIAL_HEAD",\
+            record_ledger=True,\
+        )\
+\
+        prev_head = self.terrestrial_head_epoch\
+        self.terrestrial_head_epoch += 1\
+\
+        mean_finalized_loss = (\
+            sum(finalized_losses) / len(finalized_losses) if finalized_losses else 0.0\
+        )\
+        growth_report = None\
+        if mean_finalized_loss > self.growth_loss_threshold:\
+            growth_report = self.apply_growth_mechanics(expansion_units=self.growth_step_size)\
+\
+        history_audit = self.bridge.self_evaluate_state_history()\
+        receipt_body = \{\
+            "anima_root_epoch": self.anima_root_epoch,\
+            "terrestrial_head_transition": f"\{prev_head\} -> \{self.terrestrial_head_epoch\}",\
+            "epoch_tuple_K_i": tuple(epoch_slots[s] for s in self.CANONICAL_SLOTS),\
+            "status_mask_K_i": tuple(status_mask[s] for s in self.CANONICAL_SLOTS),\
+            "committed_sub_meshes": committed,\
+            "deferred_sub_meshes": deferred,\
+            "mean_finalized_loss": round(mean_finalized_loss, 6),\
+            "current_annealed_lr": round(self.state_tracker.current_lr, 6),\
+            "bridge_sparsity_ratio": bridge_report["sparsity_ratio"],\
+            "ledger_chain_valid": history_audit["chain_valid"],\
+        \}\
+        receipt_digest, receipt_k_i = _derive_k_i_words(receipt_body)\
+\
+        mined_proof = None\
+        if mine_proof:\
+            mined_proof = self.miner.mine_epoch_commitment(\
+                bridge=self.bridge,\
+                epoch=self.terrestrial_head_epoch,\
+                sub_mesh_id="TERRESTRIAL_HEAD",\
+                state_payload=receipt_body,\
+            )\
+\
+        self.state_tracker.retain_state_snapshot(\
+            key=f"terrestrial_head_epoch_\{self.terrestrial_head_epoch\}",\
+            parameter_snapshot=\{\
+                "epoch": self.terrestrial_head_epoch,\
+                "epoch_tuple_K_i": receipt_body["epoch_tuple_K_i"],\
+                "status_mask_K_i": receipt_body["status_mask_K_i"],\
+                "mined_block_hash": mined_proof["block_hash"] if mined_proof else None,\
+            \},\
+            loss_metric=mean_finalized_loss,\
+            commitment_k_i=receipt_k_i,\
+        )\
+\
+        cycle_result = \{\
+            **receipt_body,\
+            "receipt_sha256": receipt_digest,\
+            "receipt_commitment_K_i": receipt_k_i,\
+            "mined_proof": mined_proof,\
+            "growth_applied": growth_report,\
+        \}\
+        self.cycle_history.append(cycle_result)\
+        return cycle_result\
+\
+    def apply_growth_mechanics(self, expansion_units: int = 4) -> Dict[str, Any]:\
+        """\
+        Dynamically expands hidden dimensionality across all sub-mesh architectures\
+        (including velocity buffers) and Seq2SeqSparseBridge (EncoderLSTM & DecoderLSTM)\
+        while preserving learned weights.\
+        """\
+        if expansion_units <= 0:\
+            raise ValueError("expansion_units must be positive.")\
+\
+        arch_transitions: Dict[str, str] = \{\}\
+        for sm_id, arch in self.architectures.items():\
+            old_h = arch.hidden_dim\
+            new_h = old_h + expansion_units\
+            rng = random.Random(new_h + len(sm_id))\
+\
+            arch.theta_enc.extend(_init_matrix(expansion_units, arch.embedding_dim * 3, rng, scale=0.05))\
+            arch._vel_enc.extend(_zeros_matrix(expansion_units, arch.embedding_dim * 3))\
+\
+            for r_idx, row in enumerate(arch.theta_pool):\
+                row.extend([rng.uniform(-0.05, 0.05) for _ in range(expansion_units)])\
+                arch._vel_pool[r_idx].extend([0.0] * expansion_units)\
+            arch.theta_pool.extend(_init_matrix(expansion_units, new_h, rng, scale=0.05))\
+            arch._vel_pool.extend(_zeros_matrix(expansion_units, new_h))\
+\
+            for r_idx, row in enumerate(arch.theta_dense):\
+                row.extend([rng.uniform(-0.05, 0.05) for _ in range(expansion_units)])\
+                arch._vel_dense[r_idx].extend([0.0] * expansion_units)\
+\
+            arch.hidden_dim = new_h\
+            arch_transitions[sm_id] = f"\{old_h\} -> \{new_h\}"\
+\
+        old_bridge_hidden = self.bridge.hidden_dim\
+        new_bridge_hidden = old_bridge_hidden + expansion_units\
+        rng_b = random.Random(new_bridge_hidden)\
+\
+        def _expand_lstm(lstm: _LSTMCellCore, base_dim: int) -> None:\
+            for gate_w_name, gate_b_name, bias_init in (\
+                ("W_f", "b_f", 1.0),\
+                ("W_i", "b_i", 0.0),\
+                ("W_c", "b_c", 0.0),\
+                ("W_o", "b_o", 0.0),\
+            ):\
+                w_mat: List[List[float]] = getattr(lstm, gate_w_name)\
+                b_vec: List[float] = getattr(lstm, gate_b_name)\
+                for r in w_mat:\
+                    r.extend([rng_b.uniform(-0.05, 0.05) for _ in range(expansion_units)])\
+                w_mat.extend(_init_matrix(expansion_units, base_dim + new_bridge_hidden, rng_b, scale=0.05))\
+                b_vec.extend([bias_init] * expansion_units)\
+            lstm.hidden_dim = new_bridge_hidden\
+\
+        _expand_lstm(self.bridge.encoder, self.bridge.input_dim)\
+        _expand_lstm(self.bridge.decoder, self.bridge.output_dim)\
+        for row in self.bridge.decoder.W_proj:\
+            row.extend([rng_b.uniform(-0.05, 0.05) for _ in range(expansion_units)])\
+        self.bridge.hidden_dim = new_bridge_hidden\
+\
+        entry = self.bridge.append_ledger_entry(\
+            event_type="GROWTH_EXPANSION",\
+            epoch=self.terrestrial_head_epoch,\
+            sub_mesh_id="ALL_PARTITIONS",\
+            metrics=\{\
+                "architecture_transitions": arch_transitions,\
+                "old_bridge_hidden": old_bridge_hidden,\
+                "new_bridge_hidden": new_bridge_hidden,\
+                "annealed_lr": round(self.state_tracker.current_lr, 6),\
+            \},\
+        )\
+\
+        return \{\
+            "expanded": True,\
+            "architecture_hidden_dims": arch_transitions,\
+            "bridge_hidden_dim": f"\{old_bridge_hidden\} -> \{new_bridge_hidden\}",\
+            "ledger_commitment_K_i": entry["commitment_K_i"],\
+        \}\
+\
+\
+# ============================================================================\
+# 7. LearningEvolutionEngine & Self-Contained ZIP Archive Builder\
+# ============================================================================\
+\
+class LearningEvolutionEngine:\
+    """\
+    Orchestrates a continuous state-aware annealed evolutionary learning sequence\
+    across the Anima / Terrestrial Mesh stack, retaining optimal learned parameters\
+    in EvolutionStateTracker across every phase:\
+      - Phase I:   GENESIS_SEEDING (Domain V_K registration & initial baseline evaluation)\
+      - Phase II:  CONTRASTIVE_ALIGNMENT (Annealed analytical backprop + negative sampling)\
+      - Phase III: SYNAPTIC_DISTILLATION (State-aware pruning + annealed fine-tuning)\
+      - Phase IV:  TEMPORAL_BRIDGE_BPTT (Annealed EncoderLSTM/DecoderLSTM sequence training)\
+      - Phase V:   RECONCILIATION_AND_EVOLUTION (Lagging branch catch-up, optimal parameter\
+                   retention verification, Proof-of-Evolution mining, and checkpoint sealing)\
+    """\
+\
+    def __init__(self, shell: PipelineShell) -> None:\
+        self.shell = shell\
+        self.tracker = shell.state_tracker\
+        self.evolution_log: List[Dict[str, Any]] = []\
+\
+    def _active_sub_mesh_ids(self, mesh_states: Sequence[Dict[str, Any]]) -> List[str]:\
+        """Common denominator filter yielding finalized & registered sub-mesh IDs."""\
+        return [\
+            str(sm["sub_mesh_id"])\
+            for sm in mesh_states\
+            if sm["status"] in self.shell.FINALIZED_STATUSES\
+            and str(sm["sub_mesh_id"]) in self.shell.architectures\
+        ]\
+\
+    def execute_evolution_sequence(\
+        self,\
+        initial_mesh_states: Sequence[Dict[str, Any]],\
+        partitioned_relations: Dict[str, Sequence[Tuple[str, str, str]]],\
+        reconciliation_events: Optional[Sequence[Dict[str, Any]]] = None,\
+        contrastive_iters: int = 12,\
+        bptt_epochs: int = 12,\
+        restore_best_retained: bool = True,\
+    ) -> Dict[str, Any]:\
+        active_ids = self._active_sub_mesh_ids(initial_mesh_states)\
+        self.tracker.total_planned_steps = max(\
+            10,\
+            len(active_ids) * (contrastive_iters + 8) + bptt_epochs + 8,\
+        )\
+\
+        # --------------------------------------------------------------------\
+        # Phase I: GENESIS_SEEDING\
+        # --------------------------------------------------------------------\
+        for sm_id, rels in partitioned_relations.items():\
+            if sm_id in self.shell.architectures:\
+                for a, b, c in rels:\
+                    self.shell.architectures[sm_id].register_vertices((a, b, c))\
+\
+        cycle_1 = self.shell.run_evaluation_cycle(\
+            sub_mesh_states=initial_mesh_states,\
+            partitioned_relations=partitioned_relations,\
+            max_kompressor_iters=2,\
+            mine_proof=True,\
+        )\
+        self.evolution_log.append(\{\
+            "phase": "I_GENESIS_SEEDING",\
+            "head_transition": cycle_1["terrestrial_head_transition"],\
+            "mean_finalized_loss": cycle_1["mean_finalized_loss"],\
+            "annealed_lr": cycle_1["current_annealed_lr"],\
+            "commitment_K_i": cycle_1["receipt_commitment_K_i"],\
+            "mined_block_hash": cycle_1["mined_proof"]["block_hash"] if cycle_1["mined_proof"] else None,\
+        \})\
+\
+        # --------------------------------------------------------------------\
+        # Phase II: CONTRASTIVE_ALIGNMENT (State-Aware Annealed Backprop)\
+        # --------------------------------------------------------------------\
+        phase_2_losses: Dict[str, float] = \{\}\
+        for sm_id in active_ids:\
+            arch = self.shell.architectures[sm_id]\
+            res = arch.kompressor_loop(\
+                relations=partitioned_relations.get(sm_id, []),\
+                max_iterations=contrastive_iters,\
+                prune_interval=0,\
+                state_tracker=self.tracker,\
+                phase_tag="II_CONTRASTIVE",\
+            )\
+            phase_2_losses[sm_id] = round(res["final_objective"]["total_loss"], 6)\
+\
+        self.evolution_log.append(\{\
+            "phase": "II_CONTRASTIVE_ALIGNMENT",\
+            "sub_mesh_losses": phase_2_losses,\
+            "annealed_lr_end": round(self.tracker.current_lr, 6),\
+        \})\
+\
+        # --------------------------------------------------------------------\
+        # Phase III: SYNAPTIC_DISTILLATION (State-Aware Pruning + Fine-Tuning)\
+        # --------------------------------------------------------------------\
+        phase_3_pruning: Dict[str, Any] = \{\}\
+        for sm_id in active_ids:\
+            arch = self.shell.architectures[sm_id]\
+            prune_info = arch.hatchetchopman_routine(\
+                magnitude_floor=self.tracker.current_prune_threshold\
+            )\
+            fine_tune = arch.kompressor_loop(\
+                relations=partitioned_relations.get(sm_id, []),\
+                max_iterations=4,\
+                prune_interval=0,\
+                state_tracker=self.tracker,\
+                phase_tag="III_DISTILL",\
+            )\
+            post_loss = fine_tune["final_objective"]["total_loss"]\
+\
+            retained_entry = self.tracker.retained_evolution_params.get(f"theta_K_\{sm_id\}")\
+            restored_best = False\
+            if (\
+                restore_best_retained\
+                and retained_entry is not None\
+                and post_loss > retained_entry["loss_metric"] * 1.05\
+                and retained_entry["parameters"].get("hidden_dim") == arch.hidden_dim\
+            ):\
+                arch.restore_theta_snapshot(retained_entry["parameters"])\
+                post_loss = arch._objective_function(partitioned_relations.get(sm_id, []))["total_loss"]\
+                restored_best = True\
+\
+            phase_3_pruning[sm_id] = \{\
+                "density_ratio": prune_info["density_ratio"],\
+                "annealed_prune_threshold": round(self.tracker.current_prune_threshold, 6),\
+                "post_distill_loss": round(post_loss, 6),\
+                "restored_retained_best": restored_best,\
+            \}\
+\
+        self.evolution_log.append(\{\
+            "phase": "III_SYNAPTIC_DISTILLATION",\
+            "distillation_metrics": phase_3_pruning,\
+            "annealed_lr_end": round(self.tracker.current_lr, 6),\
+        \})\
+\
+        # --------------------------------------------------------------------\
+        # Phase IV: TEMPORAL_BRIDGE_BPTT (State-Aware Annealed LSTM Training)\
+        # --------------------------------------------------------------------\
+        training_seq: List[List[float]] = []\
+        for sm_id in active_ids:\
+            arch = self.shell.architectures[sm_id]\
+            training_seq.extend(\
+                self.shell._project_relations_to_bridge(arch, partitioned_relations.get(sm_id, []))\
+            )\
+\
+        if not training_seq:\
+            training_seq = [[0.0] * self.shell.bridge.input_dim]\
+\
+        bptt_report = self.shell.bridge.train_sequence_bptt(\
+            sequence=training_seq,\
+            epochs=bptt_epochs,\
+            state_tracker=self.tracker,\
+        )\
+        self.evolution_log.append(\{\
+            "phase": "IV_TEMPORAL_BRIDGE_BPTT",\
+            "bptt_metrics": bptt_report,\
+        \})\
+\
+        # --------------------------------------------------------------------\
+        # Phase V: RECONCILIATION_AND_EVOLUTION (Catch-Up Sync, Mining & Sealing)\
+        # --------------------------------------------------------------------\
+        reconciled_reports: List[Dict[str, Any]] = []\
+        updated_states = [dict(s) for s in initial_mesh_states]\
+        updated_relations = dict(partitioned_relations)\
+\
+        if reconciliation_events:\
+            for ev in reconciliation_events:\
+                rec_id = str(ev["sub_mesh_id"])\
+                rec_epoch = int(ev["reconnected_epoch"])\
+                rec_rels = ev.get("catchup_relations", [])\
+                rec_status = str(ev.get("new_status", "PROOF VERIFIED"))\
+\
+                rec_out = self.shell.reconcile_lagging_branch(\
+                    sub_mesh_id=rec_id,\
+                    reconnected_epoch=rec_epoch,\
+                    catchup_relations=rec_rels,\
+                    new_status=rec_status,\
+                )\
+                reconciled_reports.append(rec_out)\
+                updated_relations[rec_id] = list(updated_relations.get(rec_id, [])) + list(rec_rels)\
+                for st in updated_states:\
+                    if st["sub_mesh_id"] == rec_id:\
+                        st["epoch"] = rec_epoch\
+                        st["status"] = rec_status\
+\
+        cycle_2 = self.shell.run_evaluation_cycle(\
+            sub_mesh_states=updated_states,\
+            partitioned_relations=updated_relations,\
+            max_kompressor_iters=4,\
+            mine_proof=True,\
+        )\
+        checkpoint_json = self.shell.bridge.export_checkpoint(state_tracker=self.tracker)\
+        checkpoint_audit = self.shell.bridge.import_checkpoint(checkpoint_json)\
+        mining_audit = self.shell.miner.verify_chain()\
+\
+        self.evolution_log.append(\{\
+            "phase": "V_RECONCILIATION_AND_EVOLUTION",\
+            "reconciled_branches": reconciled_reports,\
+            "final_head_transition": cycle_2["terrestrial_head_transition"],\
+            "final_mean_loss": cycle_2["mean_finalized_loss"],\
+            "final_annealed_lr": cycle_2["current_annealed_lr"],\
+            "final_commitment_K_i": cycle_2["receipt_commitment_K_i"],\
+            "mined_block_hash": cycle_2["mined_proof"]["block_hash"] if cycle_2["mined_proof"] else None,\
+            "checkpoint_audit": checkpoint_audit,\
+            "mining_audit": mining_audit,\
+        \})\
+\
+        return \{\
+            "numpy_accelerated": HAS_NUMPY,\
+            "anima_root_epoch": self.shell.anima_root_epoch,\
+            "final_terrestrial_head_epoch": self.shell.terrestrial_head_epoch,\
+            "evolution_state_memory": self.tracker.export_state_memory(),\
+            "mining_chain_summary": \{\
+                **mining_audit,\
+                "latest_block": self.shell.miner.mined_blocks[-1] if self.shell.miner.mined_blocks else None,\
+            \},\
+            "evolution_sequence_phases": self.evolution_log,\
+            "ledger_integrity": self.shell.bridge.self_evaluate_state_history(),\
+        \}\
+\
+    def run_autonomous_evolution_cycles(\
+        self,\
+        initial_mesh_states: Sequence[Dict[str, Any]],\
+        partitioned_relations: Dict[str, Sequence[Tuple[str, str, str]]],\
+        reconciliation_events: Optional[Sequence[Dict[str, Any]]] = None,\
+        num_cycles: int = 1,\
+        contrastive_iters: int = 10,\
+        bptt_epochs: int = 10,\
+        adaptive_difficulty: bool = True,\
+        max_difficulty_zeros: int = 4,\
+    ) -> Dict[str, Any]:\
+        """\
+        Executes `num_cycles` consecutive autonomous evolution cycles, advancing\
+        Terrestrial Head and active sub-mesh epochs across cycles and optionally\
+        scaling Proof-of-Evolution difficulty when mean loss drops below 0.02.\
+        """\
+        total_cycles = max(1, int(num_cycles))\
+        current_states = [dict(s) for s in initial_mesh_states]\
+        current_relations: Dict[str, List[Tuple[str, str, str]]] = \{\
+            k: list(v) for k, v in partitioned_relations.items()\
+        \}\
+        cycle_summaries: List[Dict[str, Any]] = []\
+        last_report: Dict[str, Any] = \{\}\
+\
+        for c_idx in range(1, total_cycles + 1):\
+            ev_slice = reconciliation_events if c_idx == 1 else None\
+            last_report = self.execute_evolution_sequence(\
+                initial_mesh_states=current_states,\
+                partitioned_relations=current_relations,\
+                reconciliation_events=ev_slice,\
+                contrastive_iters=contrastive_iters,\
+                bptt_epochs=bptt_epochs,\
+            )\
+\
+            if c_idx == 1 and reconciliation_events:\
+                for ev in reconciliation_events:\
+                    rec_id = str(ev["sub_mesh_id"])\
+                    rec_epoch = int(ev["reconnected_epoch"])\
+                    rec_status = str(ev.get("new_status", "PROOF VERIFIED"))\
+                    current_relations[rec_id] = current_relations.get(rec_id, []) + list(\
+                        ev.get("catchup_relations", [])\
+                    )\
+                    for st in current_states:\
+                        if st["sub_mesh_id"] == rec_id:\
+                            st["epoch"] = rec_epoch\
+                            st["status"] = rec_status\
+\
+            final_phase = last_report["evolution_sequence_phases"][-1]\
+            final_loss = float(final_phase["final_mean_loss"])\
+\
+            if adaptive_difficulty and final_loss < 0.02 and self.shell.miner.difficulty_zeros < max_difficulty_zeros:\
+                self.shell.miner.set_difficulty(self.shell.miner.difficulty_zeros + 1)\
+\
+            cycle_summaries.append(\{\
+                "autonomous_cycle": c_idx,\
+                "final_head_transition": final_phase["final_head_transition"],\
+                "final_mean_loss": final_loss,\
+                "final_annealed_lr": final_phase["final_annealed_lr"],\
+                "miner_difficulty_zeros": self.shell.miner.difficulty_zeros,\
+                "final_commitment_K_i": final_phase["final_commitment_K_i"],\
+            \})\
+\
+            for st in current_states:\
+                if st["status"] in self.shell.FINALIZED_STATUSES:\
+                    st["epoch"] = int(st["epoch"]) + 1\
+\
+        last_report["autonomous_multi_cycle_summary"] = \{\
+            "cycles_executed": total_cycles,\
+            "adaptive_difficulty_enabled": adaptive_difficulty,\
+            "cycle_progression": cycle_summaries,\
+        \}\
+        return last_report\
+\
+    def export_system_zip_base64(self, execution_report: Dict[str, Any]) -> Dict[str, Any]:\
+        """\
+        Packages the complete system state\'97checkpoint JSON, mined proof-of-evolution\
+        chain, retained theta_K snapshots, and execution summary\'97into an in-memory\
+        ZIP archive encoded as Base64 for portable storage or local extraction.\
+        """\
+        buf = io.BytesIO()\
+        files_to_pack = \{\
+            "bridge_checkpoint.json": self.shell.bridge.export_checkpoint(state_tracker=self.tracker),\
+            "mined_evolution_blocks.json": json.dumps(self.shell.miner.mined_blocks, indent=2),\
+            "retained_evolution_params.json": json.dumps(self.tracker.retained_evolution_params, indent=2),\
+            "evolution_execution_report.json": json.dumps(execution_report, indent=2),\
+        \}\
+\
+        with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:\
+            for filename, content in files_to_pack.items():\
+                zf.writestr(filename, content)\
+\
+        raw_bytes = buf.getvalue()\
+        zip_sha256 = hashlib.sha256(raw_bytes).hexdigest()\
+        return \{\
+            "archive_format": "zip",\
+            "compressed_bytes": len(raw_bytes),\
+            "zip_sha256": zip_sha256,\
+            "zip_base64": base64.b64encode(raw_bytes).decode("ascii"),\
+        \}\
+\
+\
+# ============================================================================\
+# 8. AnimaTerrestrialUnifiedSystem (Unified Full-Stack Facade & Orchestrator)\
+# ============================================================================\
+\
+class AnimaTerrestrialUnifiedSystem:\
+    """\
+    Top-level unified facade binding:\
+      - EvolutionStateTracker (state-aware cosine + reactive annealing & snapshot retention)\
+      - CustomPipelineArchitecture partitions (Sub-Meshes A, B, C, D)\
+      - Seq2SeqSparseBridge (annealed BPTT temporal bridge + SHA-256 K_i ledger)\
+      - ProofOfEvolutionMiner (cryptographic difficulty-bounded proof-of-evolution chain)\
+      - PipelineShell (multi-submesh routing, offline quarantine & catch-up reconciliation)\
+      - LearningEvolutionEngine (5-phase autonomous evolution & portable ZIP packaging)\
+    """\
+\
+    def __init__(\
+        self,\
+        sub_mesh_ids: Sequence[str] = ("A", "B", "C", "D"),\
+        embedding_dim: int = 4,\
+        hidden_dim: int = 8,\
+        channels: int = 4,\
+        bridge_hidden_dim: int = 8,\
+        base_lr: float = 0.05,\
+        min_lr: float = 0.002,\
+        base_prune_threshold: float = 0.05,\
+        momentum_beta: float = 0.85,\
+        difficulty_zeros: int = 3,\
+        anima_root_epoch: int = 0,\
+        terrestrial_head_epoch: int = 104,\
+        growth_loss_threshold: float = 0.08,\
+        seed: int = 11,\
+    ) -> None:\
+        self.tracker = EvolutionStateTracker(\
+            base_lr=base_lr,\
+            min_lr=min_lr,\
+            base_prune_threshold=base_prune_threshold,\
+            momentum_beta=momentum_beta,\
+        )\
+        self.miner = ProofOfEvolutionMiner(difficulty_zeros=difficulty_zeros)\
+        self.architectures: Dict[str, CustomPipelineArchitecture] = \{\
+            sm_id: CustomPipelineArchitecture(\
+                sub_mesh_id=sm_id,\
+                embedding_dim=embedding_dim,\
+                hidden_dim=hidden_dim,\
+                channels=channels,\
+                sparsity_threshold=base_prune_threshold,\
+                momentum=momentum_beta,\
+                seed=seed + idx * 11,\
+            )\
+            for idx, sm_id in enumerate(sub_mesh_ids)\
+        \}\
+        self.bridge = Seq2SeqSparseBridge(\
+            input_dim=channels,\
+            hidden_dim=bridge_hidden_dim,\
+            output_dim=channels,\
+            seed=seed + 44,\
+        )\
+        self.shell = PipelineShell(\
+            architectures=self.architectures,\
+            bridge=self.bridge,\
+            state_tracker=self.tracker,\
+            miner=self.miner,\
+            anima_root_epoch=anima_root_epoch,\
+            terrestrial_head_epoch=terrestrial_head_epoch,\
+            growth_loss_threshold=growth_loss_threshold,\
+        )\
+        self.engine = LearningEvolutionEngine(shell=self.shell)\
+\
+    def run_unified_evolution(\
+        self,\
+        initial_mesh_states: Sequence[Dict[str, Any]],\
+        partitioned_relations: Dict[str, Sequence[Tuple[str, str, str]]],\
+        reconciliation_events: Optional[Sequence[Dict[str, Any]]] = None,\
+        num_cycles: int = 1,\
+        contrastive_iters: int = 10,\
+        bptt_epochs: int = 10,\
+        adaptive_difficulty: bool = True,\
+        include_zip_meta: bool = True,\
+        include_zip_base64: bool = False,\
+    ) -> Dict[str, Any]:\
+        """Executes single- or multi-cycle evolution, audits all chains, and optionally attaches archive metadata."""\
+        if num_cycles > 1:\
+            report = self.engine.run_autonomous_evolution_cycles(\
+                initial_mesh_states=initial_mesh_states,\
+                partitioned_relations=partitioned_relations,\
+                reconciliation_events=reconciliation_events,\
+                num_cycles=num_cycles,\
+                contrastive_iters=contrastive_iters,\
+                bptt_epochs=bptt_epochs,\
+                adaptive_difficulty=adaptive_difficulty,\
+            )\
+        else:\
+            report = self.engine.execute_evolution_sequence(\
+                initial_mesh_states=initial_mesh_states,\
+                partitioned_relations=partitioned_relations,\
+                reconciliation_events=reconciliation_events,\
+                contrastive_iters=contrastive_iters,\
+                bptt_epochs=bptt_epochs,\
+            )\
+        report["unified_system_diagnostics"] = self.audit_unified_integrity()\
+\
+        if include_zip_meta or include_zip_base64:\
+            zip_bundle = self.engine.export_system_zip_base64(report)\
+            meta: Dict[str, Any] = \{\
+                "archive_format": zip_bundle["archive_format"],\
+                "compressed_bytes": zip_bundle["compressed_bytes"],\
+                "zip_sha256": zip_bundle["zip_sha256"],\
+            \}\
+            if include_zip_base64:\
+                meta["zip_base64"] = zip_bundle["zip_base64"]\
+            report["portable_zip_bundle_meta"] = meta\
+\
+        return report\
+\
+    def audit_unified_integrity(self) -> Dict[str, Any]:\
+        """Performs cross-component cryptographic and structural verification across the unified stack."""\
+        ledger_audit = self.bridge.self_evaluate_state_history()\
+        mining_audit = self.miner.verify_chain()\
+        state_mem = self.tracker.export_state_memory()\
+        partition_summary = \{\
+            sm_id: \{\
+                "vertices_count": len(arch.E_K),\
+                "hidden_dim": arch.hidden_dim,\
+                "pruned_parameters": arch.pruned_parameter_count,\
+                "last_loss": round(arch.last_observed_loss, 6)\
+                if arch.last_observed_loss is not None\
+                else None,\
+            \}\
+            for sm_id, arch in sorted(self.architectures.items())\
+        \}\
+        return \{\
+            "all_chains_verified": bool(ledger_audit["chain_valid"] and mining_audit["mining_chain_valid"]),\
+            "terrestrial_head_epoch": self.shell.terrestrial_head_epoch,\
+            "quarantined_branches": sorted(self.shell.quarantined_checkpoints.keys()),\
+            "partitions": partition_summary,\
+            "state_memory_K_i": state_mem["state_memory_K_i"],\
+            "ledger_entries": ledger_audit["total_entries"],\
+            "mined_blocks": mining_audit["total_mined_blocks"],\
+        \}\
+\
+\
+def _default_demo_workload() -> Tuple[\
+    List[Dict[str, Any]],\
+    Dict[str, List[Tuple[str, str, str]]],\
+    List[Dict[str, Any]],\
+]:\
+    mesh_states = [\
+        \{"sub_mesh_id": "A", "epoch": 208, "status": "CONSENSUS COMPLETE"\},\
+        \{"sub_mesh_id": "B", "epoch": 317, "status": "DELIBERATING"\},\
+        \{"sub_mesh_id": "C", "epoch": 156, "status": "PROOF VERIFIED"\},\
+        \{"sub_mesh_id": "D", "epoch": 91, "status": "TEMPORARILY OFFLINE"\},\
+    ]\
+    partitioned_relations = \{\
+        "A": [("a0", "a1", "a2"), ("a1", "a2", "a0"), ("a2", "a0", "a1")],\
+        "B": [("b0", "b1", "b2")],\
+        "C": [("c0", "c1", "c2"), ("c2", "c1", "c0")],\
+        "D": [("d0", "d1", "d2")],\
+    \}\
+    reconciliation_events = [\
+        \{\
+            "sub_mesh_id": "D",\
+            "reconnected_epoch": 112,\
+            "new_status": "PROOF VERIFIED",\
+            "catchup_relations": [("d1", "d2", "d0"), ("d2", "d0", "d1")],\
+        \}\
+    ]\
+    return mesh_states, partitioned_relations, reconciliation_events\
+\
+\
+def main(argv: Optional[Sequence[str]] = None) -> None:\
+    parser = argparse.ArgumentParser(\
+        description="Anima / Terrestrial Mesh \'97 Unified State-Aware Annealing, Mining & Evolution System"\
+    )\
+    parser.add_argument("--cycles", type=int, default=1, help="Number of autonomous evolution cycles to run.")\
+    parser.add_argument("--contrastive-iters", type=int, default=10, help="Phase II contrastive iterations.")\
+    parser.add_argument("--bptt-epochs", type=int, default=10, help="Phase IV Seq2Seq BPTT epochs.")\
+    parser.add_argument("--difficulty-zeros", type=int, default=3, help="Proof-of-Evolution leading-zero target.")\
+    parser.add_argument(\
+        "--emit-zip-base64",\
+        action="store_true",\
+        help="Include full Base64-encoded ZIP archive inside JSON output.",\
+    )\
+    args = parser.parse_args(argv)\
+\
+    system = AnimaTerrestrialUnifiedSystem(difficulty_zeros=args.difficulty_zeros)\
+    mesh_states, partitioned_relations, reconciliation_events = _default_demo_workload()\
+    summary = system.run_unified_evolution(\
+        initial_mesh_states=mesh_states,\
+        partitioned_relations=partitioned_relations,\
+        reconciliation_events=reconciliation_events,\
+        num_cycles=args.cycles,\
+        contrastive_iters=args.contrastive_iters,\
+        bptt_epochs=args.bptt_epochs,\
+        include_zip_meta=True,\
+        include_zip_base64=args.emit_zip_base64,\
+    )\
+    print(json.dumps(summary, indent=2))\
+\
+\
+# ============================================================================\
+# Self-Contained Verification Run\
+# ============================================================================\
+\
+if __name__ == "__main__":\
+    main()\
+}

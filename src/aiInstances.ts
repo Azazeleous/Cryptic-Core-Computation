@@ -8,6 +8,7 @@
 import { gaiaAuthSession } from './authSessionClient.ts';
 
 export type AiInstanceId =
+  | 'GEMINI_SOL'
   | 'GEMINI_STRATEGIST'
   | 'GEMINI_ARCHITECT'
   | 'GEMINI_AUDITOR'
@@ -75,7 +76,6 @@ export interface WrapperTriggerResult {
   instanceId: AiInstanceId;
   text: string;
   toolActions: Array<{ name?: string; args: Record<string, unknown>; outcome: string }>;
-  galoisTrigger?: Record<string, unknown>;
   activePoolId: string;
   difficulty: number;
   timestamp: string;
@@ -458,27 +458,12 @@ class AiInstancesCoordinator {
   }
 
   public buildCurlCommand(
-    endpointPath: '/ai/antigravity' | '/ai/wrappers/trigger' | '/ai/dispatch' | '/v1/galois/trigger' | '/v1/mcp/jsonrpc',
+    endpointPath: '/ai/antigravity' | '/ai/wrappers/trigger' | '/ai/dispatch',
     payload: Record<string, unknown>
   ): string {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ais-dev-q2sec7fnqvkkaksrgnd2ga-697850819377.us-east1.run.app';
     const compactJson = JSON.stringify(payload).replace(/'/g, "'\\''");
     return `curl -sS -X POST "${origin}${endpointPath}" \\\n  -H "Content-Type: application/json" \\\n  -d '${compactJson}'`;
-  }
-
-  public buildGeminiCliMcpSnippet(): string {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ais-dev-q2sec7fnqvkkaksrgnd2ga-697850819377.us-east1.run.app';
-    return JSON.stringify(
-      {
-        mcpServers: {
-          'gaia-galois-genie': {
-            httpUrl: `${origin}/v1/mcp/jsonrpc`,
-          },
-        },
-      },
-      null,
-      2
-    );
   }
 
   public async runStartupAndNetworkAudit(): Promise<{
@@ -693,34 +678,6 @@ class AiInstancesCoordinator {
       throw new Error(data.error || `Drive knowledge synthesis failed (HTTP ${res.status})`);
     }
     return data;
-  }
-
-  public async triggerBackendGalois(params: {
-    mode?: string;
-    source?: string;
-    patch?: Record<string, unknown>;
-    erasureByteIndices?: [number, number];
-  }): Promise<Record<string, unknown>> {
-    const res = await fetch('/v1/galois/trigger', {
-      method: 'POST',
-      headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(params),
-    });
-    const data = (await res.json()) as Record<string, unknown>;
-    if (!res.ok && res.status !== 422) {
-      throw new Error(String(data.error || `Galois trigger HTTP ${res.status}`));
-    }
-    return data;
-  }
-
-  public async getBackendGaloisState(): Promise<Record<string, unknown>> {
-    const res = await fetch('/v1/galois/state');
-    return (await res.json()) as Record<string, unknown>;
-  }
-
-  public async verifyBackendGaloisChain(): Promise<Record<string, unknown>> {
-    const res = await fetch('/v1/galois/verify');
-    return (await res.json()) as Record<string, unknown>;
   }
 
   public async resetInstance(instanceId: AiInstanceId): Promise<void> {

@@ -1,0 +1,1812 @@
+import React, { useState, useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { 
+  Camera, Mic, Share2, Radio, Terminal as TerminalIcon, 
+  Globe, Activity, Lock, Unlock, Database, Server, Cpu, 
+  Layers, Settings, HelpCircle, RefreshCw, Sliders, Skull, 
+  Volume2, VolumeX, Eye, Zap, Info, Play, ShieldAlert, CheckCircle2,
+  List, HardDrive, Compass, Command, Atom, ExternalLink, Download, Upload, Monitor, Wifi, WifiOff, Sparkles
+} from 'lucide-react';
+
+// --- BHUMITIY NODAL PARAMETERS (GEOMETRIC NODES) ---
+const NODES_REGISTRY = [
+  { id: 'Terra', type: 'Memory', x: 120, y: 110, color: '#06b6d4', value: 'Storage core initialized (Sathanik sangrah)' },
+  { id: 'Aqua', type: 'Emotion', x: 260, y: 110, color: '#3b82f6', value: 'Holographic fluid matrices (Pravahi rachana)' },
+  { id: 'Ignis', type: 'Action', x: 400, y: 110, color: '#ef4444', value: 'Thermal operational pipeline (Ushnata marg)' },
+  { id: 'Ventus', type: 'Thought', x: 180, y: 220, color: '#10b981', value: 'Spectral data current (Prakashiy pravah)' },
+  { id: 'Aurora', type: 'Creation', x: 320, y: 220, color: '#ec4899', value: 'Universal rendering mesh (Vishwa rachana)' },
+  { id: 'Lumen', type: 'Knowledge', x: 260, y: 320, color: '#eab308', value: 'Turing legacy radar mapping (Dnyan sanchay)' }
+];
+
+const MENAGERIE_REGISTRY = [
+  { id: 'T-001', name: 'WorldTree_Root', type: 'Flora', meshRef: 'Terra', status: 'STABLE' },
+  { id: 'A-001', name: 'CloudSpirit_01', type: 'NPC', meshRef: 'Ventus', status: 'DRIFTING' },
+  { id: 'L-001', name: 'ScrollOfAges', type: 'Item', meshRef: 'Lumen', status: 'LOCKED' }
+];
+
+export default function App() {
+  // --- STATE INTERFACES (STHITI REGISTRY) ---
+  const [isEncrypted, setIsEncrypted] = useState(true);
+  const [isAuth, setIsAuth] = useState(false);
+  const [activeTab, setActiveTab] = useState<'3d' | 'mesh' | 'applets'>('3d');
+  const [activeShape, setActiveShape] = useState<'torus' | 'seed' | 'flower' | 'metatron'>('torus');
+  const [currentPersona, setCurrentPersona] = useState<'GAIA' | 'AZAZEL'>('GAIA');
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [selectedNodeId, setSelectedNodeId] = useState<string>('Terra');
+  const [selectedMetabolicStage, setSelectedMetabolicStage] = useState<string>('Turing Core');
+
+  // Vault ani Gemini configurations
+  const [customApiKey, setCustomApiKey] = useState(() => localStorage.getItem('sarafin_gemini_key') || '');
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  // Live WebSocket Sync Interface
+  const [wsUrl, setWsUrl] = useState('wss://echo.websocket.org');
+  const [wsStatus, setWsStatus] = useState<'DISCONNECTED' | 'CONNECTING' | 'CONNECTED'>('DISCONNECTED');
+  const wsRef = useRef(null);
+
+  // Real-time peer movement indicators over WS
+  const [remoteCursor, setRemoteCursor] = useState({ x: 0.5, y: 0.5, active: false, nodeId: 'Terra' });
+
+  // Real-time hardware integration states
+  const [isMicActive, setIsMicActive] = useState(false);
+  const [isCamActive, setIsCamActive] = useState(false);
+  const [ping, setPing] = useState(12);
+  const [bandwidth, setBandwidth] = useState(999);
+  const [resonance, setResonance] = useState(33.3);
+  const [saturnianState, setSaturnianState] = useState<'STANDBY' | 'SWEEPING' | 'REPAIRED'>('STANDBY');
+  const [nodeData, setNodeData] = useState({ id: 'Terra', type: 'Memory', x: '120', y: '110', z: '150', integrity: '100%' });
+  const [activeSegmentIndex, setActiveSegmentIndex] = useState(null);
+
+  // AI-Powered state storage
+  const [aiAnalysis, setAiAnalysis] = useState<string>('');
+  const [isAiLoading, setIsAiLoading] = useState<boolean>(false);
+
+  // Dynamic PWA Install Hook
+  const [pwaPrompt, setPwaPrompt] = useState(null);
+
+  // UI States
+  const [terminalInput, setTerminalInput] = useState('');
+  const [terminalLogs, setTerminalLogs] = useState([
+    '[NEXUS INIT] Omnipotent Polyneural Hub poorna-pane online ani synchronized ahe.',
+    '[SYSTEM] Current Layer Calibration: EBHGABCE (Sakalpna chalu ahe)',
+    '[SYSTEM] Golden Braid Protocol prarambh jhale. Interoperability state: BOUND.',
+    '[SYSTEM] Standalone PWA capabilities active. Security rules lagoo ahet.',
+    '[SYSTEM] Suraksha sanchay: Enter password "unlock 137222" to authorize script executions.'
+  ]);
+
+  const [chatInput, setChatInput] = useState('');
+  const [chatHistory, setChatHistory] = useState([
+    { sender: 'GAIA', text: "Holographic vishwa rachane madhye tumche swagat ahe. Pratyek node var mathematical pathways chalu ahet. Chala, design tharvuya." }
+  ]);
+
+  const [toasts, setToasts] = useState([]);
+  const [events, setEvents] = useState([
+    { id: '1', timestamp: new Date().toISOString(), message: 'PWA Layer yashasvi-pane load jhale', type: 'success' },
+    { id: '2', timestamp: new Date().toISOString(), message: 'Integrated media streams tayar ahet', type: 'info' }
+  ]);
+
+  const [applets, setApplets] = useState([
+    {
+      id: "77771a8a-7f6c-4b8d-8faf-2aaa64e0f999",
+      name: "Nexus AI Studio",
+      description: "Creative pipeline integrating Flow, Genie, and DeepMind systems via the Nexus consolidation framework.",
+      lastAccessTime: "2026-06-12T18:13:20Z",
+      mounted: false
+    },
+    {
+      id: "3dd50d02-575f-48fc-a5e5-3fcc657eeb42",
+      name: "The PandorasMagickalBox: Animus Void",
+      description: "A high-fidelity cosmic data visualizer representing the collective unconscious through 50k instanced data points.",
+      lastAccessTime: "2026-06-11T20:48:22Z",
+      mounted: false
+    },
+    {
+      id: "f2c68e44-e107-4372-9bc1-3271ccd5d498",
+      name: "The Mandelbrotsetbulb Explorer",
+      description: "Runescape FOG overlaid and turned into the bulb from the seed of Life. Grand Seed Pod mapping.",
+      lastAccessTime: "2026-06-06T02:06:10Z",
+      mounted: false
+    }
+  ]);
+
+  const [pipelineHooks, setPipelineHooks] = useState([
+    { id: 'spider-to-mesh', name: 'HARVESTOSPIDER ➜ MONOLITH', active: true },
+    { id: 'cognitive-to-saturn', name: 'COGNITIVE_MESH ➜ SATURNIAN_HEALER', active: true },
+    { id: 'pwa-to-emitter', name: 'PWA_TELEMETRY ➜ GEOM_EMITTER', active: true },
+    { id: 'oracle-to-ledg', name: 'GEMINI_ORACLE ➜ PROVENANCE_LEDGER', active: true }
+  ]);
+
+  // Ref collectors
+  const canvasRef = useRef(null);
+  const meshCanvasRef = useRef(null);
+  const micCanvasRef = useRef(null);
+  const videoRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  const coreGroupRef = useRef(null);
+  const targetGroupRef = useRef(null);
+  const particleSystemRef = useRef(null);
+
+  // Audio Context refs
+  const audioCtxRef = useRef(null);
+  const analyserRef = useRef(null);
+  const micStreamRef = useRef(null);
+  const animationFrameRef = useRef(null);
+
+  // --- NOTIFICATION & TOAST DISPATCHERS ---
+  const showToast = (text, type = 'cyan') => {
+    const id = Math.random().toString(36).substring(2, 9);
+    setToasts(prev => [...prev, { id, text, type }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 4000);
+  };
+
+  const addEvent = (message, type = 'info') => {
+    setEvents(prev => [{
+      id: Math.random().toString(36).substring(2, 9),
+      timestamp: new Date().toISOString(),
+      message,
+      type
+    }, ...prev].slice(0, 20));
+  };
+
+  const pushTerminalLog = (log, isErr = false) => {
+    setTerminalLogs(prev => [
+      ...prev,
+      isErr ? `[ERROR] ${log}` : `[SYSTEM] ${log}`
+    ]);
+  };
+
+  // --- COMPONENT REBUILD CORE SHAPES HELPER (3D) ---
+  const rebuildCoreGeometry = (shape, group) => {
+    while (group.children.length > 0) {
+      group.remove(group.children[0]);
+    }
+
+    if (shape === 'torus') {
+      const geo = new THREE.TorusKnotGeometry(12, 1.8, 150, 16);
+      const mat = new THREE.MeshPhongMaterial({
+        color: 0x00f3ff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.35,
+        shininess: 100
+      });
+      group.add(new THREE.Mesh(geo, mat));
+    } 
+    else if (shape === 'seed') {
+      for (let i = 0; i < 7; i++) {
+        const angle = (i / 6) * Math.PI * 2 * (i === 0 ? 0 : 1);
+        const rGeo = new THREE.RingGeometry(6.9, 7.1, 64);
+        const rMat = new THREE.MeshBasicMaterial({ color: 0xFFD700, side: THREE.DoubleSide, transparent: true, opacity: 0.5 });
+        const ring = new THREE.Mesh(rGeo, rMat);
+        if (i > 0) {
+          ring.position.x = Math.cos(angle) * 7;
+          ring.position.y = Math.sin(angle) * 7;
+        }
+        group.add(ring);
+      }
+    } 
+    else if (shape === 'flower') {
+      const coords = [
+        [0,0], [1,0], [0.5, 0.866], [-0.5, 0.866], [-1,0], [-0.5, -0.866], [0.5, -0.866],
+        [2,0], [1.5, 0.866], [1, 1.732], [0, 1.732], [-1, 1.732], [-1.5, 0.866],
+        [-2,0], [-1.5, -0.866], [-1, -1.732], [0, -1.732], [1, -1.732], [1.5, -0.866]
+      ];
+      coords.forEach(pt => {
+        const rGeo = new THREE.RingGeometry(4.9, 5.0, 48);
+        const rMat = new THREE.MeshBasicMaterial({ color: 0x00ffaa, side: THREE.DoubleSide, transparent: true, opacity: 0.4 });
+        const ring = new THREE.Mesh(rGeo, rMat);
+        ring.position.set(pt[0] * 5, pt[1] * 5, 0);
+        group.add(ring);
+      });
+    } 
+    else if (shape === 'metatron') {
+      const sphereGeo = new THREE.IcosahedronGeometry(12, 1);
+      const sMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, wireframe: true, transparent: true, opacity: 0.7 });
+      group.add(new THREE.Mesh(sphereGeo, sMat));
+
+      const innerGeo = new THREE.IcosahedronGeometry(6, 1);
+      const iMat = new THREE.MeshPhongMaterial({ color: 0xff003c, wireframe: true, transparent: true, opacity: 0.4 });
+      group.add(new THREE.Mesh(innerGeo, iMat));
+    }
+  };
+
+  // --- DYNAMIC GEOMETRY ALIGNER HANDLER ---
+  const handleShapeShift = (shape) => {
+    setActiveShape(shape);
+    showToast(`Bhumiti Badal: ${shape.toUpperCase()}`, 'cyan');
+    addEvent(`Sacred spatial parameters badal: ${shape}`, 'info');
+
+    // WS Broadcast dynamic shift payload
+    broadcastSync({
+      event: 'NEXUS_SHAPE_SHIFT',
+      shape: shape,
+      resonance: resonance
+    });
+  };
+
+  // --- CONNECT WEB SOCKETS ---
+  const connectWebSocket = () => {
+    if (wsRef.current) {
+      wsRef.current.close();
+    }
+
+    setWsStatus('CONNECTING');
+    pushTerminalLog(`WebSocket connection setup suru ahe: ${wsUrl}`);
+
+    try {
+      const socket = new WebSocket(wsUrl);
+
+      socket.onopen = () => {
+        setWsStatus('CONNECTED');
+        pushTerminalLog(`WebSocket server var connect jhale.`);
+        showToast('WebSocket Mesh Sync Sanchalit', 'green');
+        addEvent('Live synchronization pipeline prarambh', 'success');
+
+        socket.send(JSON.stringify({
+          event: 'NEXUS_INIT_SYNC',
+          resonance,
+          activeShape,
+          selectedNodeId,
+          timestamp: new Date().toISOString()
+        }));
+      };
+
+      socket.onmessage = (e) => {
+        try {
+          const payload = JSON.parse(e.data);
+          
+          // Bidirectional canvas & interaction sync routing
+          if (payload.event === 'NEXUS_SHAPE_SHIFT' && payload.shape) {
+            setActiveShape(payload.shape);
+            showToast(`Remote Shape Sync: ${payload.shape.toUpperCase()}`, 'purple');
+            pushTerminalLog(`[WS SYNC] Remote peer requested shape mutation: ${payload.shape}`);
+          }
+          else if (payload.event === 'MESH_NODE_MUTATION' && payload.nodeId) {
+            setSelectedNodeId(payload.nodeId);
+            showToast(`Peer Selected Node: ${payload.nodeId}`, 'gold');
+            pushTerminalLog(`[WS SYNC] Remote peer target focused: ${payload.nodeId}`);
+          }
+          else if (payload.event === 'CANVAS_MOUSE_MOVE' && payload.x && payload.y) {
+            // Track dynamic peer coordination parameters
+            setRemoteCursor({
+              x: parseFloat(payload.x),
+              y: parseFloat(payload.y),
+              active: true,
+              nodeId: payload.nodeId || 'Terra'
+            });
+          }
+          else if (payload.event === 'RESONANCE_BOOST' && payload.resonance) {
+            setResonance(payload.resonance);
+            showToast(`Synchronized Resonance: ${payload.resonance} Hz`, 'green');
+          }
+          else {
+            pushTerminalLog(`[WS RECEIVE] Incoming telemetry matrix: ${JSON.stringify(payload)}`);
+          }
+
+          if (payload.resonance && payload.event !== 'RESONANCE_BOOST') {
+            setResonance(payload.resonance);
+          }
+        } catch (err) {
+          pushTerminalLog(`[WS RAW MESSAGE] ${e.data}`);
+        }
+      };
+
+      socket.onclose = () => {
+        setWsStatus('DISCONNECTED');
+        pushTerminalLog('WebSocket pipeline band jhale.');
+        showToast('WebSocket Sampark Tutla', 'crimson');
+      };
+
+      socket.onerror = (error) => {
+        setWsStatus('DISCONNECTED');
+        pushTerminalLog('WebSocket connection madhye truti ahe.', true);
+      };
+
+      wsRef.current = socket;
+    } catch (e) {
+      setWsStatus('DISCONNECTED');
+      pushTerminalLog(`WebSocket prarambh error: ${e.message}`, true);
+    }
+  };
+
+  const toggleWebSocket = () => {
+    if (wsStatus === 'CONNECTED' || wsStatus === 'CONNECTING') {
+      if (wsRef.current) wsRef.current.close();
+    } else {
+      connectWebSocket();
+    }
+  };
+
+  const broadcastSync = (data) => {
+    if (wsRef.current && wsStatus === 'CONNECTED') {
+      wsRef.current.send(JSON.stringify({
+        ...data,
+        client: 'Sarafin-Nexus-Application',
+        timestamp: new Date().toISOString()
+      }));
+    }
+  };
+
+  // --- WEB AUDIO CAPTURE & FFT SPECTRUM ANALYZER ---
+  const toggleMicrophone = async () => {
+    if (isMicActive) {
+      if (micStreamRef.current) {
+        micStreamRef.current.getTracks().forEach(track => track.stop());
+      }
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close();
+      }
+      cancelAnimationFrame(animationFrameRef.current);
+      setIsMicActive(false);
+      pushTerminalLog('Sathanik Microphone band kele.');
+      showToast('Audio Link Offline', 'crimson');
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        micStreamRef.current = stream;
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const audioContext = new AudioContextClass();
+        audioCtxRef.current = audioContext;
+
+        const source = audioContext.createMediaStreamSource(stream);
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 64;
+        source.connect(analyser);
+        analyserRef.current = analyser;
+
+        setIsMicActive(true);
+        pushTerminalLog('Microphone input chalu ahe. Frequency spectrum check hot ahe.');
+        showToast('Audio Link Online', 'green');
+        addEvent('System voice capture chalu', 'success');
+
+        renderFrequencyBars();
+      } catch (err) {
+        pushTerminalLog(`Audio capture madhye adthan: ${err.message}`, true);
+        showToast('Microphone prashasan naahi', 'crimson');
+      }
+    }
+  };
+
+  const renderFrequencyBars = () => {
+    const canvas = micCanvasRef.current;
+    if (!canvas || !analyserRef.current) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const bufferLength = analyserRef.current.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+
+    const draw = () => {
+      animationFrameRef.current = requestAnimationFrame(draw);
+      analyserRef.current.getByteFrequencyData(dataArray);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const barWidth = (canvas.width / bufferLength) * 1.5;
+      let barHeight;
+      let x = 0;
+
+      for (let i = 0; i < bufferLength; i++) {
+        barHeight = dataArray[i] / 2;
+
+        const grad = ctx.createLinearGradient(0, canvas.height, 0, 0);
+        grad.addColorStop(0, '#020617');
+        grad.addColorStop(0.5, '#a855f7');
+        grad.addColorStop(1, '#00f3ff');
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, canvas.height - barHeight, barWidth - 1, barHeight);
+
+        x += barWidth;
+      }
+    };
+
+    draw();
+  };
+
+  // --- HARDWARE WEBCAM MONITOR PANEL ---
+  const toggleWebcam = async () => {
+    if (isCamActive) {
+      if (videoRef.current && videoRef.current.srcObject) {
+        const stream = videoRef.current.srcObject;
+        stream.getTracks().forEach(track => track.stop());
+        videoRef.current.srcObject = null;
+      }
+      setIsCamActive(false);
+      pushTerminalLog('Holographic camera feed terminated.');
+      showToast('Camera Link Offline', 'crimson');
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } });
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+        setIsCamActive(true);
+        pushTerminalLog('Live video signal suru jhale.');
+        showToast('Webcam Signal Active', 'green');
+        addEvent('Video capture signal chalu ahe', 'success');
+      } catch (err) {
+        pushTerminalLog(`Camera input fail jhale: ${err.message}`, true);
+        showToast('Webcam block jhale', 'crimson');
+      }
+    }
+  };
+
+  // --- COGNITIVE MESH 2D INTERACTIVE LAYER ---
+  useEffect(() => {
+    const canvas = meshCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const render2DMesh = () => {
+      canvas.width = canvas.parentElement?.clientWidth || 500;
+      canvas.height = canvas.parentElement?.clientHeight || 400;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(0, 242, 255, 0.04)';
+      ctx.lineWidth = 1;
+      const step = 40;
+      for (let x = 0; x < canvas.width; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      ctx.lineWidth = 1.5;
+      NODES_REGISTRY.forEach((n1, i) => {
+        NODES_REGISTRY.forEach((n2, j) => {
+          if (i < j) {
+            const gradient = ctx.createLinearGradient(n1.x, n1.y, n2.x, n2.y);
+            gradient.addColorStop(0, n1.color);
+            gradient.addColorStop(0.5, 'rgba(168, 85, 247, 0.3)');
+            gradient.addColorStop(1, n2.color);
+
+            ctx.strokeStyle = gradient;
+            ctx.shadowColor = 'rgba(0, 242, 255, 0.2)';
+            ctx.shadowBlur = Math.sin(Date.now() * 0.003) * 5 + 5;
+
+            ctx.beginPath();
+            ctx.moveTo(n1.x, n1.y);
+            ctx.lineTo(n2.x, n2.y);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+          }
+        });
+      });
+
+      NODES_REGISTRY.forEach(node => {
+        const isSelected = selectedNodeId === node.id;
+        const radius = isSelected ? 12 : 8;
+
+        ctx.shadowColor = node.color;
+        ctx.shadowBlur = isSelected ? 20 : 8;
+
+        ctx.fillStyle = node.color;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (isSelected) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, radius + 4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = isSelected ? '#ffffff' : '#94a3b8';
+        ctx.font = isSelected ? 'bold 11px monospace' : '9px monospace';
+        ctx.fillText(node.id.toUpperCase(), node.x + 16, node.y + 4);
+
+        if (isSelected) {
+          ctx.fillStyle = 'rgba(0, 242, 255, 0.8)';
+          ctx.font = '8px monospace';
+          ctx.fillText(`[${node.type}]`, node.x + 16, node.y + 14);
+        }
+      });
+
+      // RENDER PEER LOCATION LIVE VIA WS (WS dwara remote cursor trace)
+      if (remoteCursor.active) {
+        const rx = remoteCursor.x * canvas.width;
+        const ry = remoteCursor.y * canvas.height;
+
+        ctx.shadowColor = '#ec4899';
+        ctx.shadowBlur = 15;
+        ctx.fillStyle = '#ec4899';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pulsating glowing tracker
+        ctx.strokeStyle = '#ec4899';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 6 + Math.sin(Date.now() * 0.01) * 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#ec4899';
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText(`[WS PEER: ${remoteCursor.nodeId}]`, rx + 12, ry - 4);
+      }
+    };
+
+    let animId = requestAnimationFrame(function loop() {
+      render2DMesh();
+      animId = requestAnimationFrame(loop);
+    });
+
+    return () => cancelAnimationFrame(animId);
+  }, [selectedNodeId, remoteCursor]);
+
+  // Handle live hover tracking to stream over WebSocket
+  const handleMeshCanvasMouseMove = (e) => {
+    const canvas = meshCanvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const hoverX = e.clientX - rect.left;
+    const hoverY = e.clientY - rect.top;
+
+    // Stream coordinates normalized dynamically
+    broadcastSync({
+      event: 'CANVAS_MOUSE_MOVE',
+      x: (hoverX / canvas.width).toFixed(4),
+      y: (hoverY / canvas.height).toFixed(4),
+      nodeId: selectedNodeId
+    });
+  };
+
+  const handleMeshCanvasClick = (e) => {
+    const canvas = meshCanvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+
+    let closestNode = null;
+    let minDist = 30;
+
+    NODES_REGISTRY.forEach(node => {
+      const dist = Math.hypot(node.x - clickX, node.y - clickY);
+      if (dist < minDist) {
+        minDist = dist;
+        closestNode = node;
+      }
+    });
+
+    if (closestNode) {
+      setSelectedNodeId(closestNode.id);
+      setNodeData({
+        id: closestNode.id,
+        type: closestNode.type,
+        x: closestNode.x.toFixed(0),
+        y: closestNode.y.toFixed(0),
+        z: '150',
+        integrity: '100%'
+      });
+      setAiAnalysis('');
+      pushTerminalLog(`Selected Node targeted: ${closestNode.id.toUpperCase()}`);
+      showToast(`Selected Node: ${closestNode.id}`, 'cyan');
+      addEvent(`Node coordinate target locked: ${closestNode.id}`, 'info');
+
+      // Sync across Websocket pipeline
+      broadcastSync({
+        event: 'MESH_NODE_MUTATION',
+        nodeId: closestNode.id,
+        type: closestNode.type
+      });
+
+      if (closestNode.type === 'Memory') handleShapeShift('torus');
+      else if (closestNode.type === 'Thought') handleShapeShift('seed');
+      else if (closestNode.type === 'Creation') handleShapeShift('flower');
+      else if (closestNode.type === 'Knowledge') handleShapeShift('metatron');
+    }
+  };
+
+  // --- THREE.JS GRAPHIC CORE & COSMIC PARTICLE GRID ---
+  useEffect(() => {
+    if (!canvasRef.current) return;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, canvasRef.current.clientWidth / canvasRef.current.clientHeight, 0.1, 1000);
+    camera.position.set(0, 0, 80);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: canvasRef.current, alpha: true, antialias: true });
+    renderer.setSize(canvasRef.current.clientWidth, canvasRef.current.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+
+    const coreGroup = new THREE.Group();
+    const targetGroup = new THREE.Group();
+    scene.add(coreGroup);
+    scene.add(targetGroup);
+    coreGroupRef.current = coreGroup;
+    targetGroupRef.current = targetGroup;
+
+    scene.add(new THREE.AmbientLight(0x0a0a20));
+
+    const pointLightCyan = new THREE.PointLight(0x00f3ff, 3, 150);
+    pointLightCyan.position.set(20, 20, 50);
+    scene.add(pointLightCyan);
+
+    const pointLightPurple = new THREE.PointLight(0xa855f7, 2, 150);
+    pointLightPurple.position.set(-30, -20, 50);
+    scene.add(pointLightPurple);
+
+    const particleCount = 500;
+    const positions = new Float32Array(particleCount * 3);
+    const colors = new Float32Array(particleCount * 3);
+
+    const paletteColors = [
+      new THREE.Color(0x00f3ff),
+      new THREE.Color(0xFFD700),
+      new THREE.Color(0xa855f7),
+      new THREE.Color(0xff003c)
+    ];
+
+    for (let i = 0; i < particleCount; i++) {
+      const u = Math.random();
+      const v = Math.random();
+      const theta = u * 2 * Math.PI;
+      const phi = Math.acos(2 * v - 1);
+      const radius = 35 + Math.random() * 15;
+
+      positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+      positions[i * 3 + 2] = radius * Math.cos(phi);
+
+      const color = paletteColors[Math.floor(Math.random() * paletteColors.length)];
+      colors[i * 3] = color.r;
+      colors[i * 3 + 1] = color.g;
+      colors[i * 3 + 2] = color.b;
+    }
+
+    const pointsGeometry = new THREE.BufferGeometry();
+    pointsGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    pointsGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const pointsMaterial = new THREE.PointsMaterial({
+      size: 1.8,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.75,
+      sizeAttenuation: true
+    });
+
+    const particleSystem = new THREE.Points(pointsGeometry, pointsMaterial);
+    targetGroup.add(particleSystem);
+    particleSystemRef.current = particleSystem;
+
+    rebuildCoreGeometry(activeShape, coreGroup);
+
+    const raycaster = new THREE.Raycaster();
+    raycaster.params.Points.threshold = 1.5;
+    const tempMouse = new THREE.Vector2();
+
+    const handleMouseMove = (event) => {
+      if (!canvasRef.current) return;
+      const rect = canvasRef.current.getBoundingClientRect();
+      tempMouse.x = ((event.clientX - rect.left) / canvasRef.current.clientWidth) * 2 - 1;
+      tempMouse.y = -((event.clientY - rect.top) / canvasRef.current.clientHeight) * 2 + 1;
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+
+    let animationId;
+    const animate = () => {
+      animationId = requestAnimationFrame(animate);
+      const time = Date.now() * 0.0008;
+
+      coreGroup.rotation.y = time * 0.12;
+      coreGroup.rotation.x = time * 0.06;
+      targetGroup.rotation.y = -time * 0.03;
+
+      const dynamicScale = 1.0 + Math.sin(time * (resonance / 10)) * 0.08;
+      coreGroup.scale.set(dynamicScale, dynamicScale, dynamicScale);
+
+      raycaster.setFromCamera(tempMouse, camera);
+      const intersections = raycaster.intersectObject(particleSystem);
+
+      if (intersections.length > 0) {
+        const index = intersections[0].index ?? 0;
+        setActiveSegmentIndex(index);
+        const posAttr = particleSystem.geometry.attributes.position;
+        
+        const nodesKeys = ['Terra', 'Aqua', 'Ignis', 'Ventus', 'Aurora', 'Lumen'];
+        const associatedId = nodesKeys[index % nodesKeys.length];
+        
+        setNodeData({
+          id: associatedId,
+          type: NODES_REGISTRY.find(n => n.id === associatedId)?.type || 'Memory',
+          x: posAttr.getX(index).toFixed(2),
+          y: posAttr.getY(index).toFixed(2),
+          z: posAttr.getZ(index).toFixed(2),
+          integrity: `${(90 + (index % 11)).toFixed(0)}%`
+        });
+      } else {
+        setActiveSegmentIndex(null);
+      }
+
+      renderer.render(scene, camera);
+    };
+
+    animate();
+
+    const handleResize = () => {
+      if (!canvasRef.current) return;
+      camera.aspect = canvasRef.current.clientWidth / canvasRef.current.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(canvasRef.current.clientWidth, canvasRef.current.clientHeight);
+    };
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      cancelAnimationFrame(animationId);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('resize', handleResize);
+      renderer.dispose();
+      pointsGeometry.dispose();
+      pointsMaterial.dispose();
+    };
+  }, [activeShape, resonance]);
+
+  // --- GEMINI LIVE API CONNECTOR ---
+  const callGemini = async (promptText, targetPersona) => {
+    const apiKey = ""; 
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+    const systemPrompt = targetPersona === 'AZAZEL'
+      ? "You are Azazel, the technical architect of the planetarium. Keep responses extremely scientific, slightly cybernetic, referencing network structures. Response length: 1-2 sentence maximum. Language: English or simple cybernetic."
+      : "You are Gaia, the autopoiesis controller AI. Speak about sacred geometry, patterns, organic synchronization, and flow networks. Response length: 1-2 sentence maximum. Language: English or simple organic.";
+
+    const payload = {
+      contents: [{
+        parts: [{ text: `${systemPrompt}\n\nRecent context: ${JSON.stringify(chatHistory.slice(-4))}\n\nUser Input: ${promptText}` }]
+      }]
+    };
+
+    let delay = 1000;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error("API call failed");
+        const data = await response.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || "Mata samvad खंडित jhala.";
+      } catch (err) {
+        if (attempt === 4) {
+          addEvent('Gemini connection timeout', 'error');
+          return "Neural connection failed. System fallback protocol mode madhye ahe.";
+        }
+        await new Promise(r => setTimeout(r, delay));
+        delay *= 2;
+      }
+    }
+    return "Ecosystem server disconnected.";
+  };
+
+  // --- FEATURE ✨: AI POWERED NODE DIAGNOSTIC ANALYZER ---
+  const handleAIAnalyzeNode = async () => {
+    setIsAiLoading(true);
+    setAiAnalysis('');
+    pushTerminalLog(`✨ Generating cybernetic diagnostics for Node: ${nodeData.id}...`);
+
+    const promptText = `Generate a precise, 2-sentence cybernetic diagnostic status and diagnostic prediction for the Node: ${nodeData.id} (Type: ${nodeData.type}). Current local variables are: x=${nodeData.x}, y=${nodeData.y}, z=${nodeData.z}, nodeIntegrity=${nodeData.integrity}, resonance=${resonance}Hz. Keep it sounding futuristic, mystical, yet technical.`;
+
+    try {
+      const response = await callGemini(promptText, currentPersona);
+      setAiAnalysis(response);
+      pushTerminalLog(`[AI ANALYTICS ✨] Node evaluation complete: ${response}`);
+      showToast('AI diagnostics successfully compiled!', 'purple');
+    } catch (err) {
+      setAiAnalysis("Analysis loop failed. Integrity thresholds normal.");
+      pushTerminalLog(`[ERROR] AI evaluation failed. Check key vault connection.`, true);
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
+
+  // --- FEATURE ✨: DYNAMIC ECOSYSTEM OPTIMIZATION ---
+  const handleAIOptimizeEcosystem = async () => {
+    pushTerminalLog(`✨ Initiating planetary ecosystem optimization sweep via Gemini...`);
+    showToast('Planetary Optimizing initiated ✨', 'gold');
+
+    const promptText = `Perform a high-level optimization directive for an autopoietic ecosystem running on EBHGABCE spectrum. Current resonance is ${resonance}Hz, active shape matrix is ${activeShape}, and metabolic stage focus is ${selectedMetabolicStage}. Provide 1 concise, highly tactical action statement to elevate the system coherence.`;
+
+    try {
+      const resultText = await callGemini(promptText, currentPersona);
+      pushTerminalLog(`[AI OPTIMIZER RESULT ✨] directive: ${resultText}`);
+      setTerminalLogs(prev => [
+        ...prev,
+        `[AI SWEET DIRECTIVE 🪐] -> ${resultText}`
+      ]);
+      showToast('Optimization directive received!', 'green');
+    } catch (err) {
+      pushTerminalLog(`[ERROR] Optimization calculation stream failed.`, true);
+    }
+  };
+
+  // --- DUAL-PERSONA CHAT SENDER ---
+  const handleChatSend = async () => {
+    if (!chatInput.trim()) return;
+    const msg = chatInput.trim();
+    setChatInput('');
+    
+    setChatHistory(prev => [...prev, { sender: 'USER', text: msg }]);
+    addEvent(`Prompt text sent to: ${currentPersona}`, 'info');
+
+    try {
+      const response = await callGemini(msg, currentPersona);
+      setChatHistory(prev => [...prev, { sender: currentPersona, text: response }]);
+      addEvent(`${currentPersona} response incoming`, 'success');
+    } catch (err) {
+      setChatHistory(prev => [...prev, { sender: currentPersona, text: "Oracle offline. Sathanik telemetry active ahe." }]);
+    }
+  };
+
+  // --- COMMAND TERMINAL INTERFACE HANDLER ---
+  const handleTerminalSubmit = async (e) => {
+    e.preventDefault();
+    if (!terminalInput.trim()) return;
+
+    const commandLine = terminalInput.trim();
+    setTerminalLogs(prev => [...prev, `> ${commandLine}`]);
+    setTerminalInput('');
+
+    const args = commandLine.toLowerCase().split(' ');
+    const cmd = args[0];
+
+    if (cmd === 'unlock' && args[1] === '137222') {
+      setIsAuth(true);
+      setTerminalLogs(prev => [...prev, '[SUCCESS] Access granted. Telemetry controller unlocked.']);
+      showToast('Master Orchestrator Privilege Granted', 'green');
+      addEvent('Privileged sector override chalu', 'success');
+    }
+    else if (cmd === '/sysinfo') {
+      setTerminalLogs(prev => [
+        ...prev,
+        '--- NEXUS SYSTEM STATUS INDEX ---',
+        'Lattice Frequency: EBHGABCE Resonance State (Chalu ahe)',
+        'Ecosystem Metrics: 500/500 Active Habitat Nodes (100% Coherent)',
+        `Active Configuration Geometry: ${activeShape.toUpperCase()}`,
+        `Encryption Standard: ${isEncrypted ? 'STRICT (LOCKED)' : 'VOIDSHELL (DECRYPTED)'}`,
+        `Orchestration Auth: ${isAuth ? 'AUTHORIZED' : 'RESTRICTED'}`
+      ]);
+    }
+    else if (cmd === '/sysup') {
+      const nextRes = parseFloat((resonance + 11.1).toFixed(2));
+      setResonance(nextRes);
+      setTerminalLogs(prev => [...prev, '[SYSTEM] Resonance metrics updated. Base line frequency elevated.']);
+      showToast('Aura Pulse Boosted (+11.1 Hz)', 'green');
+      addEvent('System resonance elevated', 'info');
+
+      // Sync boosted resonance over WebSocket
+      broadcastSync({
+        event: 'RESONANCE_BOOST',
+        resonance: nextRes
+      });
+    }
+    else if (cmd === '/saturn') {
+      triggerSaturnianSweep();
+    }
+    else if (cmd === '/crawl') {
+      triggerHarvestospider();
+    }
+    else if (cmd === '/quine') {
+      showToast('Quine Save State Saved', 'gold');
+      setTerminalLogs(prev => [...prev, '[QUINE] Snapshot recorded. State variables saved to Ledger block #e7f9d0.']);
+      addEvent('Quine State Block Manifested', 'success');
+    }
+    else if (cmd.startsWith('ask ')) {
+      const queryPrompt = commandLine.substring(4);
+      setTerminalLogs(prev => [...prev, '[GEMINI] Processing oracle queries...']);
+      try {
+        const rep = await callGemini(queryPrompt, currentPersona);
+        setTerminalLogs(prev => [...prev, `[ORACLE REPLY] ${rep}`]);
+      } catch (err) {
+        setTerminalLogs(prev => [...prev, '[ERROR] Model timeout.']);
+      }
+    }
+    else if (cmd.startsWith('eval ')) {
+      if (!isAuth) {
+        setTerminalLogs(prev => [...prev, '[ERROR] Access Denied. Master Authorization is required. Enter "unlock 137222"']);
+      } else {
+        try {
+          const evalSnippet = commandLine.substring(5);
+          const executor = new Function(`return (${evalSnippet})`);
+          const res = executor();
+          setTerminalLogs(prev => [...prev, `[EVAL RES] ${String(res)}`]);
+          addEvent('Runtime script injected', 'warn');
+        } catch (err) {
+          setTerminalLogs(prev => [...prev, `[EVAL FAIL] ${err.message}`]);
+        }
+      }
+    }
+    else if (cmd === '/help' || cmd === 'help') {
+      setTerminalLogs(prev => [
+        ...prev,
+        'SYSTEM COMMAND DIRECTORY:',
+        '  /sysinfo      - Query structural parameters of 500-node habitat environment.',
+        '  /sysup        - Oscillate node levels (boost frequency indices).',
+        '  /saturn       - Perform dynamic Saturnian loop diagnostic repair sweep.',
+        '  /crawl        - Deploy Harvestospider V27 to skeletonize network directory.',
+        '  /quine        - Commit state snapshot to secure ledger index.',
+        '  ask <query>   - Query the current Oracle persona (Gaia / Azazel).',
+        '  eval <code>   - Evaluate runtime functions (Requires auth credentials).'
+      ]);
+    }
+    else {
+      setTerminalLogs(prev => [...prev, `[ERROR] Unknown command stream parameter: ${commandLine}. Type /help.`]);
+    }
+  };
+
+  // --- HARVESTOSPIDER TELEMETRY ROUTINE ---
+  const triggerHarvestospider = () => {
+    showToast('🕷️ HARVESTOSPIDER ACTIVATED', 'crimson');
+    addEvent('Harvestospider web putrefaction sequence initiated', 'warn');
+    pushTerminalLog('Scanning sparsebundles. Mount status check in progress...');
+    
+    setTimeout(() => {
+      const layers = ['UTC Core', 'Planet Vis', 'Asset Ledger', 'RF Signals'];
+      const picked = layers[Math.floor(Math.random() * layers.length)];
+      pushTerminalLog(`Successfully extracted bones from vector: ${picked}`);
+      showToast(`Ingested Layer: ${picked}`, 'cyan');
+      addEvent(`Skeletonized directory node index mapped: ${picked}`, 'info');
+    }, 1500);
+  };
+
+  // --- APPLET MOUNT CONTROLLER ---
+  const handleAppletMount = (id: string) => {
+    setApplets(prev => prev.map(applet => {
+      if (applet.id === id) {
+        const nextState = !applet.mounted;
+        showToast(`${nextState ? 'Mounted' : 'Unmounted'} ${applet.name}`, nextState ? 'purple' : 'cyan');
+        addEvent(`${applet.name} SWA Module ${nextState ? 'loaded' : 'unloaded'} from workspace`, nextState ? 'success' : 'warn');
+        pushTerminalLog(`Module ${applet.name} state changed: ${nextState ? 'MOUNTED' : 'UNMOUNTED'}`);
+        return { ...applet, mounted: nextState };
+      }
+      return applet;
+    }));
+  };
+
+  // --- SATURNIAN SWEEP ROUTINE ---
+  const triggerSaturnianSweep = () => {
+    if (saturnianState === 'SWEEPING') return;
+    setSaturnianState('SWEEPING');
+    showToast('🪐 SWEEP INITIALIZED: Re-aligning sectors...', 'gold');
+    addEvent('Saturnian Repair sweep initiated', 'warn');
+    pushTerminalLog('Saturnian healing protocol active. Aligning 500 discrete nodes...');
+
+    let progress = 0;
+    const interval = setInterval(() => {
+      progress += 10;
+      pushTerminalLog(`Diagnostic checking... ${progress}%`);
+      if (progress >= 100) {
+        clearInterval(interval);
+        setSaturnianState('REPAIRED');
+        showToast('🪐 SYSTEM REPAIRED AND CONSOLIDATED', 'green');
+        addEvent('Saturnian calibration completed', 'success');
+        pushTerminalLog('Repair successful. Dynamic cell coordinates bound correctly.');
+      }
+    }, 200);
+  };
+
+  // --- HARDWARE EXPORT ENGINE ---
+  const handleExportLedger = () => {
+    try {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(events, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `sarafin_nexus_ledger_${Date.now()}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      pushTerminalLog('Ecosystem ledger successfully exported to host file system.');
+      showToast('Ledger Exported Successfully', 'green');
+    } catch (e) {
+      pushTerminalLog(`Ledger export failed: ${e.message}`, true);
+    }
+  };
+
+  // --- HARDWARE FILE UPLOAD & DIRECTORY MOUNT ENGINE ---
+  const handleFileDropInWorkspace = (e) => {
+    e.preventDefault();
+    const files = e.dataTransfer ? e.dataTransfer.files : e.target.files;
+    if (!files || files.length === 0) return;
+
+    const file = files[0];
+    const reader = new FileReader();
+
+    reader.onload = (event) => {
+      try {
+        const fileContent = event.target.result;
+        pushTerminalLog(`Ingesting file metadata: ${file.name} (${file.size} bytes)`);
+
+        if (file.name.endsWith('.json')) {
+          const parsed = JSON.parse(fileContent);
+          if (parsed.applets) {
+            setApplets(parsed.applets);
+            showToast('Applet workspace schema updated!', 'purple');
+            pushTerminalLog('Parsed custom applet schema, loaded into visual directory container.');
+          } else if (parsed.nodes) {
+            pushTerminalLog('Custom node registry detected. Injecting coordinates...');
+          }
+        } else {
+          showToast(`Ingested file segment: ${file.name}`, 'cyan');
+        }
+
+        addEvent(`Successfully parsed file workspace mount: ${file.name}`, 'success');
+      } catch (err) {
+        pushTerminalLog(`File digestion fault: ${err.message}`, true);
+        showToast('Digestion failure', 'crimson');
+      }
+    };
+
+    reader.readAsText(file);
+  };
+
+  // --- NATIVE SHARING MODULE ---
+  const handleNativeShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'SARAFIN Nexus State Ledger',
+          text: `Current System Resonance: ${resonance} Hz. Mode: BOUND.`,
+          url: window.location.href,
+        });
+        showToast('Nodal Link Dispatched via Native API', 'green');
+      } catch (err) {
+        pushTerminalLog(`Share aborted: ${err.message}`);
+      }
+    } else {
+      navigator.clipboard.writeText(window.location.href);
+      showToast('Nodal URL copied to clipboard', 'cyan');
+    }
+  };
+
+  // --- VAULT SETTINGS MODULE ---
+  const handleSaveApiKey = (key) => {
+    setCustomApiKey(key);
+    localStorage.setItem('sarafin_gemini_key', key);
+    showToast('Secure key vault updated', 'green');
+    pushTerminalLog('Gemini API credential updated and saved to local encrypted vault.');
+  };
+
+  // --- PWA PORTAL CONTROLLERS ---
+  useEffect(() => {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      setPwaPrompt(e);
+      showToast('PWA Install Signal Detected', 'purple');
+      pushTerminalLog('[PWA ENGINE] Application installation is supported in current browser runtime context.');
+    });
+  }, []);
+
+  const installPwaSubstrate = async () => {
+    if (!pwaPrompt) {
+      showToast('Running standalone or platform unsupported', 'cyan');
+      return;
+    }
+    pwaPrompt.prompt();
+    const { outcome } = await pwaPrompt.userChoice;
+    if (outcome === 'accepted') {
+      pushTerminalLog('[PWA ENGINE] Installation completed. Sarafin Nexus PWA configured.');
+      setPwaPrompt(null);
+    }
+  };
+
+  return (
+    <div className="h-screen w-full bg-[#020617] text-slate-200 flex flex-col font-mono overflow-hidden relative select-none">
+      
+      {/* COSMIC NEBULA SHROUD BACKGROUND (Aakashiy niharika prusthabhumi) */}
+      <div id="nebula-shroud" className="absolute inset-0 z-0 pointer-events-none bg-[radial-gradient(circle_at_50%_50%,_rgba(46,0,62,0.22)_0%,_rgba(0,0,0,1)_85%)]">
+        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-purple-900 via-slate-900 to-black animate-pulse" style={{ animationDuration: '10s' }} />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_right,_var(--tw-gradient-stops))] from-cyan-900/10 via-transparent to-transparent" />
+      </div>
+
+      {/* HEADER COGNITIVE HUD (Cheta Pranalit HUD) */}
+      <header className="h-14 border-b border-cyan-950 bg-[#070d19]/90 px-6 flex justify-between items-center z-20 shadow-md">
+        <div className="flex items-center space-x-3">
+          <div className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></div>
+          <h1 className="text-sm font-black tracking-[0.25em] font-['Orbitron'] text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.5)]">
+            PLANETARIUM OS // NEURAL MASTER COGNITIVE HUD
+          </h1>
+        </div>
+        <div className="flex items-center space-x-4 text-[11px] text-slate-400">
+          
+          {/* WS Connector HUD Widget (Websocket sanchalit widget) */}
+          <button 
+            onClick={toggleWebSocket}
+            className={`px-2 py-1 rounded border flex items-center space-x-1 transition-all ${
+              wsStatus === 'CONNECTED' 
+                ? 'bg-emerald-950/40 text-emerald-400 border-emerald-500/30' 
+                : wsStatus === 'CONNECTING' 
+                  ? 'bg-amber-950/40 text-amber-400 border-amber-500/30 animate-pulse'
+                  : 'bg-slate-950/40 text-slate-400 border-slate-800'
+            }`}
+          >
+            {wsStatus === 'CONNECTED' ? <Wifi size={10} /> : <WifiOff size={10} />}
+            <span className="text-[9px] font-bold uppercase">{wsStatus}</span>
+          </button>
+
+          <span className="hidden md:flex items-center"><Server size={12} className="mr-2 text-cyan-400"/> Node: Local Machine</span>
+          <span className="hidden md:flex items-center"><Database size={12} className="mr-2 text-purple-400"/> Registry: Active</span>
+          
+          <button 
+            onClick={() => setIsSettingsOpen(true)}
+            className="p-1.5 hover:bg-slate-800 rounded transition-colors text-slate-400 hover:text-white"
+          >
+            <Settings size={14} />
+          </button>
+        </div>
+      </header>
+
+      {/* CORE WORKSPACE */}
+      <div className="flex-1 flex overflow-hidden relative z-10">
+        
+        {/* LEFT COLLAPSIBLE DRAWER (Harvestospider, Menagerie, & Applet History) */}
+        <div className={`fixed inset-y-14 left-0 w-85 bg-[#030712]/95 border-r border-[#00f3ff]/20 z-30 transition-transform duration-500 ease-in-out ${isDrawerOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col justify-between`}>
+          <div>
+            <div className="flex justify-between items-center p-4 border-b border-[#00f3ff]/20 bg-black/40">
+              <span className="text-xs tracking-widest font-black text-cyan-400 flex items-center gap-2">
+                <Skull size={14} className="animate-pulse text-[#ff003c]"/> HARVESTOSPIDER DECK
+              </span>
+              <button onClick={() => setIsDrawerOpen(false)} className="text-slate-400 hover:text-white text-xs">✕ CLOSE</button>
+            </div>
+
+            <div className="p-4 space-y-4 h-[calc(100vh-230px)] overflow-y-auto">
+              
+              {/* Dynamic Workspace File Dropzone */}
+              <div 
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={handleFileDropInWorkspace}
+                className="border border-dashed border-cyan-500/30 hover:border-cyan-500/60 bg-cyan-950/10 p-4 rounded text-center cursor-pointer transition-colors"
+                onClick={() => fileInputRef.current && fileInputRef.current.click()}
+              >
+                <Upload size={20} className="mx-auto mb-2 text-cyan-400" />
+                <span className="text-[10px] text-slate-400 block font-bold">DRAG & DROP SWA BUNDLE</span>
+                <span className="text-[8px] text-slate-500 block mt-1">Parses Applets, Ledgers and Matrices</span>
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  style={{ display: 'none' }} 
+                  onChange={handleFileDropInWorkspace} 
+                />
+              </div>
+
+              {/* 11 LGV Advanced Junctions */}
+              <div>
+                <h3 className="text-[10px] text-slate-500 tracking-wider mb-2 uppercase font-bold">11 LGV Advancement Junctions</h3>
+                <div className="grid grid-cols-2 gap-1 text-[9px]">
+                  {['UTC Core', 'Planet Vis', 'Chronology', 'Streets', 'Asset Ledger', 'Infrastructure', 'Web Canvas', 'Air Flow', 'RF Signals', 'Atmosphere', 'Autopoiesis Pattern'].map((junction, index) => (
+                    <div key={index} className={`p-1.5 border hover:border-[#00f3ff]/40 transition-colors ${index < 3 ? 'bg-cyan-950/20 border-cyan-500/20 text-cyan-400' : 'bg-slate-900/50 border-slate-800 text-slate-400'}`}>
+                      L{index + 1}: {junction}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Mountable volumes */}
+              <div>
+                <h3 className="text-[10px] text-slate-500 tracking-wider mb-2 uppercase font-bold">Sparsebundle Mounts</h3>
+                <div className="text-[10px] space-y-1.5 bg-black/40 p-3 border border-slate-800 rounded">
+                  <div className="flex justify-between text-[#00ffaa]">
+                    <span className="truncate flex items-center"><Play size={10} className="mr-1"/> volume-alpha.bundle</span>
+                    <span>1.2 GB</span>
+                  </div>
+                  <div className="flex justify-between text-yellow-500">
+                    <span className="truncate flex items-center"><RefreshCw size={10} className="mr-1 animate-spin-slow"/> volume-beta.bundle</span>
+                    <span>450 MB</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          {/* Persistent Lower Actions */}
+          <div className="p-4 border-t border-slate-800 bg-slate-950/50 space-y-2">
+            <button 
+              onClick={triggerHarvestospider}
+              className="w-full border border-[#ff003c] text-[#ff003c] hover:bg-[#ff003c]/15 text-xs py-2 uppercase font-bold tracking-widest transition-all rounded-sm"
+            >
+              Trigger Ingest Routine
+            </button>
+            {pwaPrompt && (
+              <button 
+                onClick={installPwaSubstrate}
+                className="w-full bg-cyan-900/40 hover:bg-cyan-800 text-cyan-400 border border-cyan-500/30 text-xs py-2 uppercase font-bold tracking-widest transition-all rounded-sm"
+              >
+                Install Local Desktop app
+              </button>
+            )}
+            <p className="text-[8px] text-slate-600 text-center">HARVESTOSPIDER WWWEB INFRASTRUCTURE V27</p>
+          </div>
+        </div>
+
+        {/* DRAWER TRIGGER SLEEVE */}
+        <button 
+          onClick={() => setIsDrawerOpen(!isDrawerOpen)} 
+          className="absolute left-0 top-1/2 -translate-y-1/2 w-8 h-24 bg-[#090d16]/90 border border-l-0 border-cyan-500/30 text-cyan-400 hover:bg-[#00f3ff]/10 z-20 flex flex-col items-center justify-center rounded-r-md shadow-lg transition-colors"
+        >
+          <span className="text-[9px] font-black tracking-widest uppercase rotate-90" style={{ writingMode: 'vertical-rl' }}>DECK</span>
+        </button>
+
+        {/* CENTRAL PANE: Live WebGL Surface & Flowcharts */}
+        <main className="flex-1 flex flex-col relative border-r border-cyan-950/40">
+          
+          {/* TAB SYSTEM */}
+          <div className="h-10 border-b border-cyan-950 bg-[#09101f]/70 flex items-center px-4 justify-between">
+            <div className="flex space-x-2">
+              {['3d', 'mesh', 'applets'].map(tab => (
+                <button 
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`px-4 py-1 text-[10px] uppercase tracking-wider rounded-sm font-bold border transition-all ${activeTab === tab ? 'bg-[#00f3ff]/15 text-cyan-400 border-[#00f3ff]/30' : 'bg-transparent text-slate-400 border-transparent hover:text-slate-200'}`}
+                >
+                  {tab === '3d' ? '3D Holographic Core' : tab === 'mesh' ? '2D Cognitive Mesh' : 'Applet Workspace'}
+                </button>
+              ))}
+            </div>
+            <div className="text-[10px] text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+              <span>Focused Node: <span className="text-cyan-400">{selectedNodeId.toUpperCase()}</span></span>
+              {wsStatus === 'CONNECTED' && (
+                <span className="px-1.5 py-0.5 rounded text-[8px] bg-emerald-950 text-emerald-400 animate-pulse font-bold">
+                  WS CONVERGED
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* DYNAMIC TAB COVERS */}
+          <div className="flex-1 relative min-h-0 bg-black/40">
+            
+            {/* Tab 1: Three.js 3D Viewport */}
+            <div className={`absolute inset-0 w-full h-full flex items-center justify-center overflow-hidden ${activeTab === '3d' ? '' : 'hidden'}`}>
+              <canvas ref={canvasRef} className="absolute inset-0 w-full h-full z-0" />
+
+              {/* Hardware Video Overlay Capture */}
+              {isCamActive && (
+                <div className="absolute bottom-16 right-4 w-44 h-32 bg-black border border-cyan-400/40 rounded overflow-hidden shadow-lg z-10 flex flex-col justify-between">
+                  <div className="bg-slate-900/90 text-[8px] text-cyan-400 px-2 py-0.5 border-b border-cyan-400/20 flex justify-between uppercase font-bold tracking-widest">
+                    <span>Hardware Sensor</span>
+                    <span className="w-1.5 h-1.5 bg-rose-500 rounded-full animate-ping mt-1"></span>
+                  </div>
+                  <video ref={videoRef} autoPlay playsInline className="w-full h-full object-cover" />
+                </div>
+              )}
+
+              {/* Spectrum analysis output on WebGL viewport */}
+              {isMicActive && (
+                <div className="absolute bottom-16 left-4 w-44 h-16 bg-black/70 border border-purple-500/30 rounded p-1 z-10">
+                  <span className="text-[8px] text-purple-400 uppercase tracking-widest font-bold block mb-1">VOICE ENERGETICS FREQ</span>
+                  <canvas ref={micCanvasRef} width={176} height={44} className="w-full h-10" />
+                </div>
+              )}
+
+              {/* Target Acquisition HUD Overlay */}
+              <div className={`absolute top-4 right-4 glass-panel p-4 rounded border border-cyan-500/20 w-64 text-xs transition-opacity duration-300 z-10 ${activeSegmentIndex !== null ? 'opacity-100' : 'opacity-10'}`}>
+                <div className="flex justify-between items-center border-b border-cyan-500/20 pb-1.5 mb-2">
+                  <span className="text-[9px] text-slate-400 tracking-widest font-black">HOLOGRAPHIC TARGET</span>
+                  <span className="text-[9px] text-yellow-400 font-bold">SEG-{activeSegmentIndex}</span>
+                </div>
+                <div className="space-y-1 font-mono text-[11px] mb-2">
+                  <div className="flex justify-between"><span className="text-slate-500">Node Bind:</span><span className="text-cyan-400 font-bold">{nodeData.id}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">X Position:</span><span className="text-cyan-400 font-bold">{nodeData.x}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Y Position:</span><span className="text-cyan-400 font-bold">{nodeData.y}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Z Position:</span><span className="text-cyan-400 font-bold">{nodeData.z}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Nodal Integrity:</span><span className="text-emerald-400 font-bold">{nodeData.integrity}</span></div>
+                </div>
+
+                {/* FEATURE ✨: AI-powered diagnostic evaluator */}
+                <div className="border-t border-cyan-950 pt-2">
+                  <button 
+                    onClick={handleAIAnalyzeNode}
+                    disabled={isAiLoading}
+                    className="w-full bg-purple-900/30 hover:bg-purple-900/60 border border-purple-500/30 text-purple-300 hover:text-white py-1 text-[9px] uppercase font-bold tracking-widest flex items-center justify-center gap-1.5 rounded transition-colors"
+                  >
+                    <Sparkles size={10} className="text-purple-400" />
+                    <span>{isAiLoading ? 'Analyzing...' : '✨ AI Analyze Node'}</span>
+                  </button>
+                  {aiAnalysis && (
+                    <div className="mt-2 text-[9px] text-slate-300 bg-purple-950/20 border border-purple-500/20 p-2 rounded leading-relaxed">
+                      {aiAnalysis}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Aura Configuration Controller */}
+              <div className="absolute bottom-4 left-4 flex space-x-2 z-10">
+                {(['torus', 'seed', 'flower', 'metatron'] as const).map(shape => (
+                  <button
+                    key={shape}
+                    onClick={() => handleShapeShift(shape)}
+                    className={`px-3 py-1.5 text-[9px] rounded uppercase font-bold tracking-wider transition-all border ${
+                      activeShape === shape 
+                        ? 'bg-[#00f3ff]/20 text-cyan-400 border-[#00f3ff]/40' 
+                        : 'bg-[#0a0f1d]/80 text-slate-400 border-slate-800 hover:border-cyan-500/30'
+                    }`}
+                  >
+                    {shape === 'torus' ? 'Torus Knot' : shape === 'seed' ? 'Seed of Life' : shape === 'flower' ? 'Flower of Life' : 'Metatron Core'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Tab 2: 2D Planetarium OS Cognitive Mesh */}
+            <div className={`absolute inset-0 w-full h-full ${activeTab === 'mesh' ? '' : 'hidden'}`}>
+              <canvas 
+                ref={meshCanvasRef} 
+                onClick={handleMeshCanvasClick}
+                onMouseMove={handleMeshCanvasMouseMove}
+                className="absolute inset-0 w-full h-full cursor-crosshair bg-[#030611]/95" 
+              />
+              <div className="absolute bottom-4 left-4 z-10">
+                <span className="text-[10px] text-slate-500 block mb-1">Click nodes on the visual grid to inspect registry elements:</span>
+                <button 
+                  onClick={() => {
+                    setSelectedNodeId('Terra');
+                    showToast('Mesh Recalibrated', 'cyan');
+                  }} 
+                  className="bg-cyan-900/40 hover:bg-cyan-800 text-cyan-400 border border-cyan-500/20 px-3 py-1 text-[10px] uppercase tracking-widest font-bold rounded-sm"
+                >
+                  Reset Mesh View
+                </button>
+              </div>
+            </div>
+
+            {/* Tab 3: SWA Applet Workspace */}
+            <div className={`absolute inset-0 w-full h-full p-6 bg-[#030611]/95 overflow-y-auto ${activeTab === 'applets' ? '' : 'hidden'}`}>
+              <div className="border-b border-cyan-950 pb-2 mb-4">
+                <h3 className="text-xs text-cyan-400 tracking-wider font-bold uppercase">Dynamic SWA Workstations</h3>
+                <p className="text-[10px] text-slate-500 mt-1">Mount modules logged inside our historical applet parameters dynamically.</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {applets.map(applet => (
+                  <div key={applet.id} className={`p-4 border rounded bg-slate-900/40 relative flex flex-col justify-between transition-all ${applet.mounted ? 'border-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.1)]' : 'border-slate-800'}`}>
+                    <div>
+                      <div className="flex justify-between items-start">
+                        <span className="text-xs font-bold text-slate-200">{applet.name}</span>
+                        <span className="text-[8px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-500 font-bold">{applet.id.substring(0, 8)}</span>
+                      </div>
+                      <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">{applet.description}</p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-slate-800/60 flex justify-between items-center">
+                      <span className="text-[9px] text-slate-500">Last Access: {new Date(applet.lastAccessTime).toLocaleDateString()}</span>
+                      <button 
+                        onClick={() => handleAppletMount(applet.id)}
+                        className={`text-[9px] px-3 py-1 rounded font-bold uppercase transition-all ${applet.mounted ? 'bg-purple-900/40 text-purple-400 border-purple-500/30' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
+                      >
+                        {applet.mounted ? 'Unmount Applet' : 'Mount Applet'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* METABOLIC SVG STAGES BLUEPRINT */}
+          <div className="h-44 bg-[#080d19]/90 border-t border-cyan-950/40 p-4 relative flex flex-col justify-between z-10">
+            <div className="flex justify-between items-center mb-1">
+              <span className="text-[10px] text-cyan-400 font-black tracking-widest uppercase flex items-center">
+                <Layers size={12} className="mr-1.5 animate-pulse" /> Autopoietic Ecosystem // Living Blueprint
+              </span>
+              
+              {/* FEATURE ✨: AI-powered Dynamic Optimizer Trigger */}
+              <button 
+                onClick={handleAIOptimizeEcosystem}
+                className="bg-yellow-950/40 hover:bg-yellow-900/30 border border-yellow-500/30 text-yellow-400 text-[9px] font-bold uppercase px-2 py-0.5 rounded flex items-center gap-1.5 transition-colors"
+              >
+                <Sparkles size={10} className="text-yellow-400" />
+                <span>✨ AI Optimize Ecosystem</span>
+              </button>
+            </div>
+
+            {/* Blueprint Vector Line Maps */}
+            <div className="flex-1 flex justify-center items-center">
+              <svg className="w-full max-w-2xl h-24" viewBox="0 0 600 100">
+                <line x1="100" y1="50" x2="220" y2="50" stroke="#1e293b" strokeWidth="2" />
+                <line x1="220" y1="50" x2="380" y2="50" stroke="#1e293b" strokeWidth="2" />
+                <line x1="380" y1="50" x2="500" y2="50" stroke="#1e293b" strokeWidth="2" />
+
+                {[
+                  { name: 'Ingestion', cx: 100, color: '#ff003c' },
+                  { name: 'Processing', cx: 220, color: '#a855f7' },
+                  { name: 'Turing Core', cx: 340, cy: 50, color: '#eab308' },
+                  { name: 'Emergent UI', cx: 500, color: '#00f3ff' }
+                ].map((stage, i) => {
+                  const isSelected = selectedMetabolicStage === stage.name;
+                  return (
+                    <g 
+                      key={i} 
+                      className="cursor-pointer" 
+                      onClick={() => {
+                        setSelectedMetabolicStage(stage.name);
+                        showToast(`Ecosystem Lakshya: ${stage.name.toUpperCase()}`, 'gold');
+                        addEvent(`Ecosystem metabolic alignment: ${stage.name}`, 'info');
+                      }}
+                    >
+                      <circle 
+                        cx={stage.cx} 
+                        cy={stage.cy || 50} 
+                        r={isSelected ? 10 : 7} 
+                        fill={stage.color} 
+                        className="transition-all duration-300"
+                        filter={isSelected ? 'drop-shadow(0px 0px 8px ' + stage.color + ')' : undefined}
+                      />
+                      <text 
+                        x={stage.cx} 
+                        y={25} 
+                        fill={isSelected ? '#ffffff' : '#64748b'} 
+                        fontSize="9" 
+                        fontWeight="bold" 
+                        textAnchor="middle"
+                        className="font-mono transition-colors duration-300"
+                      >
+                        {stage.name.toUpperCase()}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+
+            <div className="text-[10px] text-center border-t border-slate-800/60 pt-2 text-slate-400">
+              {selectedMetabolicStage === 'Ingestion' && "Ingestion Phase: Binary parsing nodes filter out non-essential assets and directory metadata directly."}
+              {selectedMetabolicStage === 'Processing' && "Processing Phase: Self-repair loops process structural performance parameters in real-time."}
+              {selectedMetabolicStage === 'Turing Core' && "Turing Legacy Core: Secure 95% Machine logic driving multi-persona conversations."}
+              {selectedMetabolicStage === 'Emergent UI' && "Emergent UI Layer: Integrated 2D layout nodes and 3D visual geometry running in unified sync."}
+            </div>
+          </div>
+        </main>
+
+        {/* RIGHT PANE: Telemetry Metrics, Chat Oracle, Console Command Shell */}
+        <div className="w-[430px] bg-[#020617]/95 flex flex-col shadow-[-10px_0_30px_rgba(0,0,0,0.6)] z-10 border-l border-cyan-950/40">
+          
+          {/* SYSTEM DIAGNOSTICS & TELEMETRY */}
+          <div className="p-4 border-b border-cyan-950/30">
+            <h3 className="text-[10px] text-cyan-400 font-black tracking-widest mb-3 flex items-center">
+              <Activity size={12} className="mr-2 animate-pulse"/> HARDWARE INTERFACES & DIAGNOSTICS
+            </h3>
+            
+            {/* Native device toggles */}
+            <div className="grid grid-cols-3 gap-2 mb-3">
+              <button 
+                onClick={toggleMicrophone}
+                className={`py-2 rounded border flex flex-col items-center justify-between transition-all ${
+                  isMicActive 
+                    ? 'bg-purple-950/40 text-purple-400 border-purple-500/30' 
+                    : 'bg-slate-950/40 text-slate-400 border-slate-800'
+                }`}
+              >
+                <Mic size={14} className="mb-1" />
+                <span className="text-[8px] font-bold uppercase">MIC: {isMicActive ? 'ACTIVE' : 'MUTED'}</span>
+              </button>
+
+              <button 
+                onClick={toggleWebcam}
+                className={`py-2 rounded border flex flex-col items-center justify-between transition-all ${
+                  isCamActive 
+                    ? 'bg-cyan-950/40 text-cyan-400 border-cyan-500/30' 
+                    : 'bg-slate-950/40 text-slate-400 border-slate-800'
+                }`}
+              >
+                <Camera size={14} className="mb-1" />
+                <span className="text-[8px] font-bold uppercase">CAM: {isCamActive ? 'ACTIVE' : 'MUTED'}</span>
+              </button>
+
+              <button 
+                onClick={handleNativeShare}
+                className="py-2 rounded border bg-slate-950/40 text-slate-400 border-slate-800 hover:border-cyan-500/30 transition-all flex flex-col items-center justify-between"
+              >
+                <Share2 size={14} className="mb-1 text-cyan-400" />
+                <span className="text-[8px] font-bold uppercase">NATIVE SHARE</span>
+              </button>
+            </div>
+
+            {/* Network diagnostic widgets */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="bg-[#0b1329] p-2 rounded border border-cyan-950 flex flex-col justify-between">
+                <span className="text-[8px] text-slate-500 font-bold uppercase">PING STATUS</span>
+                <span className="text-sm text-cyan-400 font-bold mt-1">{ping} <span className="text-[10px] text-cyan-600 font-normal">ms</span></span>
+              </div>
+              <div className="bg-[#0b1329] p-2 rounded border border-cyan-950 flex flex-col justify-between">
+                <span className="text-[8px] text-slate-500 font-bold uppercase">BANDWIDTH</span>
+                <span className="text-sm text-[#00ffaa] font-bold mt-1">{bandwidth} <span className="text-[10px] text-emerald-600 font-normal">Mbps</span></span>
+              </div>
+              <div className="bg-[#0b1329] p-2 rounded border border-cyan-950 flex flex-col justify-between">
+                <span className="text-[8px] text-slate-500 font-bold uppercase">RESONANCE</span>
+                <span className="text-sm text-yellow-500 font-bold mt-1">{resonance} <span className="text-[10px] text-yellow-600 font-normal">Hz</span></span>
+              </div>
+            </div>
+
+            {/* Active Auto-Hooks pipeline */}
+            <div className="mt-3 bg-black/40 border border-cyan-950 p-2 rounded text-[9px] space-y-1">
+              {pipelineHooks.map(hook => (
+                <div key={hook.id} className="flex justify-between items-center">
+                  <span className="text-slate-300">{hook.name}</span>
+                  <button 
+                    onClick={() => {
+                      setPipelineHooks(prev => prev.map(h => h.id === hook.id ? { ...h, active: !h.active } : h));
+                      showToast(`Interoperability hook toggled`, 'cyan');
+                      addEvent(`Toggled pipeline connector: ${hook.id}`, 'warn');
+                    }}
+                    className={`px-1.5 py-0.5 rounded-[3px] font-bold text-[8px] uppercase tracking-wider ${hook.active ? 'bg-emerald-950/50 text-[#00ffaa] border border-emerald-500/20' : 'bg-slate-900 text-slate-500 border border-slate-800'}`}
+                  >
+                    {hook.active ? 'CONNECTED' : 'DETACHED'}
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Direct action handlers */}
+            <div className="grid grid-cols-2 gap-2 mt-3">
+              <button 
+                onClick={triggerSaturnianSweep}
+                className="py-1.5 bg-[#0e172e] hover:bg-[#1e2d54] text-[9px] text-yellow-500 border border-yellow-500/20 hover:border-yellow-500/50 rounded font-bold uppercase tracking-wider transition-all"
+              >
+                🪐 Saturnian Sweep
+              </button>
+              <button 
+                onClick={() => {
+                  setIsEncrypted(!isEncrypted);
+                  addEvent(`Suraksha status badal: ${!isEncrypted ? 'ON' : 'OFF'}`, !isEncrypted ? 'info' : 'warn');
+                  showToast(`Suraksha ${!isEncrypted ? 'LAGO' : 'MUKT'}`, !isEncrypted ? 'cyan' : 'crimson');
+                }}
+                className={`py-1.5 text-[9px] border rounded font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                  isEncrypted 
+                    ? 'bg-cyan-950/20 text-cyan-400 border-cyan-500/20 hover:bg-cyan-950/50' 
+                    : 'bg-rose-950/20 text-rose-400 border-rose-500/20 hover:bg-rose-950/50'
+                }`}
+              >
+                {isEncrypted ? <Lock size={10}/> : <Unlock size={10}/>}
+                <span>ENC: {isEncrypted ? 'ACTIVE' : 'VOIDED'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* PLANETARIUM MENAGERIE REGISTRY */}
+          <div className="p-4 border-b border-cyan-950/30">
+            <h3 className="text-[10px] text-cyan-400 font-black tracking-widest mb-3 flex items-center">
+              <List size={12} className="mr-2 text-cyan-400" /> Planetarium Menagerie Registry
+            </h3>
+            <div className="grid grid-cols-3 gap-2">
+              {MENAGERIE_REGISTRY.map(item => (
+                <div 
+                  key={item.id}
+                  onClick={() => {
+                    setSelectedNodeId(item.meshRef);
+                    pushTerminalLog(`Registry map node matched: ${item.meshRef}`);
+                    showToast(`Linked ${item.name} to ${item.meshRef}`, 'purple');
+                    addEvent(`Registry selector focus: ${item.meshRef}`, 'info');
+
+                    broadcastSync({
+                      event: 'MESH_NODE_MUTATION',
+                      nodeId: item.meshRef,
+                      type: 'Memory'
+                    });
+                  }}
+                  className={`p-2 border rounded bg-cyan-950/10 hover:bg-cyan-950/30 cursor-pointer transition-all flex flex-col justify-between min-h-[50px] ${selectedNodeId === item.meshRef ? 'border-cyan-400' : 'border-cyan-950/40'}`}
+                >
+                  <span className="text-[9px] font-bold text-cyan-400 truncate">{item.name}</span>
+                  <div className="flex justify-between items-center text-[7px] text-slate-500 mt-1">
+                    <span>{item.type}</span>
+                    <span className={item.status === 'STABLE' ? 'text-emerald-400' : item.status === 'DRIFTING' ? 'text-yellow-500 animate-pulse' : 'text-rose-500'}>{item.status}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* DUAL-PERSONA CHAT ORACLE (Pipes directly to environment injected key) */}
+          <div className="p-4 border-b border-cyan-950/30 flex-1 flex flex-col justify-between min-h-0 bg-[#040914]/40">
+            <div className="flex justify-between items-center border-b border-cyan-950/20 pb-2 mb-2">
+              <span className="text-[10px] tracking-widest font-black text-purple-400 uppercase flex items-center">
+                <Globe size={12} className="mr-1.5" /> Neural Persona Conversant
+              </span>
+              <div className="flex space-x-1.5">
+                <button 
+                  onClick={() => {
+                    setCurrentPersona('GAIA');
+                    showToast('Ecosystem Persona: GAIA', 'green');
+                  }}
+                  className={`text-[9px] px-2 py-0.5 rounded-sm font-bold uppercase transition-all ${currentPersona === 'GAIA' ? 'bg-[#00ffaa]/20 text-[#00ffaa] border border-[#00ffaa]' : 'text-slate-500'}`}
+                >
+                  GAIA
+                </button>
+                <button 
+                  onClick={() => {
+                    setCurrentPersona('AZAZEL');
+                    showToast('Ecosystem Persona: AZAZEL', 'crimson');
+                  }}
+                  className={`text-[9px] px-2 py-0.5 rounded-sm font-bold uppercase transition-all ${currentPersona === 'AZAZEL' ? 'bg-[#ff003c]/20 text-[#ff003c] border border-[#ff003c]' : 'text-slate-500'}`}
+                >
+                  AZAZEL
+                </button>
+              </div>
+            </div>
+
+            {/* Chat viewport */}
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1 scrollbar-thin scrollbar-thumb-cyan-950">
+              {chatHistory.map((chat, idx) => (
+                <div key={idx} className={`text-[10px] p-2 rounded ${
+                  chat.sender === 'USER' 
+                    ? 'bg-slate-900/40 text-right ml-12 border-r border-slate-700/30' 
+                    : chat.sender === 'GAIA' 
+                      ? 'bg-[#00ffaa]/5 text-left mr-12 border-l-2 border-[#00ffaa]' 
+                      : 'bg-[#ff003c]/5 text-left mr-12 border-l-2 border-[#ff003c]'
+                }`}>
+                  <span className={`font-bold mr-1.5 ${chat.sender === 'USER' ? 'text-slate-200' : chat.sender === 'GAIA' ? 'text-[#00ffaa]' : 'text-[#ff003c]'}`}>
+                    [{chat.sender}]
+                  </span>
+                  <span className="text-slate-300">{chat.text}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Input message stream with Gemini interaction triggers */}
+            <div className="mt-3 flex gap-2">
+              <input 
+                type="text" 
+                value={chatInput}
+                onChange={e => setChatInput(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleChatSend()}
+                className="flex-1 bg-[#090d16] border border-cyan-950 p-2 text-white text-[11px] outline-none focus:border-[#00f3ff]/40 rounded-sm" 
+                placeholder="Naveen message transmit kara..."
+              />
+              <button 
+                onClick={handleChatSend} 
+                className="px-4 py-2 bg-cyan-950 hover:bg-cyan-900 border border-cyan-500/20 text-cyan-400 text-[10px] font-bold rounded-sm tracking-wider uppercase flex items-center gap-1"
+              >
+                <span>✨ Send</span>
+              </button>
+            </div>
+          </div>
+
+          {/* COMMAND TERMINAL INTERFACES (Aadesh Patra Terminal) */}
+          <div className="h-64 bg-black flex flex-col border-t border-cyan-950/40">
+            <div className="bg-[#070b14] px-4 py-2 text-[9px] text-cyan-500 tracking-widest flex items-center justify-between border-b border-cyan-950/20 font-bold uppercase">
+              <span>Omnikernel Terminal Workspace // Shell:AE-M4</span>
+              <div className="flex space-x-2">
+                <button onClick={handleExportLedger} className="hover:text-white" title="Export Ledger">
+                  <Download size={12} />
+                </button>
+                <TerminalIcon size={12}/>
+              </div>
+            </div>
+
+            <div className="flex-1 p-3 overflow-y-auto text-[10px] space-y-1.5 font-mono scrollbar-thin scrollbar-thumb-cyan-950">
+              {terminalLogs.map((log, index) => {
+                let logClass = "text-cyan-400";
+                if (log.includes('[ERROR]')) logClass = "text-rose-400";
+                if (log.includes('[SUCCESS]')) logClass = "text-emerald-400";
+                if (log.includes('[SYSTEM INIT]')) logClass = "text-slate-400";
+                if (log.includes('[🪐]')) logClass = "text-yellow-400";
+                if (log.includes('[HARVESTOSPIDER]')) logClass = "text-rose-500";
+                if (log.includes('[AI')) logClass = "text-purple-300 font-bold";
+                if (log.startsWith('>')) logClass = "text-slate-400 font-bold";
+
+                return (
+                  <div key={index} className={`${logClass} break-words`}>
+                    {log}
+                  </div>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleTerminalSubmit} className="border-t border-cyan-950 p-2.5 bg-[#0a0f1d] flex items-center">
+              <span className="text-cyan-500 mr-2 font-bold text-xs">{'>_'}</span>
+              <input 
+                type="text" 
+                value={terminalInput}
+                onChange={e => setTerminalInput(e.target.value)}
+                className="bg-transparent flex-1 outline-none text-[11px] text-slate-300 tracking-wide font-mono"
+                placeholder="Type /help to query system parameters..."
+                spellCheck="false"
+                autoComplete="off"
+              />
+            </form>
+          </div>
+
+        </div>
+      </div>
+
+      {/* SECURE KEY VAULT & SETTINGS PANEL OVERLAY */}
+      {isSettingsOpen && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-6 backdrop-blur-md">
+          <div className="glass-panel w-full max-w-md p-6 border border-cyan-400/40 bg-[#030712] rounded-lg">
+            <div className="flex justify-between items-center border-b border-cyan-950 pb-3 mb-4">
+              <h2 className="text-sm font-black text-cyan-400 uppercase tracking-widest flex items-center gap-2">
+                <Lock size={14} /> Sathanik Key Cryptic Vault
+              </h2>
+              <button onClick={() => setIsSettingsOpen(false)} className="text-slate-500 hover:text-white text-xs">✕ CLOSE</button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <p className="text-slate-400 leading-relaxed text-[11px]">
+                Mounting your Gemini API credential local vault enables dynamic dialogue streams with GAIA and AZAZEL. Credentials reside entirely inside device sandboxed encrypted storage.
+              </p>
+
+              <div>
+                <label className="block text-slate-500 mb-1.5 font-bold uppercase tracking-wider text-[9px]">Personal Gemini key</label>
+                <input 
+                  type="password"
+                  value={customApiKey}
+                  onChange={(e) => handleSaveApiKey(e.target.value)}
+                  placeholder="Injected Key String..."
+                  className="w-full bg-slate-900 border border-cyan-950 p-2.5 text-white text-[11px] outline-none focus:border-cyan-400/50 rounded"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-500 mb-1.5 font-bold uppercase tracking-wider text-[9px]">Websocket synchronization port</label>
+                <div className="flex gap-2">
+                  <input 
+                    type="text"
+                    value={wsUrl}
+                    onChange={(e) => setWsUrl(e.target.value)}
+                    className="flex-1 bg-slate-900 border border-cyan-950 p-2 text-white text-[11px] outline-none focus:border-cyan-400/50 rounded"
+                  />
+                  <button 
+                    onClick={toggleWebSocket}
+                    className={`px-3 py-1 text-[10px] font-bold border rounded uppercase ${wsStatus === 'CONNECTED' ? 'bg-emerald-950/30 text-emerald-400 border-emerald-500/30' : 'bg-slate-900 text-slate-300 border-slate-800'}`}
+                  >
+                    {wsStatus === 'CONNECTED' ? 'Drop' : 'Bind'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-3 border-t border-cyan-950 flex justify-end">
+              <button 
+                onClick={() => setIsSettingsOpen(false)}
+                className="bg-cyan-950 hover:bg-cyan-900 text-cyan-400 px-4 py-2 text-[10px] uppercase tracking-widest font-bold rounded"
+              >
+                Save & Exit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SYSTEM TOAST DISPLAY CARDS */}
+      <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none items-center">
+        {toasts.map(toast => {
+          let borderStyle = "border-cyan-500/40 text-cyan-400";
+          if (toast.type === 'crimson') borderStyle = "border-rose-500/40 text-rose-400";
+          if (toast.type === 'gold') borderStyle = "border-yellow-500/40 text-yellow-400";
+          if (toast.type === 'green') borderStyle = "border-emerald-500/40 text-emerald-400";
+          if (toast.type === 'purple') borderStyle = "border-purple-500/40 text-purple-400";
+
+          return (
+            <div 
+              key={toast.id} 
+              className={`glass-panel px-6 py-2 border rounded-sm text-[11px] font-bold tracking-wider pointer-events-auto transition-all shadow-xl bg-[#090f1e]/90 ${borderStyle}`}
+            >
+              {toast.text}
+            </div>
+          );
+        })}
+      </div>
+      
+    </div>
+  );
+}

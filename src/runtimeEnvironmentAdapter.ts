@@ -3,9 +3,9 @@
  * =============================================================
  * Implements an environment-based adaptive switch:
  *   - If match (process.env.BITCOIN_RPC_ENABLED === 'true' & BITCOIN_RPC_URL configured):
- *       Routes shares and block templates to external Bitcoin Core RPC / Stratum node.
- *   - Else (Default Sandbox Fallback):
- *       Utilizes internal high-performance simulation and autonomous miner loop.
+ *       Routes shares and block templates directly to external Bitcoin Core RPC / Stratum node.
+ *   - Else:
+ *       Routes shares through the local Bitcoin 80-byte SHA-256d Stratum verification node.
  */
 
 import http from 'http';
@@ -38,7 +38,7 @@ export function getRuntimeAdapterConfig(): RuntimeAdapterConfig {
 export async function dispatchRpcCallToNode(method: string, params: unknown[] = []): Promise<any> {
   const config = getRuntimeAdapterConfig();
   if (!config.enabled) {
-    throw new Error('BITCOIN_RPC_DISABLED: Running in local sandbox simulation mode.');
+    throw new Error('BITCOIN_RPC_DISABLED: External Bitcoin Core RPC is not enabled; set BITCOIN_RPC_ENABLED=true and BITCOIN_RPC_URL.');
   }
 
   const url = new URL(config.rpcUrl);

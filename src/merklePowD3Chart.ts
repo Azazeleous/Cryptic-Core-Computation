@@ -1,11 +1,4 @@
 import * as d3 from 'd3';
-import {
-  computeBlockPrismMerkleHueProfile,
-  getMasterSyncState,
-  subscribeMasterSync,
-  QUINE_FILL_MODE_LABELS,
-} from './umetaSprocketEngine.ts';
-import { globalPauliXEngine } from './quantumSamdEngine.ts';
 
 export interface PowProgressSample {
   blocksMined: number;
@@ -60,7 +53,6 @@ export function initMerklePowD3Chart(): void {
   let lastRenderAt = 0;
   let pendingTimer: number | null = null;
   let latestSample: PowProgressSample = samples[0];
-  let zipOverlaySamples: PowProgressSample[] = [];
 
   function recordSample(sample: PowProgressSample): void {
     const blocksMined = Math.max(0, Math.min(MAX_BLOCKS, Math.floor(sample.blocksMined)));
@@ -256,12 +248,11 @@ export function initMerklePowD3Chart(): void {
       .attr('y1', '0%')
       .attr('x2', '0%')
       .attr('y2', '100%');
-    const masterSync = getMasterSyncState();
     grad
       .selectAll<SVGStopElement, { off: string; col: string; op: number }>('stop')
       .data([
-        { off: '0%', col: masterSync.hex || '#38bdf8', op: 0.42 },
-        { off: '100%', col: `hsl(${masterSync.invH}, 80%, 48%)`, op: 0.04 },
+        { off: '0%', col: '#38bdf8', op: 0.38 },
+        { off: '100%', col: '#38bdf8', op: 0.02 },
       ])
       .join('stop')
       .attr('offset', (d) => d.off)
@@ -286,41 +277,13 @@ export function initMerklePowD3Chart(): void {
       .attr('stroke-opacity', 0.78)
       .attr('d', theoryLineGen);
 
-    // Synchronized Pauli-X + UMETA harmonic reference wave envelope
-    const pauliSnap = globalPauliXEngine.recompute();
-    const pauliPts = theoryPts.map((pt, i) => {
-      const phase = (i / Math.max(1, theoryPts.length - 1)) * Math.PI * 2 + pauliSnap.theta;
-      const amp = 0.25 + 0.55 * (Math.sin(phase * 0.5) ** 2) * (0.4 + pauliSnap.p1111 * 0.6);
-      return { x: pt.x, y: Math.min(yMax, pt.y * amp) };
-    });
-    g.selectAll<SVGPathElement, Array<{ x: number; y: number }>>('path.merkle-pauli-wave')
-      .data([pauliPts])
-      .join('path')
-      .attr('class', 'merkle-pauli-wave')
-      .attr('fill', 'none')
-      .attr('stroke', '#34d399')
-      .attr('stroke-width', 1.1)
-      .attr('stroke-opacity', 0.72)
-      .attr('d', theoryLineGen);
-
     g.selectAll<SVGPathElement, PowProgressSample[]>('path.merkle-live-line')
       .data([visibleSamples])
       .join('path')
       .attr('class', 'merkle-live-line')
       .attr('fill', 'none')
-      .attr('stroke', masterSync.hex || '#38bdf8')
+      .attr('stroke', '#38bdf8')
       .attr('stroke-width', 2)
-      .attr('d', lineGen);
-
-    const visibleZip = zipOverlaySamples.filter((d) => d.blocksMined <= xMax);
-    g.selectAll<SVGPathElement, PowProgressSample[]>('path.merkle-zip-overlay')
-      .data(visibleZip.length > 0 ? [visibleZip] : [])
-      .join('path')
-      .attr('class', 'merkle-zip-overlay')
-      .attr('fill', 'none')
-      .attr('stroke', '#f43f5e')
-      .attr('stroke-dasharray', '4,3')
-      .attr('stroke-width', 1.65)
       .attr('d', lineGen);
 
     // Frontier Marker
@@ -416,24 +379,12 @@ export function initMerklePowD3Chart(): void {
       const lw = lWidth - lm.left - lm.right;
       const lh = lHeight - lm.top - lm.bottom;
 
-      const levelData = LEVEL_CAPACITIES.map((cap, lvl) => {
-        const prof = computeBlockPrismMerkleHueProfile({
-          index: lvl,
-          total: LEVEL_CAPACITIES.length,
-          level: lvl,
-          mode: masterSync.fillOrderMode,
-          simTimeSec: masterSync.simTimeSec,
-          speed: masterSync.speedMultiplier,
-        });
-        return {
-          lvl,
-          cap,
-          active: lvCounts[lvl] ?? 0,
-          ratio: cap > 0 ? Math.min(1, (lvCounts[lvl] ?? 0) / cap) : 0,
-          forwardHex: prof.forwardHex,
-          inverseHex: prof.inverseHex,
-        };
-      });
+      const levelData = LEVEL_CAPACITIES.map((cap, lvl) => ({
+        lvl,
+        cap,
+        active: lvCounts[lvl] ?? 0,
+        ratio: cap > 0 ? Math.min(1, (lvCounts[lvl] ?? 0) / cap) : 0,
+      }));
 
       const xBand = d3
         .scaleBand<number>()
@@ -450,27 +401,6 @@ export function initMerklePowD3Chart(): void {
         .attr('class', 'merkle-levels-svg block w-full')
         .attr('viewBox', `0 0 ${lWidth} ${lHeight}`)
         .attr('height', lHeight);
-
-      const lDefs = lSvg.selectAll<SVGDefsElement, null>('defs').data([null]).join('defs');
-      const lGrads = lDefs
-        .selectAll<SVGLinearGradientElement, (typeof levelData)[number]>('linearGradient.lvl-grad')
-        .data(levelData, (d) => d.lvl)
-        .join('linearGradient')
-        .attr('class', 'lvl-grad')
-        .attr('id', (d) => `lvlGrad-${d.lvl}`)
-        .attr('x1', '0%')
-        .attr('y1', '100%')
-        .attr('x2', '0%')
-        .attr('y2', '0%');
-      lGrads
-        .selectAll<SVGStopElement, { off: string; col: string }>('stop')
-        .data((d) => [
-          { off: '0%', col: d.forwardHex },
-          { off: '100%', col: d.lvl === 14 ? '#facc15' : d.inverseHex },
-        ])
-        .join('stop')
-        .attr('offset', (s) => s.off)
-        .attr('stop-color', (s) => s.col);
 
       const lg = lSvg
         .selectAll<SVGGElement, null>('g.levels-root')
@@ -489,8 +419,7 @@ export function initMerklePowD3Chart(): void {
         .attr('height', lh)
         .attr('rx', 1.5)
         .attr('fill', 'rgba(15,23,42,0.9)')
-        .attr('stroke', (d) => (d.ratio > 0 ? d.forwardHex : 'rgba(51,65,85,0.75)'))
-        .attr('stroke-opacity', (d) => (d.ratio > 0 ? 0.5 : 1))
+        .attr('stroke', 'rgba(51,65,85,0.75)')
         .attr('stroke-width', 0.75);
 
       lg.selectAll<SVGRectElement, (typeof levelData)[number]>('rect.lvl-fill')
@@ -502,7 +431,7 @@ export function initMerklePowD3Chart(): void {
         .attr('width', xBand.bandwidth())
         .attr('height', (d) => lh - yBar(d.ratio))
         .attr('rx', 1.5)
-        .attr('fill', (d) => (d.ratio > 0 ? `url(#lvlGrad-${d.lvl})` : '#1e293b'));
+        .attr('fill', (d) => (d.lvl === 14 ? '#facc15' : d.ratio > 0 ? '#38bdf8' : '#1e293b'));
 
       lg.selectAll<SVGTextElement, (typeof levelData)[number]>('text.lvl-lbl')
         .data(levelData, (d) => d.lvl)
@@ -511,15 +440,10 @@ export function initMerklePowD3Chart(): void {
         .attr('x', (d) => (xBand(d.lvl) ?? 0) + xBand.bandwidth() / 2)
         .attr('y', lh + 10)
         .attr('text-anchor', 'middle')
-        .attr('fill', (d) => (d.ratio > 0 ? d.forwardHex : '#94a3b8'))
+        .attr('fill', '#94a3b8')
         .attr('font-size', '7.5px')
         .attr('font-family', 'monospace')
         .text((d) => `L${d.lvl}`);
-
-      levelsEl.setAttribute(
-        'title',
-        `15-Level Sprocket Mode: ${QUINE_FILL_MODE_LABELS[masterSync.fillOrderMode]} | Link Hue ${masterSync.h}° / Inv ${masterSync.invH}°`
-      );
     }
   }
 
@@ -570,26 +494,10 @@ export function initMerklePowD3Chart(): void {
     ro.observe(container);
   }
 
-  window.addEventListener('gaia-zip-imported', (ev: Event) => {
-    const custom = ev as CustomEvent<{ merkleSamples?: PowProgressSample[] }>;
-    if (Array.isArray(custom.detail?.merkleSamples)) {
-      zipOverlaySamples = custom.detail.merkleSamples;
-      scheduleRender();
-    }
-  });
-
-  subscribeMasterSync(() => {
-    scheduleRender();
-  });
-
   (window as unknown as Record<string, unknown>).__gaiaMerkleD3 = {
     pushSample: recordSample,
     forceRender: render,
     getSamples: () => samples.slice(),
-    setZipOverlay: (incoming: PowProgressSample[]) => {
-      zipOverlaySamples = Array.isArray(incoming) ? incoming : [];
-      scheduleRender();
-    },
   };
 
   render();

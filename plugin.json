@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "email": "machackabook@gmail.com",
+    "name": "MacIntosh Apple"
+  },
+  "description": "A persistent Playwright browser MCP with durable session storage and a tamper-evident append-only API activity ledger.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "capabilities": [
+          "Interactive"
+        ],
+        "category": "Developer tools",
+        "defaultPrompt": "Use NEXUS Persistent Browser to open and inspect a website while retaining the browser profile and recording each API action in the persistent audit ledger.",
+        "developerName": "MacIntosh Apple",
+        "displayName": "NEXUS Persistent Browser",
+        "longDescription": "Control a persistent local Chromium session through MCP. Browser actions are recorded in a local append-only, hash-chained SQLite ledger. Session cookies and storage remain in a dedicated browser profile across server restarts.",
+        "shortDescription": "Persistent browser + API ledger"
+      }
+    }
+  },
+  "keywords": [
+    "browser",
+    "playwright",
+    "persistent-session",
+    "api-ledger",
+    "audit",
+    "nexus"
+  ],
+  "name": "nexus-persistent-browser",
+  "version": "1.0.0"
+}

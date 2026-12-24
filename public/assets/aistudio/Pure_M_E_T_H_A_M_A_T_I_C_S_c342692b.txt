@@ -1,0 +1,1159 @@
+# Pure M.E.T.H.A.M.A.T.I.C.S.
+
+#!/usr/bin/env python3"""
+================================================================================
+Pure M.E.T.H.A.M.A.T.I.C.S. — Unified Computational & Telemetry Engine
+================================================================================
+Integrates all mathematical chains, verifications, and network bridges:
+  1. Dual-Endian Pair Duality (Big-Endian |0101> = 0x5 <-> Little-Endian |1010> = 0xA)
+     & Palindromic Pi-Tail Sequence (2^(4k+4) forward exponential & inverse return)
+  2. 1:1:1:1 Picosecond-to-Minute Network Timing & Wave Law (c = f*lambda, T_TICK = 21.184 ms)
+     + WGS-84 Equatorial Circumference Light-Transit (a = 6,378,137.0 m, ps & fs scaling)
+  3. 7-Stage Mathematical Chain Forward (Weyl, Lagrange-Darboux, Hermite, Lie-BCH,
+     Trotter-Suzuki, Heisenberg-von Neumann, Kurt Godel Golden Braid Strange Loop)
+  4. Spectral & Algebraic Verification (solve_star_palindromic_quadratic,
+     solve_hermitian_hamiltonian_system with Cayley Transform, evaluate_pqpqpq_algebra,
+     & Cassini-Binet F_5521/F_5520 -> phi) with Aggregated error_sci & Alert Trigger System
+  5. Bioluminescent Luciferin Palette Mapper, Local WebSocket Server (ws://127.0.0.1:8765),
+     OpenRGB SDK Hardware Bridge (127.0.0.1:6742), & Self-Contained WebGL2 Frontend Export
+================================================================================"""
+import asynciofrom dataclasses import dataclassfrom decimal import Decimal, getcontextimport jsonimport mathimport sys
+# Optional runtime bridges (graceful fallback to pure standard-library math if absent)try:
+    import numpy as npexcept ImportError:
+    np = None
+try:
+    import websocketsexcept ImportError:
+    websockets = None
+try:
+    from openrgb import OpenRGBClient
+    from openrgb.utils import RGBColorexcept ImportError:
+    OpenRGBClient = None
+    RGBColor = None
+# 64-digit arbitrary decimal precision using Python's built-in decimal module
+getcontext().prec = 64
+# ============================================================================# 1. EXACT PHYSICAL, WAVE, & CONVERGENCE CONSTANTS# ============================================================================C_LIGHT_MS = Decimal("299792458.0")    # Exact speed of light in m/sC_LIGHT_KMS = Decimal("299792.458")    # Speed of light in km/sA_EQUATORIAL_M = Decimal("6378137.0")  # WGS-84 equatorial semi-major axis (m)T_TICK_MS = Decimal("21.184")          # Tick quantum in millisecondsKM_PER_TICK = Decimal("6350.8")        # Half equatorial diameter per tick (km)AXIAL_TILT_DEG = Decimal("23.44")      # Orbital axial tilt (degrees)CYCLE_SEC = Decimal("360")             # Full 6-minute forward + inverse cycleMIDPOINT_SEC = Decimal("180")          # 180s midpoint reversal boundary
+MASK_58 = (1 << 58) - 1PHI = (1.0 + math.sqrt(5.0)) / 2.0GOLDEN_ANGLE = math.pi * (3.0 - math.sqrt(5.0))GODEL_THETA_BASE = math.pi / (PHI ** 3)
+
+def format_error_sci(val: float | Decimal) -> str:
+    """Formats any numerical residual into standardized scientific notation (error_sci)."""
+    if isinstance(val, Decimal):
+        return f"{val:.6E}"
+    return f"{float(val):.6E}"
+
+# ============================================================================# 2. DUAL-ENDIAN PAIR DUALITY (|0101> <-> |1010>) & PALINDROMIC PI-TAIL# ============================================================================def compute_palindromic_pi_tail() -> dict:
+    """
+    Verifies Big-Endian q[0]q[1]q[2]q[3] |0101> (0x5) and Little-Endian q[3]q[2]q[1]q[0] |1010> (0xA)
+    bitwise complement duality (0101 ^ 1010 = 1111 = 15), Z-fighting XOR parity P = 0,
+    and the exponential forward / palindromic inverse pi-tail convergence sequence.
+    """
+    be_state = int("0101", 2)                  # Big-Endian    = 5  (0x5)
+    le_state = int("0101"[::-1], 2)            # Little-Endian = 10 (0xA)
+    xor_complement = be_state ^ le_state       # 0b1111 = 15
+    xor_parity_bit = be_state.bit_count() & 1  # P = q[0]^q[1]^q[2]^q[3] = 0 (even parity)
+
+    theta = math.asin(0.25)                    # sin(theta) = 1 / sqrt(16) = 1/4
+    forward_k = [0, 1, 2, 3]
+    palindromic_k = forward_k + forward_k[::-1]
+
+    sequence = []
+    for step, k in enumerate(palindromic_k):
+        direction = "FWD_EXP" if step < 4 else "INV_PAL"
+        denom = 16 ** (k + 1)
+        angle = (2 * k + 1) * theta
+        amp = math.sin(angle)
+        num = round((amp ** 2) * denom)
+        exact_pct = (Decimal(num) / Decimal(denom)) * Decimal("100")
+        pi_half_delta = (math.pi / 2.0) - angle
+
+        sequence.append({
+            "step": step,
+            "direction": direction,
+            "k": k,
+            "exact_ratio": f"{num}/{denom}",
+            "amplitude": round(amp, 10),
+            "percent": round(float(exact_pct), 8),
+            "pi_half_tail_delta": round(pi_half_delta, 10),
+            "error_sci": format_error_sci(abs((amp ** 2) - (num / denom))),
+        })
+
+    return {
+        "status": "PASS" if (xor_complement == 15 and xor_parity_bit == 0) else "FAIL",
+        "register_order_be": "q[0]q[1]q[2]q[3]",
+        "big_endian_0101": {"bin": f"0b{be_state:04b}", "hex": hex(be_state), "dec": be_state},
+        "register_order_le": "q[3]q[2]q[1]q[0]",
+        "little_endian_1010": {"bin": f"0b{le_state:04b}", "hex": hex(le_state), "dec": le_state},
+        "complement_xor": f"0b{xor_complement:04b} ({xor_complement})",
+        "z_parity_invariant": xor_parity_bit,
+        "pi_ceiling": round(math.pi, 16),
+        "error_sci": format_error_sci(abs(sum(s["pi_half_tail_delta"] for s in sequence))),
+        "sequence": sequence,
+    }
+
+# ============================================================================# 3. 1:1:1:1 PICOSECOND/FEMTOSECOND INTERVAL & EQUATORIAL LIGHT-TRANSIT ENGINE# ============================================================================def compute_equatorial_light_transit() -> dict:
+    """
+    Computes exact WGS-84 equatorial circumference (circ = 2 * pi * a, a = 6,378,137.0 m),
+    light-speed transit time (t = circ / c, c = 299,792,458.0 m/s),
+    and sub-second scaling into picoseconds (t * 1e12) and femtoseconds (t * 1e15).
+    """
+    a = 6378137.0
+    c = 299792458.0
+    circ = 2.0 * math.pi * a
+    t = circ / c
+    t_ps = t * 1e12
+    t_fs = t * 1e15
+
+    pi_dec = Decimal(str(math.pi))
+    circ_dec = Decimal("2") * pi_dec * A_EQUATORIAL_M
+    t_dec = circ_dec / C_LIGHT_MS
+    rel_err = abs(Decimal(str(t)) - t_dec)
+
+    return {
+        "status": "PASS" if rel_err < Decimal("1e-15") else "FAIL",
+        "semi_major_axis_m": a,
+        "speed_of_light_ms": c,
+        "equatorial_circumference_m": circ,
+        "equatorial_circumference_km": round(circ / 1000.0, 9),
+        "transit_time_s": t,
+        "transit_time_ms": t * 1e3,
+        "transit_time_ps": t_ps,
+        "transit_time_fs": t_fs,
+        "transit_time_ps_exact": float(t_dec * Decimal("1e12")),
+        "transit_time_fs_exact": float(t_dec * Decimal("1e15")),
+        "error_sci": format_error_sci(rel_err),
+    }
+
+def compute_network_timing(elapsed_seconds: float | Decimal) -> dict:
+    """
+    Computes exact integer picoseconds & femtoseconds, millisecond ticks (T_TICK = 21.184 ms),
+    distance traveled along the equatorial linea nigra (6,350.8 km/tick),
+    forward (0->180s) vs inverse return (180->360s) phase, and c = f * lambda.
+    """
+    t_sec = Decimal(str(elapsed_seconds))
+    is_inverse = t_sec > MIDPOINT_SEC
+    eff_sec = (CYCLE_SEC - t_sec) if is_inverse else t_sec
+
+    picoseconds = int((eff_sec * Decimal("1e12")).to_integral_value())
+    femtoseconds = int((eff_sec * Decimal("1e15")).to_integral_value())
+    ticks = eff_sec / (T_TICK_MS / Decimal("1000"))
+    dist_km = ticks * KM_PER_TICK
+
+    wavelength_km = KM_PER_TICK
+    freq_hz = C_LIGHT_KMS / wavelength_km
+    wave_error = abs((freq_hz * wavelength_km) - C_LIGHT_KMS)
+    verified = bool(wave_error < Decimal("1e-50"))
+
+    return {
+        "status": "PASS" if verified else "FAIL",
+        "elapsed_s": float(t_sec),
+        "phase_direction": "INVERSE_RETURN" if is_inverse else "FORWARD",
+        "effective_s": float(eff_sec),
+        "picoseconds": picoseconds,
+        "femtoseconds": femtoseconds,
+        "minutes": round(float(eff_sec / Decimal("60")), 6),
+        "ticks": round(float(ticks), 8),
+        "distance_km": round(float(dist_km), 6),
+        "frequency_hz": round(float(freq_hz), 8),
+        "wavelength_km": float(wavelength_km),
+        "c_eq_flambda_verified": verified,
+        "error_sci": format_error_sci(wave_error),
+    }
+
+# ============================================================================# 4. 7-STAGE MATHEMATICAL CHAIN (WEYL -> HERMITE -> LIE-BCH -> KURT GODEL)# ============================================================================
+@dataclass(frozen=True)class WeylNode:
+    a: int
+    b: int
+    coeff: float
+    label: str = ""
+
+def popcount58(x: int) -> int:
+    return (x & MASK_58).bit_count()
+
+def rotl58(x: int, r: int) -> int:
+    x &= MASK_58
+    r %= 58
+    return ((x << r) | (x >> (58 - r))) & MASK_58
+
+def rotr58(x: int, r: int) -> int:
+    x &= MASK_58
+    r %= 58
+    return ((x >> r) | (x << (58 - r))) & MASK_58
+
+# Stage 1: [HERMANN WEYL] — 58-Bit Phase-Space Packing W(a,b) = i^(a.b) X^a Z^bdef hermann_weyl_pack(a: int, b: int, coeff: float, label: str = "") -> WeylNode:
+    return WeylNode(a & MASK_58, b & MASK_58, float(coeff), label)
+
+# Stage 2: [JOSEPH-LOUIS LAGRANGE & JEAN-GERARD DARBOUX] — Symplectic Form omega(u,v)def lagrange_darboux_symplectic(u: WeylNode, v: WeylNode) -> int:
+    cross = ((u.a & v.b) ^ (u.b & v.a)) & MASK_58
+    return popcount58(cross) & 1
+
+# Stage 3: [CHARLES HERMITE] — Self-Adjoint Hamiltonian Frustration Graph (H = H^dagger)def hermite_build_graph(nodes: list[WeylNode]) -> list[tuple[int, int, int]]:
+    edges = []
+    for i in range(len(nodes)):
+        for j in range(i + 1, len(nodes)):
+            if lagrange_darboux_symplectic(nodes[i], nodes[j]) == 1:
+                phase_sign = -1 if (popcount58(nodes[i].b & nodes[j].a) & 1) else 1
+                edges.append((i, j, phase_sign))
+    return edges
+
+# Stage 4: [SOPHUS LIE, BAKER, CAMPBELL & HAUSDORFF] — BCH Commutator Adjoint Twistdef lie_bch_twist(u: WeylNode, v: WeylNode, amp: float, theta: float) -> tuple[WeylNode, float]:
+    parity = popcount58((u.b & v.a) ^ (u.a & v.b)) & 1
+    sign = -1.0 if parity else 1.0
+    fused = WeylNode((u.a ^ v.a) & MASK_58, (u.b ^ v.b) & MASK_58, 1.0, "SYMP")
+    return fused, amp * math.sin(2.0 * theta) * sign
+
+# Stage 5: [HALE TROTTER & MASUO SUZUKI] — Unitary Time-Evolution Propagatordef trotter_suzuki_step(
+    paths: dict[tuple[int, int], tuple[float, str]],
+    gate: WeylNode,
+    dt: float,
+    cutoff: float = 1e-6,
+) -> dict[tuple[int, int], tuple[float, str]]:
+    next_paths: dict[tuple[int, int], tuple[float, str]] = {}
+    theta = gate.coeff * dt
+    c_val = math.cos(2.0 * theta)
+
+    for (pa, pb), (amp, strand) in paths.items():
+        curr = WeylNode(pa, pb, 1.0, strand)
+        if lagrange_darboux_symplectic(curr, gate) == 0:
+            prev_amp, prev_strand = next_paths.get((pa, pb), (0.0, strand))
+            next_paths[(pa, pb)] = (prev_amp + amp, prev_strand)
+        else:
+            keep_amp = amp * c_val
+            if abs(keep_amp) >= cutoff:
+                prev_amp, prev_strand = next_paths.get((pa, pb), (0.0, strand))
+                next_paths[(pa, pb)] = (prev_amp + keep_amp, prev_strand)
+
+            twisted, branch_amp = lie_bch_twist(curr, gate, amp, theta)
+            if abs(branch_amp) >= cutoff:
+                key = (twisted.a, twisted.b)
+                prev_amp, prev_strand = next_paths.get(key, (0.0, "SYMP"))
+                next_paths[key] = (prev_amp + branch_amp, prev_strand)
+    return next_paths
+
+# Stage 7: [KURT GODEL] — Self-Referential Golden Braid Strange Loop (rotl34 / rotr21)def kurt_godel_golden_braid(a: int, b: int, amp: float, dt_scale: float = 1.0) -> tuple[int, int, float, float]:
+    gen_a = (rotl58(a, 34) ^ b) & MASK_58
+    gen_b = (rotr58(b, 21) ^ a) & MASK_58
+
+    omega = popcount58((a & gen_b) ^ (b & gen_a)) & 1
+    if omega == 0:
+        return a, b, amp, 0.0
+
+    godel_parity = popcount58(a ^ b) & 1
+    theta = (-1.0 if godel_parity else 1.0) * GODEL_THETA_BASE * dt_scale
+    braid_a = (a ^ gen_a) & MASK_58
+    braid_b = (b ^ gen_b) & MASK_58
+    sign = -1.0 if (popcount58((b & gen_a) ^ (a & gen_b)) & 1) else 1.0
+
+    keep_amp = amp * math.cos(2.0 * theta)
+    branch_amp = amp * math.sin(2.0 * theta) * sign
+    return braid_a, braid_b, keep_amp, branch_amp
+
+# Stage 6: [WERNER HEISENBERG & JOHN VON NEUMANN] — Observable Readout & Braid Evolutiondef prime_weighted_exponential_coeffs(num_terms: int = 9, phase_t: float = 1.0) -> list[float]:
+    """
+    Computes normalized prime-weighted exponential sum harmonics:
+        S_k(t) = Re( sum_{p <= P_k} (1 / sqrt(p)) * exp(i * ln(p) * t) )
+    Used to weight both the *-palindromic A_k pencil entries and the
+    Heisenberg-von Neumann unitary evolution generators.
+    """
+    primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]
+    weights = []
+    for k in range(num_terms):
+        sub_primes = primes[: (k % len(primes)) + 2]
+        acc = sum((1.0 / math.sqrt(p)) * math.cos(math.log(p) * (phase_t + 0.35 * (k + 1))) for p in sub_primes)
+        norm = sum(1.0 / math.sqrt(p) for p in sub_primes)
+        weights.append(acc / norm)
+    return weights
+
+def heisenberg_von_neumann_evolve(
+    hamiltonian: list[WeylNode],
+    probe: WeylNode,
+    dt: float = 0.04,
+    steps: int = 8,
+    godel_active: bool = True,
+    max_nodes: int = 420,
+    cutoff: float = 1e-6,
+    pulse_phase: float = 0.0,
+    prime_weighted: bool = True,
+) -> dict:
+    paths: dict[tuple[int, int], tuple[float, str]] = {(probe.a, probe.b): (1.0, "WEYL")}
+    strange_loops = 0
+    prime_harmonics = prime_weighted_exponential_coeffs(len(hamiltonian), phase_t=pulse_phase + 1.0)
+
+    for _ in range(steps):
+        for g_idx, gate in enumerate(hamiltonian):
+            eff_gate = gate
+            if prime_weighted:
+                p_scale = prime_harmonics[g_idx % len(prime_harmonics)]
+                eff_gate = WeylNode(gate.a, gate.b, gate.coeff * (1.0 + 0.25 * p_scale), gate.label)
+            paths = trotter_suzuki_step(paths, eff_gate, dt, cutoff=cutoff)
+
+        if godel_active:
+            braided: dict[tuple[int, int], tuple[float, str]] = {}
+            for (pa, pb), (amp, strand) in paths.items():
+                ba, bb, keep_amp, branch_amp = kurt_godel_golden_braid(pa, pb, amp, dt * 6.0)
+                if branch_amp == 0.0:
+                    prev_amp, prev_strand = braided.get((pa, pb), (0.0, strand))
+                    braided[(pa, pb)] = (prev_amp + amp, prev_strand)
+                else:
+                    strange_loops += 1
+                    if abs(keep_amp) >= cutoff:
+                        prev_amp, prev_strand = braided.get((pa, pb), (0.0, strand))
+                        braided[(pa, pb)] = (prev_amp + keep_amp, prev_strand)
+                    if abs(branch_amp) >= cutoff:
+                        prev_amp, _ = braided.get((ba, bb), (0.0, "GODEL"))
+                        braided[(ba, bb)] = (prev_amp + branch_amp, "GODEL")
+            paths = braided
+
+        if len(paths) > max_nodes:
+            top_items = sorted(paths.items(), key=lambda kv: abs(kv[1][0]), reverse=True)[:max_nodes]
+            paths = dict(top_items)
+
+    z_expectation = sum(amp for (pa, _), (amp, _) in paths.items() if pa == 0)
+    norm_sq = sum(amp * amp for _, (amp, _) in paths.items())
+    norm_residual = abs(1.0 - norm_sq)
+    ranked = sorted(paths.items(), key=lambda kv: abs(kv[1][0]), reverse=True)
+
+    return {
+        "status": "PASS" if len(paths) > 0 else "FAIL",
+        "prime_weighted_active": prime_weighted,
+        "prime_harmonics": [round(h, 8) for h in prime_harmonics],
+        "expectation_O_t": round(z_expectation, 12),
+        "active_weyl_nodes": len(paths),
+        "strange_loops": strange_loops,
+        "branch_norm_sq": round(norm_sq, 8),
+        "error_sci": format_error_sci(norm_residual),
+        "top_nodes": [
+            {
+                "a_hex": f"0x{pa:015X}",
+                "b_hex": f"0x{pb:015X}",
+                "amp": round(amp, 10),
+                "strand": strand,
+                "rgb": bioluminescent_rgb(amp, strand, pulse_phase + idx * 0.15, pa),
+            }
+            for idx, ((pa, pb), (amp, strand)) in enumerate(ranked[:24])
+        ],
+    }
+
+# ============================================================================# 5. SPECTRAL, ALGEBRAIC & CASSINI-BINET VERIFICATION SUITE# ============================================================================def verify_cassini_binet_fibonacci(n: int = 5520) -> dict:
+    """
+    Computes exact integer Fibonacci pair (F_n, F_{n+1}) via fast doubling and
+    verifies Cassini-Binet quadratic error decay: eps_n = 1 / (F_n * (F_n * phi + F_{n-1})).
+    """
+    def fib_pair(k: int) -> tuple[int, int]:
+        if k == 0:
+            return (0, 1)
+        a, b = fib_pair(k >> 1)
+        c = a * ((b << 1) - a)
+        d = a * a + b * b
+        return (d, c + d) if (k & 1) else (c, d)
+
+    f_prev, f_n = fib_pair(n - 1)
+    f_next = f_prev + f_n
+    digits_fn = len(str(f_n))
+
+    cassini_lhs = f_next * f_prev - (f_n * f_n)
+    cassini_rhs = -1 if (n & 1) else 1
+    exact_cassini = bool(cassini_lhs == cassini_rhs)
+
+    phi_dec = (Decimal(1) + Decimal(5).sqrt()) / Decimal(2)
+    denom_exact = Decimal(f_n) * (Decimal(f_n) * phi_dec + Decimal(f_prev))
+    eps_n = Decimal(1) / denom_exact
+
+    return {
+        "status": "PASS" if exact_cassini else "FAIL",
+        "n": n,
+        "F_n_digits": digits_fn,
+        "approx_matching_decimals": digits_fn * 2,
+        "cassini_identity_exact": exact_cassini,
+        "error_sci": format_error_sci(eps_n),
+    }
+
+def solve_star_palindromic_quadratic(n: int = 3, seed: int = 2026, prime_weighted: bool = True) -> dict:
+    """
+    Solves P(lambda)x = (A_0 + lambda*A_1 + lambda^2*A_0^H)x = 0 with Hermitian A_1 = A_1^H
+    and optional prime-weighted exponential sum modulation inside A_0, A_1 via structured
+    companion linearization, verifying (lambda, 1/conj(lambda)) reciprocal-conjugate pairing.
+    """
+    rng = np.random.default_rng(seed)
+    primes = [2, 3, 5, 7, 11, 13, 17, 19, 23]
+    prime_kernel = np.zeros((n, n), dtype=complex)
+    if prime_weighted:
+        for r in range(n):
+            for c in range(n):
+                p = primes[(r * n + c) % len(primes)]
+                prime_kernel[r, c] = (1.0 / math.sqrt(p)) * np.exp(1j * math.log(p) * (r + c + 1))
+
+    A0 = (rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n))) * 0.5 + prime_kernel
+    B1 = (rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n))) * 0.5 + prime_kernel
+    A1 = 0.5 * (B1 + B1.conj().T)
+    A2 = A0.conj().T
+
+    Z = np.zeros((n, n), dtype=complex)
+    I_n = np.eye(n, dtype=complex)
+    C0 = np.block([[Z, I_n], [-A0, -A1]])
+    C1 = np.block([[I_n, Z], [Z, A2]])
+    eigs_pal = np.linalg.eigvals(np.linalg.solve(C1, C0))
+    recip_dists = [min(abs(lam - 1.0 / np.conj(other)) for other in eigs_pal) for lam in eigs_pal]
+    max_dist = float(max(recip_dists))
+    a1_herm = bool(np.allclose(A1, A1.conj().T))
+
+    return {
+        "status": "PASS" if (a1_herm and max_dist < 1e-12) else "FAIL",
+        "palindromic_A1_hermitian": a1_herm,
+        "palindromic_prime_weighted": prime_weighted,
+        "palindromic_eigenvalues": [f"{lam.real:+.5f}{lam.imag:+.5f}j" for lam in eigs_pal],
+        "palindromic_max_recip_conj_dist": max_dist,
+        "palindromic_error_sci": format_error_sci(max_dist),
+    }
+
+def solve_hermitian_hamiltonian_system(n: int = 3, seed: int = 2026) -> dict:
+    """
+    Constructs H = J*M from a Hermitian generator M = M^H and canonical symplectic matrix J,
+    verifying (lambda, -conj(lambda)) spectral symmetry and Cayley transform C(H) = (H - I)(H + I)^(-1)
+    J-unitarity (C(H)^H * J * C(H) = J).
+    """
+    rng = np.random.default_rng(seed)
+    Z = np.zeros((n, n), dtype=complex)
+    I_n = np.eye(n, dtype=complex)
+    J = np.block([[Z, I_n], [-I_n, Z]])
+    R_mat = rng.normal(size=(2 * n, 2 * n)) + 1j * rng.normal(size=(2 * n, 2 * n))
+    M = 0.5 * (R_mat + R_mat.conj().T)
+    H = J @ M
+    eigs_ham = np.linalg.eigvals(H)
+    ham_sym_dists = [min(abs(lam - (-np.conj(other))) for other in eigs_ham) for lam in eigs_ham]
+    max_sym_dist = float(max(ham_sym_dists))
+
+    I_2n = np.eye(2 * n, dtype=complex)
+    cayley_C = np.linalg.solve(H + I_2n, H - I_2n)
+    j_unitarity_err = float(np.linalg.norm(cayley_C.conj().T @ J @ cayley_C - J))
+    m_herm = bool(np.allclose(M, M.conj().T))
+    h_ham = bool(np.allclose(H.conj().T @ J + J @ H, 0.0))
+
+    return {
+        "status": "PASS" if (m_herm and h_ham and max_sym_dist < 1e-12 and j_unitarity_err < 1e-12) else "FAIL",
+        "generator_M_hermitian": m_herm,
+        "operator_H_hamiltonian": h_ham,
+        "hamiltonian_max_neg_conj_dist": max_sym_dist,
+        "hamiltonian_sym_error_sci": format_error_sci(max_sym_dist),
+        "cayley_j_unitarity_error": j_unitarity_err,
+        "cayley_j_error_sci": format_error_sci(j_unitarity_err),
+    }
+
+def evaluate_pqpqpq_algebra(seed: int = 2026) -> dict:
+    """
+    Numerically evaluates pqpqpq = (pq)^3 = A under three operator rules:
+      - [Case A] Adjoint pairing (q = p^H): A = (p*p^H)^3 Hermitian positive semi-definite
+      - [Case B] Inverse pairing (q = p^(-1)): Collapses to identity A = I
+      - [Case C] Weyl-Heisenberg clock/shift (PQ = omega*QP): (PQ)^3 = omega^3 P^3 Q^3 & unitary
+    """
+    rng = np.random.default_rng(seed)
+    p_mat = rng.normal(size=(4, 4)) + 1j * rng.normal(size=(4, 4))
+
+    # Case A: Adjoint q = p^H
+    A_adj = np.linalg.matrix_power(p_mat @ p_mat.conj().T, 3)
+    eigs_adj = np.sort(np.linalg.eigvalsh(A_adj))
+    case_a_herm = bool(np.allclose(A_adj, A_adj.conj().T))
+    case_a_err = float(np.linalg.norm(A_adj - A_adj.conj().T))
+
+    # Case B: Inverse q = p^(-1)
+    A_inv = np.linalg.matrix_power(p_mat @ np.linalg.inv(p_mat), 3)
+    inv_err = float(np.linalg.norm(A_inv - np.eye(4)))
+
+    # Case C: Discrete Weyl-Heisenberg Clock & Shift (d = 5)
+    # Using canonical Weyl-Heisenberg shift Q_wh (roll -1) and clock P_wh so P*Q = omega*Q*P
+    d = 5
+    omega = np.exp(2j * np.pi / d)
+    P_wh = np.diag([omega ** k for k in range(d)])
+    Q_wh = np.roll(np.eye(d, dtype=complex), -1, axis=0)
+    lhs_wh = np.linalg.matrix_power(P_wh @ Q_wh, 3)
+    rhs_wh = (omega ** 3) * np.linalg.matrix_power(P_wh, 3) @ np.linalg.matrix_power(Q_wh, 3)
+    wh_phase_err = float(np.linalg.norm(lhs_wh - rhs_wh))
+    wh_unitary = bool(np.allclose(lhs_wh.conj().T @ lhs_wh, np.eye(d)))
+
+    all_ok = case_a_herm and (inv_err < 1e-12) and (wh_phase_err < 1e-12) and wh_unitary
+
+    return {
+        "status": "PASS" if all_ok else "FAIL",
+        "case_A_adjoint_hermitian": case_a_herm,
+        "case_A_spectrum": [round(float(v), 6) for v in eigs_adj],
+        "case_A_error_sci": format_error_sci(case_a_err),
+        "case_B_inverse_identity_err": inv_err,
+        "case_B_error_sci": format_error_sci(inv_err),
+        "case_C_weyl_cubic_phase_err": wh_phase_err,
+        "case_C_error_sci": format_error_sci(wh_phase_err),
+        "case_C_unitary": wh_unitary,
+    }
+
+def verify_spectral_and_algebraic_identities(prime_weighted: bool = True) -> dict:
+    """Runs all three spectral & algebraic operator verification models."""
+    if np is None:
+        return {"status": "SKIPPED", "error_sci": "N/A (numpy not installed)"}
+
+    out = {}
+    pal = solve_star_palindromic_quadratic(n=3, seed=2026, prime_weighted=prime_weighted)
+    ham = solve_hermitian_hamiltonian_system(n=3, seed=2026)
+    alg = evaluate_pqpqpq_algebra(seed=2026)
+
+    out.update(pal)
+    out.update(ham)
+    out.update(alg)
+    out["status"] = "PASS" if (pal["status"] == "PASS" and ham["status"] == "PASS" and alg["status"] == "PASS") else "FAIL"
+    return out
+
+# ============================================================================# 6. AGGREGATED TELEMETRY ERROR LOG & CONTEXTUAL ALERT TRIGGER SYSTEM# ============================================================================def build_aggregated_error_log(report: dict) -> dict:
+    """
+    Aggregates every parameter, function check, [PASS]/[FAIL] status, and exact
+    scientific error (error_sci) into a unified telemetry error log and generates
+    need-to-know contextual alerts whenever thresholds or state transitions trigger.
+    """
+    entries = []
+    alerts = []
+
+    eq = report.get("equatorial_light_transit", {})
+    entries.append({
+        "module": "compute_equatorial_light_transit",
+        "params": f"a={eq.get('semi_major_axis_m')}m, c={eq.get('speed_of_light_ms')}m/s",
+        "status": eq.get("status", "UNKNOWN"),
+        "error_sci": eq.get("error_sci", "N/A"),
+    })
+
+    pi_sec = report.get("dual_endian_palindromic_pi_tail", {})
+    entries.append({
+        "module": "compute_palindromic_pi_tail",
+        "params": f"BE=0x5, LE=0xA, XOR={pi_sec.get('complement_xor')}, P={pi_sec.get('z_parity_invariant')}",
+        "status": pi_sec.get("status", "UNKNOWN"),
+        "error_sci": pi_sec.get("error_sci", "N/A"),
+    })
+
+    net_list = report.get("network_timing_checkpoints", [])
+    if net_list:
+        max_net_err = max(Decimal(row["error_sci"]) for row in net_list)
+        all_net_pass = all(row["status"] == "PASS" for row in net_list)
+        entries.append({
+            "module": "compute_network_timing",
+            "params": f"checkpoints={len(net_list)}, T_TICK={T_TICK_MS}ms, KM_PER_TICK={KM_PER_TICK}",
+            "status": "PASS" if all_net_pass else "FAIL",
+            "error_sci": format_error_sci(max_net_err),
+        })
+
+    chain = report.get("weyl_hermite_godel_chain", {})
+    evo = chain.get("evolution", {})
+    entries.append({
+        "module": "heisenberg_von_neumann_evolve",
+        "params": (
+            f"prime_weighted={evo.get('prime_weighted_active')}, "
+            f"nodes={evo.get('active_weyl_nodes')}, loops={evo.get('strange_loops')}"
+        ),
+        "status": evo.get("status", "UNKNOWN"),
+        "error_sci": evo.get("error_sci", "N/A"),
+    })
+
+    fib = report.get("cassini_binet_fibonacci_5520", {})
+    entries.append({
+        "module": "verify_cassini_binet_fibonacci",
+        "params": f"n={fib.get('n')}, digits={fib.get('F_n_digits')}, exact={fib.get('cassini_identity_exact')}",
+        "status": fib.get("status", "UNKNOWN"),
+        "error_sci": fib.get("error_sci", "N/A"),
+    })
+
+    spec = report.get("spectral_and_algebraic_identities", {})
+    if "palindromic_error_sci" in spec:
+        entries.extend([
+            {
+                "module": "solve_star_palindromic_quadratic",
+                "params": f"n=3, prime_weighted={spec.get('palindromic_prime_weighted')}, A1_herm={spec.get('palindromic_A1_hermitian')}",
+                "status": "PASS" if spec.get("palindromic_max_recip_conj_dist", 1.0) < 1e-12 else "FAIL",
+                "error_sci": spec.get("palindromic_error_sci", "N/A"),
+            },
+            {
+                "module": "solve_hermitian_hamiltonian_system",
+                "params": f"H=J*M, M_herm={spec.get('generator_M_hermitian')}, H_ham={spec.get('operator_H_hamiltonian')}",
+                "status": "PASS" if spec.get("hamiltonian_max_neg_conj_dist", 1.0) < 1e-12 else "FAIL",
+                "error_sci": spec.get("hamiltonian_sym_error_sci", "N/A"),
+            },
+            {
+                "module": "cayley_transform_j_unitarity",
+                "params": "C(H) = (H - I)(H + I)^(-1)",
+                "status": "PASS" if spec.get("cayley_j_unitarity_error", 1.0) < 1e-12 else "FAIL",
+                "error_sci": spec.get("cayley_j_error_sci", "N/A"),
+            },
+            {
+                "module": "evaluate_pqpqpq_algebra [Case A Adjoint]",
+                "params": "q = p^H -> A = (p*p^H)^3",
+                "status": "PASS" if spec.get("case_A_adjoint_hermitian") else "FAIL",
+                "error_sci": spec.get("case_A_error_sci", "N/A"),
+            },
+            {
+                "module": "evaluate_pqpqpq_algebra [Case B Inverse]",
+                "params": "q = p^(-1) -> ||A - I||",
+                "status": "PASS" if spec.get("case_B_inverse_identity_err", 1.0) < 1e-12 else "FAIL",
+                "error_sci": spec.get("case_B_error_sci", "N/A"),
+            },
+            {
+                "module": "evaluate_pqpqpq_algebra [Case C Weyl-Heisenberg]",
+                "params": "PQ = omega*QP -> (PQ)^3 = omega^3 P^3 Q^3",
+                "status": "PASS" if (spec.get("case_C_weyl_cubic_phase_err", 1.0) < 1e-12 and spec.get("case_C_unitary")) else "FAIL",
+                "error_sci": spec.get("case_C_error_sci", "N/A"),
+            },
+        ])
+
+    for item in entries:
+        if item["status"] == "FAIL":
+            alerts.append({
+                "level": "CRITICAL",
+                "code": "INVARIANT_FAIL",
+                "message": f"[ALERT] {item['module']} failed check ({item['params']}) | error_sci={item['error_sci']}",
+            })
+
+    if evo.get("prime_weighted_active"):
+        alerts.append({
+            "level": "INFO",
+            "code": "PRIME_HARMONIC_ACTIVE",
+            "message": (
+                f"[NEED-TO-KNOW] Prime-weighted exponential sums S_k(t) active "
+                f"(S_0={evo.get('prime_harmonic_mod')}, error_sci={evo.get('error_sci')})"
+            ),
+        })
+
+    return {
+        "overall_status": "FAIL" if any(e["status"] == "FAIL" for e in entries) else "PASS",
+        "total_checks": len(entries),
+        "passed": sum(1 for e in entries if e["status"] == "PASS"),
+        "failed": sum(1 for e in entries if e["status"] == "FAIL"),
+        "entries": entries,
+        "alerts": alerts,
+    }
+
+# ============================================================================# 7. BIOLUMINESCENT PALETTE, OPENRGB HARDWARE BRIDGE, & WEBSOCKET SERVER# ============================================================================def bioluminescent_rgb(amp: float, strand: str, pulse_phase: float = 0.0, a_mask: int = 0) -> tuple[int, int, int]:
+    """
+    Maps 58-bit Weyl-Godel strands to deep-sea bioluminescent luciferin colors:
+      - GODEL Strange Loop : Radiant Golden-Amber  (#fde047)
+      - WEYL (+) Strand    : Luciferin Aqua-Cyan   (#00ffd5)
+      - SYMP (-) Strand    : Electric Magenta      (#d946ef)
+    """
+    mag = min(1.0, math.sqrt(abs(amp)))
+    breath = 0.78 + 0.22 * math.sin(pulse_phase + (popcount58(a_mask) * 0.45))
+    intensity = min(1.0, (0.35 + 0.65 * mag) * breath)
+
+    if strand == "GODEL":
+        r, g, b = 1.00, 0.88 + 0.12 * mag, 0.22 + 0.35 * mag
+    elif amp >= 0:
+        r, g, b = 0.05 + 0.25 * mag, 0.96 + 0.04 * mag, 0.86 + 0.14 * mag
+    else:
+        r, g, b = 0.92 + 0.08 * mag, 0.18 + 0.22 * mag, 0.98
+
+    return (
+        max(0, min(255, int(r * intensity * 255))),
+        max(0, min(255, int(g * intensity * 255))),
+        max(0, min(255, int(b * intensity * 255))),
+    )
+
+def sync_openrgb_hardware(top_nodes: list[dict], host: str = "127.0.0.1", port: int = 6742) -> bool:
+    """Pushes bioluminescent strand colors to local OpenRGB SDK Server if active."""
+    if OpenRGBClient is None or not top_nodes:
+        return False
+    try:
+        client = OpenRGBClient(host, port, name="Pure_METHAMATICS_58Bit")
+        for device in client.devices:
+            led_count = len(device.leds)
+            if led_count == 0:
+                continue
+            colors = []
+            for idx in range(led_count):
+                r, g, b = top_nodes[idx % len(top_nodes)]["rgb"]
+                colors.append(RGBColor(r, g, b))
+            device.set_colors(colors, fast=True)
+        return True
+    except Exception:
+        return False
+
+async def run_websocket_bridge(host: str = "0.0.0.0", port: int = 8765) -> None:
+    """
+    Streams live 58-bit Weyl-Godel, prime-weighted harmonic modulation, picosecond/femtosecond
+    timing, and contextual need-to-know alerts + aggregated error_sci telemetry over WebSockets.
+    """
+    if websockets is None:
+        print("Install 'websockets' (`pip install websockets`) to run the live WS server.")
+        return
+
+    hamiltonian = [
+        hermann_weyl_pack(1 << (f % 58), 1 << ((f + 21) % 58), (1 if i % 2 == 0 else -1) / PHI, f"Fib_{f}")
+        for i, f in enumerate([1, 2, 3, 5, 8, 13, 21, 34, 55])
+    ]
+    probe = hermann_weyl_pack(0x055555555555555, 0x0AAAAAAAAAAAAAA, 1.0, "Probe_0101")
+    state = {
+        "elapsed": 0.0,
+        "dt": 0.04,
+        "godel": True,
+        "prime_weighted": True,
+        "step": 0,
+        "prev_phase": "FORWARD",
+    }
+    clients = set()
+
+    def build_contextual_summary(reason: str) -> dict:
+        eq = compute_equatorial_light_transit()
+        pi_sec = compute_palindromic_pi_tail()
+        fib = verify_cassini_binet_fibonacci(5520)
+        spec = verify_spectral_and_algebraic_identities(prime_weighted=state["prime_weighted"])
+        evo = heisenberg_von_neumann_evolve(
+            hamiltonian,
+            probe,
+            dt=state["dt"],
+            steps=2,
+            godel_active=state["godel"],
+            pulse_phase=state["step"] * 0.25,
+            prime_weighted=state["prime_weighted"],
+        )
+        snapshot = {
+            "equatorial_light_transit": eq,
+            "dual_endian_palindromic_pi_tail": pi_sec,
+            "network_timing_checkpoints": [compute_network_timing(state["elapsed"])],
+            "weyl_hermite_godel_chain": {"evolution": evo},
+            "cassini_binet_fibonacci_5520": fib,
+            "spectral_and_algebraic_identities": spec,
+        }
+        error_log = build_aggregated_error_log(snapshot)
+        return {
+            "type": "CONTEXTUAL_ALERT",
+            "reason": reason,
+            "params": {
+                "elapsed_s": round(state["elapsed"], 3),
+                "dt": state["dt"],
+                "godel_active": state["godel"],
+                "prime_weighted": state["prime_weighted"],
+            },
+            "summary": (
+                f"[{reason}] prime_weighted={state['prime_weighted']} | "
+                f"S_0={evo['prime_harmonic_mod']} | <O(t)>={evo['expectation_O_t']} | "
+                f"Checks={error_log['passed']}/{error_log['total_checks']} PASS | "
+                f"Cassini error_sci={fib['error_sci']}"
+            ),
+            "error_log": error_log,
+        }
+
+    async def handler(ws):
+        clients.add(ws)
+        # Automatically push initial contextual summary on dashboard connection
+        await ws.send(json.dumps(build_contextual_summary("DASHBOARD_CONNECTED")))
+        try:
+            async for raw in ws:
+                cmd = json.loads(raw)
+                act = cmd.get("action")
+                trigger_reason = None
+
+                if act == "reset":
+                    state["elapsed"] = 0.0
+                    state["step"] = 0
+                    trigger_reason = "CYCLE_RESET"
+                elif act == "invert":
+                    state["dt"] = -state["dt"]
+                    trigger_reason = "TIME_INVERTED"
+                elif act == "toggle_godel":
+                    state["godel"] = not state["godel"]
+                    trigger_reason = f"GODEL_BRAID_{'ON' if state['godel'] else 'OFF'}"
+                elif act == "toggle_prime":
+                    state["prime_weighted"] = not state["prime_weighted"]
+                    trigger_reason = f"PRIME_WEIGHT_{'ON' if state['prime_weighted'] else 'OFF'}"
+                elif act == "set_prime" and "prime_weighted" in cmd:
+                    state["prime_weighted"] = bool(cmd["prime_weighted"])
+                    trigger_reason = f"PRIME_WEIGHT_{'ON' if state['prime_weighted'] else 'OFF'}"
+                elif act == "set_dt" and "dt" in cmd:
+                    state["dt"] = float(cmd["dt"])
+                    trigger_reason = f"DT_UPDATED_{state['dt']}"
+                elif act == "contextual_summary":
+                    trigger_reason = "NEED_TO_KNOW_SUMMARY_REQUEST"
+
+                if trigger_reason:
+                    alert_pkt = json.dumps(build_contextual_summary(trigger_reason))
+                    await asyncio.gather(*(c.send(alert_pkt) for c in list(clients)), return_exceptions=True)
+        finally:
+            clients.discard(ws)
+
+    print(f"[Pure M.E.T.H.A.M.A.T.I.C.S.] WebSocket Bridge listening on ws://{host}:{port}")
+    async with websockets.serve(handler, host, port):
+        while True:
+            state["elapsed"] = (state["elapsed"] + 0.1) % 360.0
+            state["step"] += 1
+            is_inv = state["elapsed"] > 180.0
+            curr_phase = "INVERSE_RETURN" if is_inv else "FORWARD"
+            eff_dt = (-1.0 if is_inv else 1.0) * abs(state["dt"])
+            pulse_phase = state["step"] * 0.25
+
+            timing = compute_network_timing(state["elapsed"])
+            evolution = heisenberg_von_neumann_evolve(
+                hamiltonian,
+                probe,
+                dt=eff_dt,
+                steps=2,
+                godel_active=state["godel"],
+                pulse_phase=pulse_phase,
+                prime_weighted=state["prime_weighted"],
+            )
+            sync_openrgb_hardware(evolution["top_nodes"])
+
+            # Automatically fire contextual alert when crossing the 180s midpoint reversal boundary
+            if curr_phase != state["prev_phase"]:
+                state["prev_phase"] = curr_phase
+                if clients:
+                    midpoint_alert = json.dumps(build_contextual_summary(f"BOUNDARY_CROSS_{curr_phase}"))
+                    await asyncio.gather(*(c.send(midpoint_alert) for c in list(clients)), return_exceptions=True)
+
+            if clients:
+                payload = json.dumps({
+                    "type": "TELEMETRY_FRAME",
+                    "title": "Pure M.E.T.H.A.M.A.T.I.C.S.",
+                    "step": state["step"],
+                    "prime_weighted": state["prime_weighted"],
+                    "godel_active": state["godel"],
+                    "timing": timing,
+                    "evolution": evolution,
+                })
+                await asyncio.gather(*(c.send(payload) for c in list(clients)), return_exceptions=True)
+            await asyncio.sleep(0.08)
+
+# ============================================================================# 8. SELF-CONTAINED WEBGL2 + WEBSOCKET DASHBOARD EXPORTER (--html)# ============================================================================WEBGL2_HTML_DASHBOARD = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pure M.E.T.H.A.M.A.T.I.C.S. — Bioluminescent 58-Bit Weyl-Gödel WebGL2</title>
+<style>
+  :root {
+    --bg: #02040a;
+    --panel: rgba(4, 12, 22, 0.86);
+    --border: rgba(0, 255, 213, 0.32);
+    --cyan: #00ffd5;
+    --violet: #d946ef;
+    --gold: #fde047;
+    --crimson: #fb7185;
+    --text: #ecfeff;
+    --muted: #67e8f9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 50% 45%, #041322 0%, #02050c 60%, #010206 100%);
+    color: var(--text);
+    font-family: "Courier New", ui-monospace, monospace;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+  }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  #hudTop {
+    position: fixed; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 14px; font-size: 12px; z-index: 10; flex-wrap: wrap; gap: 6px;
+  }
+  #alertBanner {
+    position: fixed; top: 58px; right: 12px; width: 420px; max-width: calc(100vw - 24px);
+    background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(12px);
+    border: 1px solid rgba(253, 224, 71, 0.65); border-radius: 8px;
+    padding: 10px 12px; font-size: 11px; z-index: 15;
+    box-shadow: 0 0 20px rgba(253, 224, 71, 0.22);
+    transition: opacity 0.25s ease;
+  }
+  #controls {
+    position: fixed; top: 58px; left: 12px; width: 330px;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 11px; z-index: 10;
+  }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button {
+    background: #0891b2; color: #ecfeff; border: 1px solid rgba(0,255,213,0.35);
+    border-radius: 4px; padding: 6px 8px; font-family: inherit; font-size: 10.5px; font-weight: bold; cursor: pointer;
+  }
+  button.gold { background: #854d0e; color: #fef08a; border-color: rgba(253,224,71,0.5); }
+  button.prime { background: #4c1d95; color: #f3e8ff; border-color: rgba(217,70,239,0.55); }
+  button.warn { background: #9f1239; border-color: rgba(251,113,133,0.45); }
+  #telemetryPanel {
+    position: fixed; bottom: 12px; left: 12px; right: 12px; height: 142px;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 12px; display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; gap: 10px; font-size: 10.5px; z-index: 10;
+  }
+  pre {
+    background: rgba(2, 6, 14, 0.92); border: 1px solid rgba(0,255,213,0.2);
+    border-radius: 4px; padding: 6px; overflow-y: auto; height: 102px;
+    color: var(--cyan); font-size: 10px; line-height: 1.35;
+  }
+  .ui-hidden #hudTop, .ui-hidden #controls, .ui-hidden #telemetryPanel, .ui-hidden #alertBanner { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="glCanvas"></canvas>
+<div id="hudTop" title="Double-click header to toggle zero-opacity HUD">
+  <div>
+    <strong style="color:var(--cyan);">Pure M.E.T.H.A.M.A.T.I.C.S.</strong> |
+    <span style="color:var(--gold);">BE |0101⟩ (0x5) ↔ LE |1010⟩ (0xA) | 58-BIT WEYL–GÖDEL BRAID</span>
+  </div>
+  <div id="metricsLine" style="color:var(--gold);">WS: Connecting to ws://127.0.0.1:8765...</div>
+</div>
+
+<div id="alertBanner">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+    <strong style="color:var(--gold);">⚡ NEED-TO-KNOW CONTEXTUAL ALERT TRIGGER</strong>
+    <span id="alertReason" style="color:var(--cyan);font-size:10px;">INIT</span>
+  </div>
+  <div id="alertText" style="color:var(--text);line-height:1.35;">Awaiting bridge handshake...</div>
+</div>
+
+<div id="controls">
+  <div style="color:var(--muted);">Lockstep Bridge & Prime-Harmonic Controls</div>
+  <div class="btn-grid">
+    <button class="prime" id="primeBtn" onclick="sendCmd('toggle_prime')">∑ Prime Weight: ON</button>
+    <button class="gold" id="godelBtn" onclick="sendCmd('toggle_godel')">∞ Gödel Braid: ON</button>
+    <button class="warn" onclick="sendCmd('invert')">⇄ Invert Time (-dt)</button>
+    <button onclick="sendCmd('contextual_summary')">🔔 Need-To-Know Summary</button>
+    <button onclick="sendCmd('reset')">↺ Reset Cycle (0s)</button>
+    <button onclick="document.body.classList.toggle('ui-hidden')">👁 Toggle 0-Opacity</button>
+  </div>
+</div>
+
+<div id="telemetryPanel">
+  <div><div style="color:var(--muted);margin-bottom:4px;">1:1:1:1 PICOSECOND & FEMTOSECOND TIMING</div><pre id="timingLog"></pre></div>
+  <div><div style="color:var(--muted);margin-bottom:4px;">LIVE 58-BIT WEYL–GÖDEL STRANDS (HEX a : b | AMP | RGB)</div><pre id="nodeList"></pre></div>
+  <div><div style="color:var(--muted);margin-bottom:4px;">AGGREGATED ERROR_SCI & VERIFICATION LOG</div><pre id="errorLogBox"></pre></div>
+</div>
+
+<script>
+const canvas = document.getElementById("glCanvas");
+const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+let liveNodes = [];
+let yaw = 0.5;
+
+const vs = gl.createShader(gl.VERTEX_SHADER);
+gl.shaderSource(vs, `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aCol; layout(location=2) in float aSize;
+uniform float uYaw; out vec3 vCol;
+void main() {
+  float c = cos(uYaw), s = sin(uYaw);
+  vec3 p = vec3(aPos.x*c - aPos.z*s, aPos.y, aPos.x*s + aPos.z*c);
+  gl_Position = vec4(p.x * 0.55, p.y * 0.65, p.z * 0.2, p.z + 4.2);
+  gl_PointSize = aSize; vCol = aCol;
+}`);
+gl.compileShader(vs);
+
+const fs = gl.createShader(gl.FRAGMENT_SHADER);
+gl.shaderSource(fs, `#version 300 es
+precision highp float;
+in vec3 vCol; out vec4 fragColor;
+void main() {
+  vec2 d = gl_PointCoord - 0.5; float r = length(d);
+  if (r > 0.5) discard;
+  float glow = exp(-r * r * 18.0);
+  fragColor = vec4(mix(vCol, vec3(1.0), glow * 0.6), smoothstep(0.5, 0.0, r));
+}`);
+gl.compileShader(fs);
+
+const prog = gl.createProgram();
+gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+const buf = gl.createBuffer();
+
+function popcountBig(hexStr) {
+  let v = BigInt(hexStr), c = 0;
+  while (v > 0n) { v &= v - 1n; c++; }
+  return c;
+}
+
+let ws;
+function connectWS() {
+  ws = new WebSocket("ws://127.0.0.1:8765");
+  ws.onopen = () => {
+    document.getElementById("metricsLine").textContent = "WS: LOCKED (ws://127.0.0.1:8765)";
+    sendCmd("contextual_summary");
+  };
+  ws.onmessage = ev => {
+    const data = JSON.parse(ev.data);
+    if (data.type === "CONTEXTUAL_ALERT") {
+      document.getElementById("alertReason").textContent = data.reason;
+      document.getElementById("alertText").textContent = data.summary;
+      if (data.error_log && data.error_log.entries) {
+        document.getElementById("errorLogBox").textContent =
+          `OVERALL: ${data.error_log.overall_status} (${data.error_log.passed}/${data.error_log.total_checks} PASS)\n` +
+          data.error_log.entries.map(e =>
+            `[${e.status}] ${e.module}: error_sci=${e.error_sci}`
+          ).join("\\n");
+      }
+      return;
+    }
+
+    const t = data.timing, e = data.evolution;
+    document.getElementById("primeBtn").textContent = `∑ Prime Weight: ${data.prime_weighted ? "ON" : "OFF"}`;
+    document.getElementById("godelBtn").textContent = `∞ Gödel Braid: ${data.godel_active ? "ON" : "OFF"}`;
+    document.getElementById("metricsLine").textContent =
+      `Step #${data.step} | t=${t.elapsed_s.toFixed(1)}s [${t.phase_direction}] | Prime=${data.prime_weighted ? "ON" : "OFF"} | Loops=${e.strange_loops}`;
+    document.getElementById("timingLog").textContent =
+      `Phase        : ${t.phase_direction} (eff=${t.effective_s.toFixed(2)}s)\n` +
+      `Picoseconds  : ${t.picoseconds.toLocaleString()} ps\n` +
+      `Femtoseconds : ${t.femtoseconds.toLocaleString()} fs\n` +
+      `Ticks/Dist   : ${t.ticks.toFixed(4)} ticks -> ${t.distance_km.toLocaleString()} km`;
+    document.getElementById("nodeList").textContent = e.top_nodes.slice(0, 8).map((n, i) =>
+      `#${i+1} [${n.a_hex}:${n.b_hex}] ${n.amp >= 0 ? "+" : ""}${n.amp.toFixed(5)} [${n.strand}] RGB(${n.rgb.join(",")})`
+    ).join("\\n");
+    liveNodes = e.top_nodes.map((n, idx) => {
+      const wA = popcountBig(n.a_hex), wB = popcountBig(n.b_hex);
+      const th = idx * GOLDEN_ANGLE + wA * 0.25;
+      const ph = ((wB % 19) / 19 - 0.5) * Math.PI;
+      const R = 1.4 + (wA / 58) * 1.1, r = 0.4 + (wB / 58) * 0.8;
+      return [
+        (R + r * Math.cos(ph)) * Math.cos(th),
+        r * Math.sin(ph) * 1.3,
+        (R + r * Math.cos(ph)) * Math.sin(th),
+        n.rgb[0] / 255, n.rgb[1] / 255, n.rgb[2] / 255,
+        14 + Math.min(28, Math.sqrt(Math.abs(n.amp)) * 32)
+      ];
+    });
+  };
+  ws.onclose = () => {
+    document.getElementById("metricsLine").textContent = "WS: Disconnected (Start Python with --serve)";
+    setTimeout(connectWS, 2000);
+  };
+}
+function sendCmd(action) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ action })); }
+document.getElementById("hudTop").addEventListener("dblclick", () => document.body.classList.toggle("ui-hidden"));
+
+function frame() {
+  if (canvas.width !== innerWidth || canvas.height !== innerHeight) { canvas.width = innerWidth; canvas.height = innerHeight; }
+  yaw += 0.005;
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  if (liveNodes.length > 0) {
+    const flat = new Float32Array(liveNodes.flat());
+    gl.useProgram(prog);
+    gl.uniform1f(gl.getUniformLocation(prog, "uYaw"), yaw);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, flat, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
+    gl.drawArrays(gl.POINTS, 0, liveNodes.length);
+  }
+  requestAnimationFrame(frame);
+}
+connectWS();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>"""
+
+def export_html_dashboard(filename: str = "pure_methamatics_webgl2.html") -> None:
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(WEBGL2_HTML_DASHBOARD)
+    print(f"[Pure M.E.T.H.A.M.A.T.I.C.S.] Exported WebGL2 lockstep dashboard -> {filename}")
+
+# ============================================================================# 9. UNIFIED CLI ENTRYPOINT# ============================================================================def run_full_audit(as_json: bool = False, prime_weighted: bool = True) -> None:
+    hamiltonian = [
+        hermann_weyl_pack(1 << (f % 58), 1 << ((f + 21) % 58), (1 if i % 2 == 0 else -1) / PHI, f"Fib_{f}")
+        for i, f in enumerate([1, 2, 3, 5, 8, 13, 21, 34, 55])
+    ]
+    frustration_edges = hermite_build_graph(hamiltonian)
+    probe = hermann_weyl_pack(0x055555555555555, 0x0AAAAAAAAAAAAAA, 1.0, "Probe_0101")
+
+    report = {
+        "title": "Pure M.E.T.H.A.M.A.T.I.C.S.",
+        "equatorial_light_transit": compute_equatorial_light_transit(),
+        "dual_endian_palindromic_pi_tail": compute_palindromic_pi_tail(),
+        "network_timing_checkpoints": [
+            compute_network_timing(t)
+            for t in [0, Decimal("21.184") / Decimal("1000"), 1, 60, 180, 240, 359, 360]
+        ],
+        "weyl_hermite_godel_chain": {
+            "generators": len(hamiltonian),
+            "hermite_frustration_edges": len(frustration_edges),
+            "evolution": heisenberg_von_neumann_evolve(
+                hamiltonian, probe, dt=0.04, steps=6, godel_active=True, prime_weighted=prime_weighted
+            ),
+        },
+        "cassini_binet_fibonacci_5520": verify_cassini_binet_fibonacci(5520),
+        "spectral_and_algebraic_identities": verify_spectral_and_algebraic_identities(prime_weighted=prime_weighted),
+    }
+    report["aggregated_error_log"] = build_aggregated_error_log(report)
+
+    if as_json:
+        print(json.dumps(report, indent=2))
+        return
+
+    print("================================================================================")
+    print("  Pure M.E.T.H.A.M.A.T.I.C.S. — COMPLETE COMPUTATIONAL & SPECTRAL AUDIT")
+    print("================================================================================")
+
+    eq = report["equatorial_light_transit"]
+    print(
+        f"\n[0] WGS-84 EQUATORIAL CIRCUMFERENCE LIGHT-TRANSIT [{eq['status']}] | error_sci={eq['error_sci']}\n"
+        f"    Params: a = {eq['semi_major_axis_m']} m, c = {eq['speed_of_light_ms']} m/s\n"
+        f"    circ = {eq['equatorial_circumference_m']:.6f} m ({eq['equatorial_circumference_km']:.6f} km)\n"
+        f"    t    = {eq['transit_time_s']:.12f} s | {eq['transit_time_ps']:.6f} ps (t*1e12) | {eq['transit_time_fs']:.3f} fs (t*1e15)"
+    )
+
+    pi_sec = report["dual_endian_palindromic_pi_tail"]
+    print(
+        f"\n[1] DUAL-ENDIAN & PALINDROMIC PI-TAIL [{pi_sec['status']}] | error_sci={pi_sec['error_sci']}\n"
+        f"    Params: BE {pi_sec['big_endian_0101']['bin']} (0x5) <-> LE {pi_sec['little_endian_1010']['bin']} (0xA) | "
+        f"XOR={pi_sec['complement_xor']} | P={pi_sec['z_parity_invariant']}"
+    )
+    for row in pi_sec["sequence"]:
+        print(
+            f"    Step {row['step']} [{row['direction']}] k={row['k']} | "
+            f"{row['exact_ratio']:11s} = {row['percent']:11.6f}% | pi/2 delta = {row['pi_half_tail_delta']:+.8f} | error_sci={row['error_sci']}"
+        )
+
+    print("\n[2] 1:1:1:1 PICOSECOND, FEMTOSECOND & NETWORK WAVE TIMING (0s -> 180s -> 360s)")
+    for row in report["network_timing_checkpoints"]:
+        print(
+            f"    [{row['status']}] t={row['elapsed_s']:6.3f}s [{row['phase_direction']:14s}] | "
+            f"ps={row['picoseconds']:15d} | fs={row['femtoseconds']:18d} | "
+            f"dist={row['distance_km']:12.3f} km | error_sci={row['error_sci']}"
+        )
+
+    chain = report["weyl_hermite_godel_chain"]
+    evo = chain["evolution"]
+    print(
+        f"\n[3] 58-BIT WEYL-HERMITE & GODEL GOLDEN BRAID [{evo['status']}] | prime_weighted={evo['prime_weighted_active']} | "
+        f"Edges={chain['hermite_frustration_edges']} | Nodes={evo['active_weyl_nodes']} | Loops={evo['strange_loops']} | "
+        f"<O(t)>={evo['expectation_O_t']} | error_sci={evo['error_sci']}"
+    )
+    for node in evo["top_nodes"][:6]:
+        print(
+            f"    [{node['a_hex']} : {node['b_hex']}] amp={node['amp']:+.8f} "
+            f"strand={node['strand']:5s} rgb={node['rgb']}"
+        )
+
+    fib = report["cassini_binet_fibonacci_5520"]
+    print(
+        f"\n[4] CASSINI-BINET FIBONACCI [{fib['status']}] (n={fib['n']}) | Digits={fib['F_n_digits']} | "
+        f"ExactCassini={fib['cassini_identity_exact']} | error_sci={fib['error_sci']}"
+    )
+
+    spec = report["spectral_and_algebraic_identities"]
+    if "palindromic_A1_hermitian" in spec:
+        print(f"\n[5] SPECTRAL & ALGEBRAIC IDENTITIES [{spec['status']}]")
+        print(f"    *-Palindromic A1 Hermitian: {spec['palindromic_A1_hermitian']} (prime_weighted={spec['palindromic_prime_weighted']}) | error_sci={spec['palindromic_error_sci']}")
+        print(f"    Hamiltonian H=JM symmetry:  H_ham={spec['operator_H_hamiltonian']} | sym_error_sci={spec['hamiltonian_sym_error_sci']} | cayley_error_sci={spec['cayley_j_error_sci']}")
+        print(f"    (pq)^3=A [Case A Adjoint]:  Hermitian={spec['case_A_adjoint_hermitian']} | Spectrum={spec['case_A_spectrum']} | error_sci={spec['case_A_error_sci']}")
+        print(f"    (pq)^3=A [Case B Inverse]:  ||A - I|| error_sci={spec['case_B_error_sci']}")
+        print(f"    (pq)^3=A [Case C Weyl-H]:   Unitary={spec['case_C_unitary']} | error_sci={spec['case_C_error_sci']}")
+
+    err_log = report["aggregated_error_log"]
+    print("\n================================================================================")
+    print(f"  AGGREGATED TELEMETRY ERROR LOG — OVERALL: [{err_log['overall_status']}] ({err_log['passed']}/{err_log['total_checks']} PASS)")
+    print("================================================================================")
+    for entry in err_log["entries"]:
+        print(f"  [{entry['status']:4s}] {entry['module']:44s} | error_sci={entry['error_sci']} | {entry['params']}")
+    for alert in err_log["alerts"]:
+        print(f"  {alert['message']}")
+
+if __name__ == "__main__":
+    use_prime = "--no-prime" not in sys.argv
+    if "--serve" in sys.argv:
+        asyncio.run(run_websocket_bridge())
+    elif "--html" in sys.argv:
+        export_html_dashboard()
+    else:
+        run_full_audit(as_json="--json" in sys.argv, prime_weighted=use_prime)
+
+

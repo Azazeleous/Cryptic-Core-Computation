@@ -1,5 +1,49 @@
 [
   {
+    "batchId": "BATCH-MXWUPGOC-8C67",
+    "railPreference": "both",
+    "submittedCount": 500,
+    "newlyAcceptedCount": 172,
+    "duplicateSkippedCount": 328,
+    "rejectedCount": 0,
+    "totalVerifiedTau": 0,
+    "railReceipts": [],
+    "settledAt": "2026-12-21T05:45:21.333Z"
+  },
+  {
+    "batchId": "BATCH-MXWUIOPV-E8FA",
+    "railPreference": "both",
+    "submittedCount": 500,
+    "newlyAcceptedCount": 207,
+    "duplicateSkippedCount": 293,
+    "rejectedCount": 0,
+    "totalVerifiedTau": 0,
+    "railReceipts": [],
+    "settledAt": "2026-12-21T05:40:05.164Z"
+  },
+  {
+    "batchId": "BATCH-MXWT4G9Z-302E",
+    "railPreference": "both",
+    "submittedCount": 500,
+    "newlyAcceptedCount": 215,
+    "duplicateSkippedCount": 285,
+    "rejectedCount": 0,
+    "totalVerifiedTau": 0,
+    "railReceipts": [],
+    "settledAt": "2026-12-21T05:01:01.426Z"
+  },
+  {
+    "batchId": "BATCH-MXWT05MF-3181",
+    "railPreference": "both",
+    "submittedCount": 336,
+    "newlyAcceptedCount": 336,
+    "duplicateSkippedCount": 0,
+    "rejectedCount": 0,
+    "totalVerifiedTau": 0,
+    "railReceipts": [],
+    "settledAt": "2026-12-21T04:57:40.993Z"
+  },
+  {
     "batchId": "BATCH-MX6BLIOJ-8495",
     "railPreference": "stripe",
     "submittedCount": 2,

@@ -1,37 +1,27 @@
-# GAIA / NEXUS · 4D Sierpinski & Golden Spiral Engine
-### High-Performance Web Workers PoW Mining, ZK-Fold IVC Accumulator, and V5 Geodesic Lattice
+# NEXUS Persistent Browser 1.0.0
 
-Tailored for **macOS Big Sur 11.7.1** and modern browser/Node.js runtimes.
+Local stdio MCP server providing a retained Playwright Chromium profile and a durable API/action ledger.
 
-## System Architecture
-- **Web Worker PoW Mining**: Dynamic adaptive time-sliced Web Worker threads running unrolled SHA-256d hashing with automatic batch-size scaling and CPU/frame rate throttling (tailored for macOS Big Sur 11.7.1 WebKit/Safari/Chrome thread scheduling).
-- **ZK-Fold IVC Accumulator**: Incremental Verifiable Computation accumulator with 4D vector states and $M_{31}$ Mersenne field arithmetic.
-- **V₅ Geodesic Lattice**: 1,250-node quantum-safe spatial manifold with Manhattan geodesic routing and sparse-fusion memory bands.
-- **Zero-Trust Genesis & Creed of Admittance**: Formal cryptographic attestation gate (`ADMIT(x) = A ∧ C ∧ V ∧ B ∧ P`) with HMAC signature protection and peer quarantine logging.
+## Install runtime
 
----
+Requirements: Node.js 20+, npm, and a machine where the ChatGPT/Codex host can launch local stdio MCP processes.
 
-## One-Click Install & Run (macOS Big Sur 11.7.1)
-
-### Option 1: Automated Shell Script
-Open Terminal and run:
 ```bash
-chmod +x install.sh
-./install.sh
-npm run dev
-```
-
-### Option 2: Manual Steps
-```bash
-# 1. Install dependencies
+cd /path/to/nexus-persistent-browser
 npm install
-
-# 2. Start the development server (runs on http://localhost:3000)
-npm run dev
+npx playwright install chromium
+node server/index.js
 ```
 
-### Option 3: Production Build & Start
-```bash
-npm run build
-npm start
-```
+Configure the host to load this plugin's `mcp.json`. The process stores profile state in `~/.nexus-browser/profile` and audit records in `~/.nexus-browser/api-ledger.sqlite`. Override paths with `NEXUS_BROWSER_HOME`, `NEXUS_BROWSER_PROFILE`, and `NEXUS_BROWSER_LEDGER`. Set `NEXUS_BROWSER_HEADLESS=0` to request a visible Chromium window where the host environment supports it.
+
+## MCP tools
+
+- `browser_open`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_back`, `browser_tabs`
+- `api_log_query`, `api_log_verify`
+
+The ledger records tool name, timestamp, redacted request metadata, outcome, previous hash, and event hash. It does not record passwords or typed field contents. This is a local audit log, not a remote API gateway and not proof of server-side completion.
+
+## Boundaries
+
+The plugin package does not itself deploy a cloud browser or start a local runtime. A compatible desktop/Codex host must launch the stdio server. ChatGPT mobile/web cannot directly control a browser on another device through this local package without a separately hosted, authenticated MCP endpoint. Keep the profile and ledger private; they may contain sensitive session state.

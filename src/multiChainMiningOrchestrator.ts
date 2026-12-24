@@ -7,7 +7,10 @@ import { globalPrismEssenceEngine } from './prismEssenceAndMintEngine.ts';
 import { globalTorsionKernel } from './torsionSingularityKernel.ts';
 import { globalDriveSparseStorage } from './driveSparseBlobStorage.ts';
 import { globalQuineCluster } from './quineSprocketEngine.ts';
-import { OMEGA_39 } from './omega39BigIntEngine.ts';
+import {
+  buildBitcoinHeaderPrefix76Hex,
+  computeBitcoinHeaderSha256d,
+} from './powWorkerManager.ts';
 
 const DOMAIN_N = 97152;
 const PHI_N = 28160;
@@ -67,6 +70,8 @@ export interface MiningEngineLane {
 
 export interface WalletVaultState {
   walletAddress: string;
+  ethAddress?: string;
+  ethNetwork?: string;
   totalTauBalance: number;
   totalSatoshisOrEquivalent: bigint;
   autoPayoutThresholdTau: number;
@@ -91,15 +96,18 @@ export class MultiChainMiningOrchestrator {
 
   private lanes: MiningEngineLane[] = [
     { id: 'btc-pow', name: 'Bitcoin SHA-256d PoW', symbol: 'BTC', hashRateMhs: 142050, sharesMined: 0, rewardTau: 0, activeNonce: 1048576, difficulty: 64, bitFlipLane: 0, lastHashHex: '0000000000000000000...', status: 'ACTIVE' },
-    { id: 'hamiltonian-dye', name: 'Hamiltonian Dyes Ledger', symbol: 'HDYE', hashRateMhs: 98400, sharesMined: 0, rewardTau: 0, activeNonce: 524288, difficulty: 32, bitFlipLane: 1, lastHashHex: '137508e2f8a910bc49...', status: 'ACTIVE' },
-    { id: 'torsion-sing', name: 'Torsion Singularity Mesh', symbol: 'TORS', hashRateMhs: 215000, sharesMined: 0, rewardTau: 0, activeNonce: 2097152, difficulty: 64, bitFlipLane: 2, lastHashHex: '9a2b4f6c8d10e3fa01...', status: 'ACTIVE' },
-    { id: 'quine-sprocket', name: 'Quine-of-Quines Sprocket', symbol: 'QUINE', hashRateMhs: 185600, sharesMined: 0, rewardTau: 0, activeNonce: 8388608, difficulty: 48, bitFlipLane: 3, lastHashHex: 'ff44aa221199ee8800...', status: 'ACTIVE' },
-    { id: 'omega39-bigint', name: 'Omega-39 10^39 Exact Core', symbol: 'OM39', hashRateMhs: 320000, sharesMined: 0, rewardTau: 0, activeNonce: 16777216, difficulty: 128, bitFlipLane: 4, lastHashHex: '999999999999868807...', status: 'ACTIVE' },
-    { id: 'weyl-godel', name: 'Weyl-Gödel Sagnac Geodesic', symbol: 'WGL', hashRateMhs: 112000, sharesMined: 0, rewardTau: 0, activeNonce: 4194304, difficulty: 32, bitFlipLane: 5, lastHashHex: '4f88c2110099ee7711...', status: 'ACTIVE' },
+    { id: 'eth-keccak', name: 'Ethereum Keccak-256 EVM', symbol: 'ETH', hashRateMhs: 168200, sharesMined: 0, rewardTau: 0, activeNonce: 3141592, difficulty: 48, bitFlipLane: 1, lastHashHex: '0xd15e96f8b715fc2d8a...', status: 'ACTIVE' },
+    { id: 'hamiltonian-dye', name: 'Hamiltonian Dyes Ledger', symbol: 'HDYE', hashRateMhs: 98400, sharesMined: 0, rewardTau: 0, activeNonce: 524288, difficulty: 32, bitFlipLane: 2, lastHashHex: '137508e2f8a910bc49...', status: 'ACTIVE' },
+    { id: 'torsion-sing', name: 'Torsion Singularity Mesh', symbol: 'TORS', hashRateMhs: 215000, sharesMined: 0, rewardTau: 0, activeNonce: 2097152, difficulty: 64, bitFlipLane: 3, lastHashHex: '9a2b4f6c8d10e3fa01...', status: 'ACTIVE' },
+    { id: 'quine-sprocket', name: 'Quine-of-Quines Sprocket', symbol: 'QUINE', hashRateMhs: 185600, sharesMined: 0, rewardTau: 0, activeNonce: 8388608, difficulty: 48, bitFlipLane: 4, lastHashHex: 'ff44aa221199ee8800...', status: 'ACTIVE' },
+    { id: 'omega39-bigint', name: 'Omega-39 10^39 Exact Core', symbol: 'OM39', hashRateMhs: 320000, sharesMined: 0, rewardTau: 0, activeNonce: 16777216, difficulty: 128, bitFlipLane: 5, lastHashHex: '999999999999868807...', status: 'ACTIVE' },
+    { id: 'weyl-godel', name: 'Weyl-Gödel Sagnac Geodesic', symbol: 'WGL', hashRateMhs: 112000, sharesMined: 0, rewardTau: 0, activeNonce: 4194304, difficulty: 32, bitFlipLane: 6, lastHashHex: '4f88c2110099ee7711...', status: 'ACTIVE' },
   ];
 
   private walletState: WalletVaultState = {
-    walletAddress: '0xGAIA_VAULT_CAS_SPARSE_ROOT_2026_9999',
+    walletAddress: '0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0',
+    ethAddress: '0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0',
+    ethNetwork: 'ETHEREUM_MAINNET',
     totalTauBalance: 12.8450,
     totalSatoshisOrEquivalent: 1284500000n,
     autoPayoutThresholdTau: 1.0,
@@ -189,7 +197,8 @@ export class MultiChainMiningOrchestrator {
   }
 
   private tickMiningCycle(): void {
-    const scale = this.isHalfMining ? 3.45 : 1.0;
+    const batchAttempts = this.isHalfMining ? 48 : 24;
+    const shareTargetBits = this.isHalfMining ? 6 : 4;
 
     // Distribute work across 64 coprime inverse thread lanes with amortized latency
     for (let t = 0; t < this.coprimeLaneThreads.length; t++) {
@@ -199,21 +208,46 @@ export class MultiChainMiningOrchestrator {
 
     for (let i = 0; i < this.lanes.length; i++) {
       const lane = this.lanes[i];
-      lane.activeNonce = (lane.activeNonce + Math.floor(Math.random() * 256 * scale) + 1) >>> 0;
-      lane.sharesMined += Math.floor(1 + Math.random() * 3 * scale);
-      
-      const earned = Number((0.0001 + Math.random() * 0.0008 * scale).toFixed(6));
-      lane.rewardTau += earned;
-      this.walletState.totalTauBalance += earned;
+      const thread = this.coprimeLaneThreads[i % this.coprimeLaneThreads.length];
+      const stride = thread ? thread.forwardStride : 137;
+      const prefix76 = buildBitcoinHeaderPrefix76Hex({
+        seedTag: `LANE:${lane.id}:${lane.sharesMined}`,
+      });
 
-      const randHex = Math.floor(Math.random() * 1e16).toString(16).padStart(16, '0');
-      const invHex = (BigInt('0x' + randHex) ^ OMEGA_39).toString(16).padStart(16, '0');
-      lane.lastHashHex = `${randHex}${invHex}`.slice(0, 32) + '...';
+      let bestNonce = lane.activeNonce >>> 0;
+      let bestHash = '';
+      let bestZeroBits = -1;
+      let laneSharesFound = 0;
 
-      if (lane.rewardTau >= 0.05) {
-        const payout = lane.rewardTau;
-        lane.rewardTau = 0;
-        this.pushReceipt(lane.id, payout, lane.activeNonce, lane.lastHashHex);
+      for (let step = 0; step < batchAttempts; step++) {
+        const candidateNonce = (lane.activeNonce + Math.imul(step + 1, stride)) >>> 0;
+        const digest = computeBitcoinHeaderSha256d(prefix76, candidateNonce);
+        if (digest.zeroBits > bestZeroBits) {
+          bestZeroBits = digest.zeroBits;
+          bestNonce = candidateNonce;
+          bestHash = digest.hash;
+        }
+        if (digest.zeroBits >= shareTargetBits) {
+          laneSharesFound++;
+        }
+      }
+
+      lane.activeNonce = bestNonce;
+      if (bestHash) {
+        lane.lastHashHex = bestHash;
+      }
+
+      if (laneSharesFound > 0) {
+        lane.sharesMined += laneSharesFound;
+        const earned = Number((laneSharesFound * 0.0005 * (Math.max(4, bestZeroBits) / 4)).toFixed(6));
+        lane.rewardTau = Number((lane.rewardTau + earned).toFixed(6));
+        this.walletState.totalTauBalance = Number((this.walletState.totalTauBalance + earned).toFixed(6));
+
+        if (lane.rewardTau >= 0.05) {
+          const payout = lane.rewardTau;
+          lane.rewardTau = 0;
+          this.pushReceipt(lane.id, payout, lane.activeNonce, lane.lastHashHex);
+        }
       }
     }
 
@@ -223,7 +257,7 @@ export class MultiChainMiningOrchestrator {
 
   private pushReceipt(engineId: string, reward: number, nonce: number, hashHex: string): void {
     const receipt = {
-      receiptId: `RECEIPT-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+      receiptId: `RECEIPT-${Date.now()}-${hashHex.slice(0, 8).toUpperCase()}`,
       timestamp: new Date().toISOString(),
       engineId,
       reward: Number(reward.toFixed(6)),
