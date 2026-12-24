@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import {
-  ResponsiveContainer,
   AreaChart,
   Area,
   LineChart,
@@ -10,6 +9,7 @@ import {
   CartesianGrid,
   Tooltip,
 } from 'recharts';
+import { SafeResponsiveChart } from './SafeResponsiveChart';
 import {
   Cpu,
   HardDrive,
@@ -478,8 +478,7 @@ export const SystemResourceMonitor: React.FC<SystemResourceMonitorProps> = ({
                   <span className="text-amber-400">Latency ms</span>
                 </div>
               </div>
-              <div className="h-80 w-full">
-                <ResponsiveContainer width="100%" height="100%">
+              <SafeResponsiveChart className="h-80 w-full" minHeight={320}>
                   <LineChart data={visibleSamples} margin={{ top: 8, right: 16, left: -10, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                     <XAxis dataKey="time" stroke="#64748b" tick={{ fontSize: 11 }} minTickGap={24} />
@@ -525,8 +524,7 @@ export const SystemResourceMonitor: React.FC<SystemResourceMonitorProps> = ({
                       isAnimationActive={false}
                     />
                   </LineChart>
-                </ResponsiveContainer>
-              </div>
+              </SafeResponsiveChart>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -538,8 +536,7 @@ export const SystemResourceMonitor: React.FC<SystemResourceMonitorProps> = ({
                     {latest ? `${latest.cpuPct.toFixed(1)}%` : '—'}
                   </span>
                 </div>
-                <div className="h-52 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
+                <SafeResponsiveChart className="h-52 w-full" minHeight={208}>
                     <AreaChart data={visibleSamples} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
                       <defs>
                         <linearGradient id="cpuFill" x1="0" y1="0" x2="0" y2="1">
@@ -569,8 +566,7 @@ export const SystemResourceMonitor: React.FC<SystemResourceMonitorProps> = ({
                         isAnimationActive={false}
                       />
                     </AreaChart>
-                  </ResponsiveContainer>
-                </div>
+                </SafeResponsiveChart>
               </div>
 
               {/* RAM Area Chart */}
@@ -581,8 +577,7 @@ export const SystemResourceMonitor: React.FC<SystemResourceMonitorProps> = ({
                     {latest ? `${latest.ramPct.toFixed(1)}% (${latest.ramUsedGb.toFixed(2)} GB)` : '—'}
                   </span>
                 </div>
-                <div className="h-52 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
+                <SafeResponsiveChart className="h-52 w-full" minHeight={208}>
                     <AreaChart data={visibleSamples} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
                       <defs>
                         <linearGradient id="ramFill" x1="0" y1="0" x2="0" y2="1">
@@ -612,8 +607,7 @@ export const SystemResourceMonitor: React.FC<SystemResourceMonitorProps> = ({
                         isAnimationActive={false}
                       />
                     </AreaChart>
-                  </ResponsiveContainer>
-                </div>
+                </SafeResponsiveChart>
               </div>
 
               {/* Network Latency Area Chart (Full Width Below) */}
@@ -627,8 +621,7 @@ export const SystemResourceMonitor: React.FC<SystemResourceMonitorProps> = ({
                     {latest ? `${latest.latencyMs.toFixed(1)} ms · Jitter ±${latest.jitterMs.toFixed(1)} ms` : '—'}
                   </span>
                 </div>
-                <div className="h-52 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
+                <SafeResponsiveChart className="h-52 w-full" minHeight={208}>
                     <AreaChart data={visibleSamples} margin={{ top: 6, right: 12, left: -12, bottom: 0 }}>
                       <defs>
                         <linearGradient id="latFill" x1="0" y1="0" x2="0" y2="1">
@@ -667,8 +660,7 @@ export const SystemResourceMonitor: React.FC<SystemResourceMonitorProps> = ({
                         isAnimationActive={false}
                       />
                     </AreaChart>
-                  </ResponsiveContainer>
-                </div>
+                </SafeResponsiveChart>
               </div>
             </div>
           )}

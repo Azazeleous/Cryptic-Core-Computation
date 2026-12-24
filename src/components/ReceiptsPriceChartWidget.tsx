@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
+import { SafeResponsiveChart } from './SafeResponsiveChart';
 import { crypticKernel } from '../engine/crypticKernel';
 
 interface PriceHistoryPoint {
@@ -87,18 +88,16 @@ export function ReceiptsPriceChartWidget() {
           <span>Asset Valuation Feed (BTC, ETH, TAU)</span>
           <span className="text-cyan-400">Live Recharts Feed</span>
         </div>
-        <div className="w-full h-24">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={historyData} margin={{ top: 5, right: 5, left: -15, bottom: 0 }}>
-              <XAxis dataKey="timeLabel" stroke="#64748b" tick={{ fontSize: 8, fill: '#94a3b8' }} interval="preserveStartEnd" />
-              <YAxis stroke="#64748b" tick={{ fontSize: 8, fill: '#94a3b8' }} domain={['auto', 'auto']} tickFormatter={(v) => `$${Number(v).toFixed(0)}`} />
-              <Tooltip contentStyle={{ backgroundColor: '#020617', borderColor: '#10b981', borderRadius: '6px', fontSize: '10px', color: '#e2e8f0' }} />
-              <Line type="monotone" dataKey="btc" stroke="#f59e0b" strokeWidth={1.5} dot={false} name="BTC ($)" />
-              <Line type="monotone" dataKey="eth" stroke="#3b82f6" strokeWidth={1.5} dot={false} name="ETH ($)" />
-              <Line type="monotone" dataKey="tau" stroke="#10b981" strokeWidth={1.5} dot={false} name="TAU ($)" />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        <SafeResponsiveChart className="w-full h-24" minHeight={96}>
+          <LineChart data={historyData} margin={{ top: 5, right: 5, left: -15, bottom: 0 }}>
+            <XAxis dataKey="timeLabel" stroke="#64748b" tick={{ fontSize: 8, fill: '#94a3b8' }} interval="preserveStartEnd" />
+            <YAxis stroke="#64748b" tick={{ fontSize: 8, fill: '#94a3b8' }} domain={['auto', 'auto']} tickFormatter={(v) => `$${Number(v).toFixed(0)}`} />
+            <Tooltip contentStyle={{ backgroundColor: '#020617', borderColor: '#10b981', borderRadius: '6px', fontSize: '10px', color: '#e2e8f0' }} />
+            <Line type="monotone" dataKey="btc" stroke="#f59e0b" strokeWidth={1.5} dot={false} name="BTC ($)" />
+            <Line type="monotone" dataKey="eth" stroke="#3b82f6" strokeWidth={1.5} dot={false} name="ETH ($)" />
+            <Line type="monotone" dataKey="tau" stroke="#10b981" strokeWidth={1.5} dot={false} name="TAU ($)" />
+          </LineChart>
+        </SafeResponsiveChart>
       </div>
 
       <div className="flex items-center justify-between text-[9px] bg-slate-950/70 px-2 py-1 rounded border border-slate-800 font-mono">

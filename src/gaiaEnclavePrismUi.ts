@@ -15,11 +15,9 @@ export function initGaiaEnclavePrismUi() {
     ? window.location.origin
     : 'https://ais-dev-q2sec7fnqvkkaksrgnd2ga-697850819377.us-east1.run.app';
 
-  // 1. Add tab button to nav
+  // 1. Add tab button to nav only if not already declared in index.html
   const nav = document.querySelector('#main-hud nav');
-  if (nav) {
-    nav.classList.remove('grid-cols-10');
-    nav.classList.add('grid-cols-11');
+  if (nav && !nav.querySelector('[data-tab="enclave"]')) {
     const tabBtn = document.createElement('button');
     tabBtn.className = 'tab-btn py-2.5 text-slate-400 hover:text-slate-200';
     tabBtn.setAttribute('data-tab', 'enclave');

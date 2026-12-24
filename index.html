@@ -161,7 +161,7 @@
     <div class="relative flex flex-wrap items-center gap-2 pointer-events-auto">
       <!-- Featured Opt-In Gemini Live Voice Orb -->
       <div class="glass rounded-xl px-2.5 py-1.5 flex items-center gap-2 border border-sky-400/40 shadow-[0_0_20px_rgba(56,189,248,0.18)]">
-        <button id="btn-voice-orb" type="button" title="Opt-In Mic: Open Gemini Live Voice Co-Pilot (gemini-3.8-live)" class="relative w-8 h-8 rounded-full bg-gradient-to-tr from-sky-500/30 via-cyan-400/30 to-indigo-500/30 border border-sky-300/60 flex items-center justify-center transition-all hover:scale-105 cursor-pointer">
+        <button id="btn-voice-orb" type="button" title="Opt-In Mic: Open Gemini Live Voice Co-Pilot (gemini-4-live)" class="relative w-8 h-8 rounded-full bg-gradient-to-tr from-sky-500/30 via-cyan-400/30 to-indigo-500/30 border border-sky-300/60 flex items-center justify-center transition-all hover:scale-105 cursor-pointer">
           <span id="voice-orb-ring" class="absolute inset-0 rounded-full border-2 border-sky-400/50 transition-transform duration-150"></span>
           <svg class="w-4 h-4 text-sky-200 relative z-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
@@ -172,7 +172,7 @@
         </button>
         <div class="mono text-[10px] leading-tight pr-1">
           <div class="flex items-center gap-1.5">
-            <span class="text-sky-200 font-semibold">VOICE · 3.8 LIVE</span>
+            <span class="text-sky-200 font-semibold">VOICE · 4 LIVE</span>
             <span id="voice-orb-status" class="px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 text-[8.5px] border border-slate-700">IDLE</span>
           </div>
           <div id="voice-orb-substatus" class="text-[8.5px] text-slate-400 truncate max-w-[185px]">Mic off · Opt-in via WAKE · Text: gemini-4-hydrogen</div>
@@ -184,16 +184,16 @@
       <!-- Voice Live Popover Console -->
       <div id="voice-orb-popover" class="hidden absolute right-0 top-14 w-[380px] max-w-[calc(100vw-24px)] glass rounded-2xl p-3 space-y-2 border border-sky-400/40 shadow-2xl z-30 mono text-[10px]">
         <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
-          <span class="text-sky-300 font-semibold uppercase tracking-wider">Opt-In Gemini 3.8 Live Voice &amp; Vibe Co-Pilot</span>
+          <span class="text-sky-300 font-semibold uppercase tracking-wider">Opt-In Gemini 4 Live Voice &amp; Vibe Co-Pilot</span>
           <button id="btn-voice-seed" type="button" class="px-1.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 text-[8.5px]">SYNC SEED</button>
         </div>
         <div class="grid grid-cols-3 gap-1.5 text-[9px]">
           <label class="space-y-0.5">
             <span class="text-slate-400 block text-[8px]">MODULATION</span>
             <select id="sel-voice-model" class="w-full bg-slate-950 border border-slate-700 rounded px-1 py-1 text-sky-200 outline-none">
-              <option value="auto" selected>AUTO (3.8 LIVE)</option>
-              <option value="fast">3.8 LIVE FAST</option>
-              <option value="extended">3.8 EXTENDED</option>
+              <option value="auto" selected>AUTO (4 LIVE)</option>
+              <option value="fast">4 LIVE FAST</option>
+              <option value="extended">4 LIVE THINKING</option>
             </select>
           </label>
           <label class="space-y-0.5">
@@ -223,7 +223,7 @@
           <span id="voice-seed-preview" class="text-[8px] text-slate-400 truncate max-w-[115px]">seed: pending</span>
         </div>
         <div id="voice-live-transcripts" class="bg-slate-950 rounded border border-slate-800 p-2 h-36 overflow-y-auto custom-scroll space-y-1 text-[9px]">
-          <div class="text-slate-500">Microphone is OFF by default. Unlock AI Auth, then click WAKE (opt-in) to stream audio to gemini-3.8-live (text tools use gemini-4-hydrogen).</div>
+          <div class="text-slate-500">Microphone is OFF by default. Unlock AI Auth, then click WAKE (opt-in) to stream audio to gemini-4-live (text tools use gemini-4-hydrogen).</div>
         </div>
         <div class="flex gap-1.5">
           <input id="voice-quick-input" type="text" placeholder="Talk or type e.g. 'Optimize pool yield' or 'Match vibe song for Alexa'…" class="flex-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[9.5px] text-slate-100 outline-none focus:border-sky-400">
@@ -234,21 +234,33 @@
       <!-- In-Memory Operator AI Session Gate -->
       <div class="relative">
         <button id="btn-ai-auth-toggle" type="button" title="Sign in for /ai/* and /ai/live session token (in-memory only)" class="mono text-[10px] px-2.5 py-1.5 rounded-xl glass border border-amber-400/45 text-amber-200 hover:border-amber-300 font-semibold transition">AUTH: LOCKED</button>
-        <div id="ai-auth-popover" class="hidden absolute right-0 top-11 w-[290px] max-w-[calc(100vw-24px)] glass rounded-2xl p-3 space-y-2 border border-amber-400/45 shadow-2xl z-30 mono text-[9.5px]">
+        <div id="ai-auth-popover" class="hidden absolute right-0 top-11 w-[310px] max-w-[calc(100vw-24px)] glass rounded-2xl p-3 space-y-2 border border-amber-400/45 shadow-2xl z-30 mono text-[9.5px]">
           <div class="flex items-center justify-between border-b border-slate-800 pb-1">
-            <span class="text-amber-300 font-semibold uppercase tracking-wider">AI &amp; Live Session Auth</span>
+            <span class="text-amber-300 font-semibold uppercase tracking-wider">JSON Login Credentials</span>
             <span class="text-[8px] text-slate-400">IN-MEMORY BEARER</span>
           </div>
           <div class="text-[8.5px] text-slate-300 leading-snug">
-            All /ai/* HTTP &amp; /ai/live WS endpoints require a server-signed session token held in JS memory only.
+            Enter all 3 credential lines (Name, Email, Passcode) to unlock server-signed in-memory session auth.
           </div>
-          <input id="ai-auth-operator-input" type="text" value="operator@gaia" placeholder="Operator label / email…" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white text-[9.5px] outline-none">
-          <input id="ai-auth-passcode-input" type="password" placeholder="Optional GAIA_ADMIN_PASSCODE (if configured)…" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white text-[9.5px] outline-none">
-          <div class="flex gap-1.5">
-            <button id="btn-ai-auth-unlock" type="button" class="flex-1 py-1.5 rounded bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-100 border border-emerald-400/50 font-semibold">UNLOCK AI SESSION</button>
-            <button id="btn-ai-auth-logout" type="button" class="hidden px-2.5 py-1.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 font-semibold">LOCK</button>
-          </div>
-          <div id="ai-auth-status-msg" class="text-[8.5px] text-slate-400 break-words">Session locked. Unlock or sign in with Google below.</div>
+          <form id="ai-auth-form" class="space-y-1.5" autocomplete="off">
+            <div class="space-y-0.5">
+              <label for="ai-auth-name-input" class="block text-[8.5px] text-slate-400 uppercase tracking-wide">Line 1 · Name</label>
+              <input id="ai-auth-name-input" type="text" placeholder="Type operator name…" autocomplete="off" required class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded px-2 py-1 text-white text-[9.5px] outline-none">
+            </div>
+            <div class="space-y-0.5">
+              <label for="ai-auth-email-input" class="block text-[8.5px] text-slate-400 uppercase tracking-wide">Line 2 · Email</label>
+              <input id="ai-auth-email-input" type="email" placeholder="Type operator email…" autocomplete="off" required class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded px-2 py-1 text-white text-[9.5px] outline-none">
+            </div>
+            <div class="space-y-0.5">
+              <label for="ai-auth-passcode-input" class="block text-[8.5px] text-slate-400 uppercase tracking-wide">Line 3 · Passcode</label>
+              <input id="ai-auth-passcode-input" type="password" placeholder="Type credential key…" autocomplete="off" required class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded px-2 py-1 text-white text-[9.5px] outline-none">
+            </div>
+            <div class="flex gap-1.5 pt-1">
+              <button id="btn-ai-auth-unlock" type="submit" class="flex-1 py-1.5 rounded bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-100 border border-emerald-400/50 font-semibold">UNLOCK SESSION</button>
+              <button id="btn-ai-auth-logout" type="button" class="hidden px-2.5 py-1.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 font-semibold">LOCK</button>
+            </div>
+          </form>
+          <div id="ai-auth-status-msg" class="text-[8.5px] text-slate-400 break-words">Session locked. Enter 3-line JSON credentials to unlock.</div>
         </div>
       </div>
 
@@ -277,9 +289,12 @@
       <button data-tab="bhttp" class="tab-btn py-2 text-slate-400 hover:text-slate-200 truncate px-1">BHTTP</button>
       <button data-tab="enclave" class="tab-btn py-2 text-slate-400 hover:text-slate-200 truncate px-1">ENCLAVE</button>
       <button data-tab="receipts-ledger" class="tab-btn py-2 text-slate-400 hover:text-slate-200 truncate px-1">RECEIPTS</button>
+      <button data-tab="workspace-ai" class="tab-btn col-span-6 py-2 text-emerald-300 hover:text-emerald-100 bg-emerald-500/10 border-t border-sky-500/20 truncate px-2">WORKSPACE · NON-PAID GEMINI AI (11)</button>
     </nav>
 
     <div class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3 text-xs">
+      <!-- TAB: GOOGLE WORKSPACE + NON-PAID GEMINI AI INSTANCES -->
+      <section id="tab-workspace-ai" class="tab-panel hidden space-y-3 pb-14"></section>
       <!-- TAB 1: MINING & SPIRAL LATTICE -->
       <section id="tab-mining" class="tab-panel space-y-3">
         <!-- Master Mining Control Center -->
@@ -1836,12 +1851,16 @@
       <!-- TAB 5: AE.AXS.POLYGLOT.3.0 TERMINAL & IRC CRYPTIC RELAY BUS -->
       <section id="tab-terminal" class="tab-panel hidden space-y-2.5 mono text-[10.5px]">
         <!-- Sub-view Switcher -->
-        <div class="grid grid-cols-4 gap-1 bg-slate-950/80 p-1 rounded-lg border border-sky-500/20 text-[9px] font-semibold">
+        <div class="grid grid-cols-5 gap-1 bg-slate-950/80 p-1 rounded-lg border border-sky-500/20 text-[9px] font-semibold">
           <button data-termview="live" class="term-sub-btn py-1 rounded bg-sky-500/25 text-sky-200 border border-sky-400/40">LIVE IRC+CLI</button>
+          <button data-termview="xterm" class="term-sub-btn py-1 rounded text-slate-400 hover:text-slate-200">XTERM·GH</button>
           <button data-termview="gossip" class="term-sub-btn py-1 rounded text-slate-400 hover:text-slate-200">GOSSIP</button>
           <button data-termview="scratchbin" class="term-sub-btn py-1 rounded text-slate-400 hover:text-slate-200">BIN (<span id="sb-count-badge">0</span>)</button>
           <button data-termview="routes" class="term-sub-btn py-1 rounded text-slate-400 hover:text-slate-200">ROUTES 360</button>
         </div>
+
+        <!-- SUBVIEW 0: MULTI-USER GITHUB XTERM.JS + CORDOVA CLI CORE + PERSISTENT ACCOUNTS -->
+        <div id="term-view-xterm" class="term-subview hidden space-y-2"></div>
 
         <!-- SUBVIEW 1: LIVE IRC RELAY + POLYGLOT TERMINAL -->
         <div id="term-view-live" class="term-subview space-y-2">
@@ -3010,9 +3029,14 @@
               const target = btn.dataset.tab;
               document.querySelectorAll('.tab-btn').forEach(b => {
                 const active = b.dataset.tab === target;
-                b.className = active
-                  ? 'tab-btn py-2.5 text-sky-300 border-b-2 border-sky-400 bg-sky-500/10'
-                  : 'tab-btn py-2.5 text-slate-400 hover:text-slate-200';
+                const isWide = b.dataset.tab === 'workspace-ai';
+                b.className = isWide
+                  ? (active
+                      ? 'tab-btn col-span-6 py-2 text-emerald-200 border-b-2 border-emerald-400 bg-emerald-500/20 border-t border-sky-500/20 truncate px-2'
+                      : 'tab-btn col-span-6 py-2 text-emerald-300/80 hover:text-emerald-100 bg-emerald-500/10 border-t border-sky-500/20 truncate px-2')
+                  : (active
+                      ? 'tab-btn py-2 text-sky-300 border-b-2 border-sky-400 bg-sky-500/10 truncate px-1'
+                      : 'tab-btn py-2 text-slate-400 hover:text-slate-200 truncate px-1');
               });
               document.querySelectorAll('.tab-panel').forEach(p => {
                 p.classList.toggle('hidden', p.id !== `tab-${target}`);
@@ -11930,26 +11954,50 @@
                 ? `Unlocked (${st.authMethod}) for ${st.subject}. In-memory Bearer active.`
                 : st.lastError
                   ? `Auth note: ${st.lastError}`
-                  : st.passcodeRequired
-                    ? 'GAIA_ADMIN_PASSCODE required on this host. Enter passcode to unlock /ai/*.'
-                    : 'Session locked. Click UNLOCK AI SESSION or sign in with Google.';
+                  : 'Session locked. Enter all 3 credential lines (Name, Email, Passcode) to unlock.';
             }
           }
           window.addEventListener('gaia-auth-session-changed', (e) => syncAuthSessionUI(e.detail));
           syncAuthSessionUI();
 
           document.getElementById('btn-ai-auth-toggle')?.addEventListener('click', () => {
-            document.getElementById('ai-auth-popover')?.classList.toggle('hidden');
+            const pop = document.getElementById('ai-auth-popover');
+            pop?.classList.toggle('hidden');
+            if (pop && !pop.classList.contains('hidden')) {
+              document.getElementById('ai-auth-name-input')?.focus();
+            }
             void window.__gaiaAuthSession?.refreshStatus?.();
           });
-          document.getElementById('btn-ai-auth-unlock')?.addEventListener('click', async () => {
-            const opName = (document.getElementById('ai-auth-operator-input')?.value || 'operator@gaia').trim();
-            const passcode = document.getElementById('ai-auth-passcode-input')?.value || '';
+
+          // Allow pasting a 3-line block directly into Line 1 to distribute across all 3 lines
+          document.getElementById('ai-auth-name-input')?.addEventListener('paste', (e) => {
+            const text = e.clipboardData?.getData('text') || '';
+            const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+            if (lines.length >= 3) {
+              e.preventDefault();
+              const nameEl = document.getElementById('ai-auth-name-input');
+              const emailEl = document.getElementById('ai-auth-email-input');
+              const passEl = document.getElementById('ai-auth-passcode-input');
+              if (nameEl) nameEl.value = lines[0];
+              if (emailEl) emailEl.value = lines[1];
+              if (passEl) passEl.value = lines[2];
+            }
+          });
+
+          document.getElementById('ai-auth-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nameEl = document.getElementById('ai-auth-name-input');
+            const emailEl = document.getElementById('ai-auth-email-input');
+            const passEl = document.getElementById('ai-auth-passcode-input');
+            const name = (nameEl?.value || '').trim();
+            const email = (emailEl?.value || '').trim();
+            const passcode = (passEl?.value || '').trim();
             try {
-              const st = await window.__gaiaAuthSession?.authenticateOperatorPreview?.(opName, passcode);
+              const st = await window.__gaiaAuthSession?.authenticateJsonCredentials?.(name, email, passcode);
+              if (passEl) passEl.value = '';
               syncAuthSessionUI(st);
               document.getElementById('ai-auth-popover')?.classList.add('hidden');
-              appendAuditLog(`AI SESSION UNLOCKED: ${st?.subject || opName} (${st?.authMethod || 'SESSION'})`);
+              appendAuditLog(`AI SESSION UNLOCKED: ${st?.subject || name} (${st?.authMethod || 'JSON_CREDENTIALS'})`);
               void window.GaiaAiInstances?.getInstancesStatus?.();
               void refreshDecisionLedgerUI?.();
               void refreshVibeEngramsUI?.();

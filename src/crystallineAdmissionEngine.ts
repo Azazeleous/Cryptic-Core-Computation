@@ -216,6 +216,27 @@ export interface PublicTrustKey {
   revokedAt: string | null;
 }
 
+export interface AdamManifestAnchor {
+  schema: 'cryptic.adam-manifest-anchor/v1';
+  anchorId: string;
+  sequence: number;
+  prevHash: string;
+  evaluationId: string;
+  functionId: string;
+  branchId: string;
+  decision: 'ADMIT' | 'DENY' | 'PENDING_VERIFICATION';
+  evidenceHash: string;
+  tdocHeadHash: string;
+  recordAuthHex: string;
+  anchorHash: string;
+  committedAt: string;
+  signature: {
+    keyId: string;
+    algorithm: 'Ed25519';
+    valueHex: string;
+  };
+}
+
 interface InternalSigningKey extends PublicTrustKey {
   privateKey: crypto.KeyObject;
   publicKey: crypto.KeyObject;
@@ -793,6 +814,8 @@ export class CrystallineAdmissionEngine {
   private moltenEvidence = new Map<string, MoltenDiamondEvidence>();
   private registry: CryptAdmissionRecord[] = [];
   private checkpoints: CrystallineCheckpoint[] = [];
+  private adamManifestAnchors: AdamManifestAnchor[] = [];
+  private adamManifestAnchorByEvalId = new Map<string, AdamManifestAnchor>();
   private ticketSeq = 0;
   private decisionSeq = 0;
 
@@ -876,6 +899,143 @@ export class CrystallineAdmissionEngine {
       allowedCapabilities: [...this.policy.allowedCapabilities],
       revokedCandidateIds: [...this.policy.revokedCandidateIds],
       revokedProjects: [...this.policy.revokedProjects],
+    };
+  }
+
+  public getPolicyHash(): string {
+    return crypto
+      .createHash('sha256')
+      .update(canonicalJsonBytes(this.policy))
+      .digest('hex');
+  }
+
+  public getTdocHeadHash(): string {
+    return this.tdocChain.length > 0
+      ? this.tdocChain[this.tdocChain.length - 1].transitionHash
+      : '0'.repeat(64);
+  }
+
+  public commitAdamManifestAnchor(params: {
+    evaluationId: string;
+    functionId: string;
+    branchId: string;
+    decision: 'ADMIT' | 'DENY' | 'PENDING_VERIFICATION';
+    evidenceHash: string;
+  }): AdamManifestAnchor {
+    if (this.adamManifestAnchorByEvalId.has(params.evaluationId)) {
+      throw new Error(
+        `Duplicate ADAM manifest anchor for evaluationId '${params.evaluationId}': prior ledger commitment is immutable.`
+      );
+    }
+    const sequence = this.adamManifestAnchors.length + 1;
+    const prevHash =
+      this.adamManifestAnchors.length > 0
+        ? this.adamManifestAnchors[this.adamManifestAnchors.length - 1].anchorHash
+        : '0'.repeat(64);
+    const anchorId = `ADAM-ANCHOR-${String(sequence).padStart(6, '0')}`;
+    const tdocHeadHash = this.getTdocHeadHash();
+    const committedAt = new Date().toISOString();
+
+    const coreBody = {
+      schema: 'cryptic.adam-manifest-anchor/v1' as const,
+      anchorId,
+      sequence,
+      prevHash,
+      evaluationId: params.evaluationId,
+      functionId: params.functionId,
+      branchId: params.branchId,
+      decision: params.decision,
+      evidenceHash: params.evidenceHash,
+      tdocHeadHash,
+      committedAt,
+    };
+
+    const recordAuthHex = keyedBlake2bAuth(this.privateSeed, 'ADAM_MANIFEST_ANCHOR_V1', coreBody);
+    const anchorHash = blake2bCanonical({ ...coreBody, recordAuthHex });
+    const signature = this.signingService.signCanonical({ ...coreBody, recordAuthHex, anchorHash });
+
+    const anchor: AdamManifestAnchor = {
+      ...coreBody,
+      recordAuthHex,
+      anchorHash,
+      signature,
+    };
+    this.adamManifestAnchors.push(anchor);
+    this.adamManifestAnchorByEvalId.set(params.evaluationId, anchor);
+    return anchor;
+  }
+
+  public getAdamManifestAnchors(): AdamManifestAnchor[] {
+    return [...this.adamManifestAnchors];
+  }
+
+  public verifyAdamManifestAnchorChain(): {
+    valid: boolean;
+    totalAnchors: number;
+    brokenAtIndex: number | null;
+    reason: string;
+  } {
+    for (let i = 0; i < this.adamManifestAnchors.length; i++) {
+      const a = this.adamManifestAnchors[i];
+      const expectedPrev = i === 0 ? '0'.repeat(64) : this.adamManifestAnchors[i - 1].anchorHash;
+      if (a.prevHash !== expectedPrev) {
+        return {
+          valid: false,
+          totalAnchors: this.adamManifestAnchors.length,
+          brokenAtIndex: i,
+          reason: `prevHash mismatch at anchor index ${i}`,
+        };
+      }
+      const coreBody = {
+        schema: a.schema,
+        anchorId: a.anchorId,
+        sequence: a.sequence,
+        prevHash: a.prevHash,
+        evaluationId: a.evaluationId,
+        functionId: a.functionId,
+        branchId: a.branchId,
+        decision: a.decision,
+        evidenceHash: a.evidenceHash,
+        tdocHeadHash: a.tdocHeadHash,
+        committedAt: a.committedAt,
+      };
+      const expectedAuth = keyedBlake2bAuth(this.privateSeed, 'ADAM_MANIFEST_ANCHOR_V1', coreBody);
+      if (expectedAuth !== a.recordAuthHex) {
+        return {
+          valid: false,
+          totalAnchors: this.adamManifestAnchors.length,
+          brokenAtIndex: i,
+          reason: `keyed BLAKE2b authenticator mismatch at anchor index ${i}`,
+        };
+      }
+      const expectedHash = blake2bCanonical({ ...coreBody, recordAuthHex: a.recordAuthHex });
+      if (expectedHash !== a.anchorHash) {
+        return {
+          valid: false,
+          totalAnchors: this.adamManifestAnchors.length,
+          brokenAtIndex: i,
+          reason: `anchorHash mismatch at anchor index ${i}`,
+        };
+      }
+      const sigCheck = this.signingService.verifyCanonical(
+        { ...coreBody, recordAuthHex: a.recordAuthHex, anchorHash: a.anchorHash },
+        a.signature,
+        { allowRotated: true }
+      );
+      if (!sigCheck.valid) {
+        return {
+          valid: false,
+          totalAnchors: this.adamManifestAnchors.length,
+          brokenAtIndex: i,
+          reason: `Ed25519 signature invalid at anchor index ${i}: ${sigCheck.reason}`,
+        };
+      }
+    }
+    return {
+      valid: true,
+      totalAnchors: this.adamManifestAnchors.length,
+      brokenAtIndex: null,
+      reason: 'All ADAM manifest anchors verified (BLAKE2b-256 chain + keyed auth + Ed25519 signatures)',
     };
   }
 

@@ -85,13 +85,24 @@ All server-side proxy routes and local endpoints are protected under the Soverei
 | `/api/tvguide/search` | GET | Operator | Live TV Guide catalog and broadcast frequency mapping. |
 | `/api/key-status` | GET | Admin | Server-side Gemini API key pool health and failover metrics. |
 | `/api/runtime-status` | GET | Public | Node.js host gateway and WebSocket bridge status. |
+| `/v1/creed/adam-manifest` | POST | Authenticated Bearer | Execute five-predicate `ADMIT(x) = A ∧ C ∧ V ∧ B ∧ P` evaluation, commit SHA-256 evidence to append-only ledger, and emit canonical `TDOC: adam-gate-admission-0001` manifest. |
+| `/v1/creed/adam-manifest` | GET | Authenticated Bearer | Retrieve latest recorded canonical ADAM manifest and recent history. |
+| `/v1/creed/adam-manifest/:evaluationId` | GET | Authenticated Bearer | Retrieve a recorded manifest by `evaluationId`. |
+| `/v1/creed/adam-manifest/schema` | GET | Public | Retrieve JSON Schema (draft 2020-12) for canonical ADAM manifests. |
+| `/v1/creed/adam-manifest/ledger/verify` | GET | Public | Verify append-only TDoc and Ed25519/BLAKE2b-256 ADAM manifest anchor chain integrity. |
+| `/v1/crystalline/state` | GET | Public | Retrieve CRYPTIC Crystalline Admission Authority state, trust store, and checkpoint. |
+| `/v1/crystalline/pipeline` | POST | Authenticated Bearer | Execute Crystalline 6-stage admission pipeline (`CANDIDATE` → `CRYPT_ACCEPTED`). |
+| `/v1/crystalline/verify-suite` | POST | Authenticated Bearer | Execute 7-gate Crystalline cryptographic self-verification suite. |
+| `/v1/crystalline/keys/rotate` | POST | Authenticated Bearer | Rotate active Ed25519 signing key in trust store. |
+| `/v1/crystalline/registry/revoke` | POST | Authenticated Bearer | Revoke an accepted admission record and re-anchor Merkle checkpoint. |
 
 ---
 
 ## 5. Security Posture & Zero-Trust Guarantees
-- **No Secret Leakage**: All upstream API keys remain strictly server-side in `server.ts`.
+- **No Secret Leakage**: All upstream API keys remain strictly server-side in `server.ts`, and ADAM manifests scan/redact secrets before SHA-256 hashing or ledger commitment.
+- **Fail-Closed Admission Gate**: `POST /v1/creed/adam-manifest` requires a valid Bearer token (`401` otherwise), rejects duplicate `evaluationId`s (`409`), and opens the gate (`ADMIT`) only when all five predicates (`A`, `C`, `V`, `B`, `P`) independently evaluate `PASS`.
 - **Local Sovereignty**: All audio demodulation, text fragment targeting, and quine replication execute client-side inside the browser or paired edge daemon.
-- **Cryptographic Audit**: All sensitive documentation paths are sealed with Fermat digests in the `voiceAuthGateService`.
+- **Cryptographic Audit**: All sensitive documentation paths are sealed with Fermat digests in the `voiceAuthGateService`, and ADAM manifests are anchored to the append-only Ed25519 + BLAKE2b-256 Crystalline anchor chain and SHA-256 memory ledger.
 
 ---
 

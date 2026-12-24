@@ -21,6 +21,10 @@ import { initHtosUi } from './htosUi.ts';
 import { initBhttpSwarmTelemetryModule } from './bhttpSwarmTelemetryUi.ts';
 import { initTorsionAndJetsonUi } from './torsionUi.ts';
 import { initStrangeLoopUi } from './strangeLoopUi.ts';
+import { initAdamAcceptanceDashboardUi } from './adamAcceptanceDashboardUi.ts';
+import { initAdamEngineV1Ui } from './adamEngineV1Ui.ts';
+import { initXtermGithubCordovaUi } from './xtermGithubCordovaUi.ts';
+import { initWorkspaceAndFreeAiUi } from './workspaceAndFreeAiUi.ts';
 
 initGaiaDriveBridge();
 initDriveSparseMount();
@@ -36,6 +40,10 @@ try { initHtosUi(); } catch {}
 try { initBhttpSwarmTelemetryModule(); } catch {}
 try { initTorsionAndJetsonUi(); } catch {}
 try { initStrangeLoopUi(); } catch {}
+try { initAdamAcceptanceDashboardUi(); } catch {}
+try { initAdamEngineV1Ui(); } catch {}
+try { initXtermGithubCordovaUi(); } catch {}
+try { initWorkspaceAndFreeAiUi(); } catch {}
 void gaiaLinearWorkflow;
 void aiInstancesCoordinator;
 void gaiaLiveVoice;

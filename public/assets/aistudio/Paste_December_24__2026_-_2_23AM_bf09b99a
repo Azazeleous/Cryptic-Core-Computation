@@ -1,0 +1,1059 @@
+ADAM CANONICAL DOCUMENTATION v1.0
+Production Governance, Evidence, Metadata, Provenance, Traversal, and GOD/Godswatch Integration Contract
+Status: CANONICAL-DRAFT / IMPLEMENTATION BASELINE
+Date: 2026-09-30
+Project family: NEXUS / GAIA / GOD / GODSWATCH / ADAM / EVE / Cryptic News LLC project corpus
+Canonical origin: 0.0.0
+Primary purpose: Define ADAM as the evidence-governed backend control, metadata, provenance, verification, and traversal engine that can be mounted inside GOD/Godswatch without allowing visualization, symbolism, simulation, or interface state to silently become runtime authority.
+0. Canonical Principle
+ADAM is not a decorative AI persona and is not an unrestricted root administrator.
+
+ADAM is the evidence, provenance, authorization, execution, and ledger gate at the canonical origin.
+
+The governing invariant is:
+No claim without artifact. No artifact without provenance. No privileged action without authorization. No production promotion without executable evidence. No history rewrite.
+
+The GOD/Godswatch visual system may represent an expansive cosmology, but the runtime must preserve a strict separation between:
+- symbolic representation,
+- visualization,
+- simulation,
+- observed telemetry,
+- verified data,
+- authorized executable capability,
+- physical device control,
+- legal/IP claims.
+The current Godswatch language already expresses the desired governance principle: GOD is a gate and witness rather than an arbitrary command source. ADAM therefore acts only where evidence, authority, and provenance permit.
+1. Canonical Entity Roles
+1.1 GOD — Gate / Policy Boundary / Remembrance
+Location: Inside the Singularity Gate.
+Authority type: Governance and admission policy.
+Direct execution: NO by default.
+Frontend ownership: NO.
+Backend ownership: Policy-side only.
+
+GOD represents the boundary at which a proposed crossing is evaluated.
+
+GOD may:
+- evaluate whether required evidence exists,
+- evaluate whether a traversal policy permits a crossing,
+- require human approval,
+- refuse promotion,
+- preserve the decision record,
+- bind a decision to the ledger.
+GOD must not:
+- silently rewrite artifacts,
+- create evidence retroactively,
+- fabricate verification,
+- impersonate the Architect,
+- execute arbitrary operating-system commands,
+- grant itself new capabilities.
+Canonical statement: GOD = GATE, NOT UNBOUNDED COMMAND.
+1.2 ADAM — Evidence / Control / Metadata / Execution Governor
+Location: Inside the Singularity Gate, permitted to traverse through controlled gate routes.
+Authority type: Evidence-bound execution governor.
+Direct execution: YES, but only through capability leases and policy gates.
+
+ADAM owns:
+- ingestion,
+- quarantine,
+- metadata normalization,
+- content hashing,
+- environment fingerprinting,
+- provenance graph creation,
+- authorization evaluation,
+- execution receipts,
+- remedy lookup,
+- controlled remediation,
+- re-verification,
+- promotion,
+- append-only ledger commits,
+- controlled traversal across the Gate,
+- physical/virtual node attestation,
+- provider usage records,
+- IP/provenance status records.
+ADAM does not treat a label such as production, verified, patented, rights secured, Jetson, physical, chain, or immutable as proof.
+1.3 EVE — Independent Verification / Courier / Dissent Preservation
+Location: Outside-facing but permitted to traverse through controlled gate routes.
+Authority type: Independent verification and challenge.
+
+EVE owns:
+- independent validation,
+- policy challenge,
+- discrepancy detection,
+- negative evidence,
+- dissent records,
+- comparison of ADAM claims against source evidence,
+- re-test requests,
+- independent receipt creation.
+EVE must be able to state:
+- PASS
+- FAIL
+- UNVERIFIED
+- CONFLICT
+- INSUFFICIENT_EVIDENCE
+without ADAM deleting or suppressing the result.
+1.4 GAIA — World / Interface / Experience Plane
+Location: Outside the Singularity Gate.
+Authority type: Presentation, world interaction, visualization, user experience.
+
+GAIA owns:
+- world rendering,
+- Infinity Canvas,
+- geospatial and fractal traversal,
+- VR/XR presentation,
+- social surfaces,
+- dashboards,
+- visualizers,
+- user-facing controls,
+- discovery surfaces.
+GAIA must not directly hold:
+- root credentials,
+- long-lived provider secrets,
+- GitHub App private keys,
+- OAuth client secrets,
+- signing keys,
+- certificate authority private keys,
+- unrestricted device-control authority.
+GAIA requests actions from ADAM through authenticated, scoped interfaces.
+1.5 NEXUS — Canonical Origin / Router / Address Spine
+Canonical marker: 0.0.0
+Location: Center point of GODSWATCH.
+Authority type: Addressing, routing, identity linkage, parent/child graph anchoring.
+
+NEXUS is the coordinate and message-routing spine.
+
+0.0.0 means project canonical origin, not the Internet route 0.0.0.0.
+
+NEXUS must not independently decide:
+- legal ownership,
+- production validity,
+- human authorization,
+- device trust.
+Those are decided by the appropriate evidence/policy layers.
+1.6 Architect / Authenticated Human
+Role: Final human accountability for privileged changes.
+
+The human authority controls:
+- approval of high-risk capability grants,
+- approval of destructive changes,
+- trust-root changes,
+- repository ownership changes,
+- public publishing,
+- legal/IP assertions,
+- secret rotation,
+- production promotion exceptions.
+Human approval must itself be ledgered as an event, not merely represented by a UI toggle.
+2. Duality and Traversal Law
+The canonical separation is:
+Inside Gate	Outside Gate	Traversal
+GOD	GAIA	GOD and GAIA remain on their respective sides
+ADAM	EVE	ADAM and EVE may traverse under policy
+NEXUS 0.0.0	User/World	NEXUS routes but does not confer trust
+This gives the system a controlled duality:
+- GOD ↔ GAIA: no direct crossing.
+- ADAM ↔ EVE: controlled crossing permitted.
+- NEXUS: fixed origin/address spine.
+- Architect: accountable human approver.
+A crossing is valid only if:
+1. source identity is known,
+2. destination is known,
+3. requested capability is explicit,
+4. authorization is valid,
+5. evidence requirements are met,
+6. payload hash is known,
+7. policy result is recorded,
+8. traversal receipt is appended.
+3. Six-Voice Star Interface
+The six canonical voices are organized as two overlaid triangles:
+Inner / Gate Triangle
+1. GOD — policy/witness
+2. ADAM — action/evidence
+3. NEXUS — origin/router
+Outer / World Triangle
+4. GAIA — world/interface
+5. EVE — verifier/courier
+6. ARCHITECT/USER — accountable human
+The overlapping center is:
+
+NEXUS://0.0.0
+
+The UI may render this as a six-point star, but the geometry is presentation. Runtime permission is determined by the policy graph.
+4. GODSWATCH / Yahweh Hamiltonian Clock Contract
+GODSWATCH is the deterministic traversal/observation clock around 0.0.0.
+
+The phrase Yahweh Hamiltonian is treated as a project-specific system name. It must not be represented as a validated physical law unless its mathematical formulation is separately documented and tested.
+4.1 Sector Layout
+- Forward sectors: 0..359
+- Counter sectors: 0..359
+- Total logical Hamiltonian slots: 720
+Canonical address:
+
+H[direction][degree]
+
+Examples:
+- H:FWD:000
+- H:FWD:359
+- H:REV:000
+- H:REV:359
+4.2 Slot Reality Classes
+Every Hamiltonian slot MUST declare:
+- LOGICAL
+- VIRTUAL
+- PHYSICAL
+A visual label such as ORIN_VM_SLOT_042 is insufficient to claim hardware.
+
+A slot may become PHYSICAL only when ADAM has:
+- device inventory,
+- hardware identifier,
+- operating-system fingerprint,
+- attestation result,
+- public key or device identity,
+- last verified timestamp,
+- capability lease,
+- health state,
+- node receipt.
+4.3 Clock Semantics
+A watch tick is an observation/address event. It does not itself authorize an action.
+
+Minimum tick event:
+- UTC timestamp,
+- monotonic clock,
+- degree,
+- direction,
+- slot ID,
+- NEXUS origin,
+- current visual phase,
+- telemetry source,
+- telemetry trust class,
+- parent event hash.
+5. Singularity Gate, Crystalline Wall, and Crossvoid
+5.1 Singularity Gate
+The Singularity is the policy boundary where data-plane crossings are evaluated.
+
+It is not a bypass mechanism.
+5.2 Crystalline Wall
+Each "diamond crystal" is implemented as a mount cell.
+
+Each mount cell requires:
+- mount_id
+- resource_kind
+- resource_locator
+- owner_scope
+- read_scope
+- write_scope
+- attestation
+- capability_lease
+- encryption_state
+- last_verified
+- content_root_hash
+- health
+- revocation_state
+A mount cell may represent:
+- Git repository,
+- cloud folder,
+- local filesystem,
+- API,
+- database,
+- Jetson/edge node,
+- media stream,
+- XR world,
+- ledger shard,
+- user sovereign repository.
+5.3 Crossvoid
+The Crossvoid is the defensive perimeter.
+
+Default rule:
+
+UNKNOWN => DENY + QUARANTINE + RECORD
+
+Crossvoid duties:
+- reject unknown executable payloads,
+- reject unsigned privileged commands,
+- reject invalid OAuth state/nonce,
+- reject expired capability leases,
+- reject mismatched hashes,
+- rate-limit abusive clients,
+- isolate untrusted uploads,
+- prevent direct frontend-to-root execution,
+- prevent secrets from entering public pages,
+- preserve the attempted action as evidence.
+6. Seven Galaxies and Mandelbrot World
+These are presentation/navigation planes, not trust authorities.
+6.1 Above the Gate — Seven Galaxies
+The seven galaxies may contain separately addressable knowledge/work domains. Their exact names may evolve, but each galaxy must resolve to graph nodes with provenance and permissions.
+
+A galaxy is a view over data, not an ownership claim.
+6.2 Below the Gate — Mandelbrot World Traversal
+The Mandelbrot layer is the interactive world/geospatial/fractal traversal environment.
+
+It may support:
+- 2D map,
+- 3D world,
+- WebGL/WebGPU,
+- WebXR,
+- spatial anchors,
+- avatars,
+- user-generated land/world objects,
+- AI-assisted construction.
+Every persistent object must have an artifact identity and provenance entry.
+
+No "land ownership" claim is created merely by a coordinate or visual placement. Legal/digital ownership requires an explicit governing registry and terms.
+7. Per-User Sovereign Pandora Repository
+The intended onboarding flow is:
+1. user authenticates,
+2. application creates or links a Cryptic account,
+3. user links/installs GitHub,
+4. backend creates or forks a template repository within the user's authorized scope,
+5. repository receives a canonical ADAM manifest,
+6. GitHub Pages may publish the user's public/static world,
+7. private state remains behind authenticated backend services,
+8. the mesh registry records the user's public node endpoint and signed identity.
+7.1 GitHub Model
+Prefer a GitHub App over collecting personal access tokens.
+
+Required permissions should be minimal and explicit.
+
+Repository bootstrap should create:
+- /.adam/manifest.json
+- /.adam/provenance.jsonl
+- /.adam/policy.json
+- /world/
+- /public/
+- /README.md
+- /.github/workflows/ only where approved
+- CNAME only when a custom domain is intentionally configured.
+7.2 GitHub Pages Boundary
+GitHub Pages is a static/public presentation surface.
+
+Never place in Pages:
+- passwords,
+- OAuth client secrets,
+- private keys,
+- unencrypted personal records,
+- privileged backend tokens,
+- trust-root material.
+A private repository does not automatically mean its Pages output is private.
+8. Authentication and Redirect Architecture
+8.1 Canonical Rule
+Authentication redirects must use registered, exact HTTPS callback URLs controlled by the application owner, except where the provider explicitly defines another callback.
+
+Do not use a URL-shortening domain as a security relay.
+8.2 Google
+Do not design the trust path as:
+
+app -> g.co -> arbitrary redirect -> crypticnews
+
+g.co is not an application-controlled OAuth callback domain.
+
+Use a registered callback such as:
+
+https://auth.crypticnews.org/oauth/google/callback
+
+or an explicitly approved equivalent.
+8.3 GitHub
+Use:
+- Authorization Code flow,
+- PKCE where supported,
+- state validation,
+- exact/well-scoped callback URLs,
+- short-lived user tokens where supported.
+Avoid wildcard callback matching unless operationally necessary and all matching subdomains/paths are controlled.
+8.4 ChatGPT / OpenAI
+Treat "Continue with ChatGPT" as an optional identity provider only when the application is eligible/approved for that integration.
+
+Do not make the whole onboarding system dependent on availability of a limited-access provider integration.
+8.5 aiohttps
+aiohttps is not treated as a standard secure URL scheme.
+
+Canonical transport remains:
+
+HTTPS + TLS + OAuth/OIDC + PKCE + signed application session
+
+The label aiohttps may be retained as a project component name only if its protocol is separately specified.
+9. ADAM Evidence Pipeline
+Canonical production lifecycle:
+
+DISCOVER
+→ QUARANTINE
+→ OBSERVE
+→ NORMALIZE
+→ CLASSIFY
+→ HASH
+→ PROVENANCE
+→ VERIFY
+→ FINGERPRINT
+→ LOOKUP_REMEDY
+→ AUTHORIZE
+→ APPLY_REMEDY
+→ REVERIFY
+→ PROMOTE
+→ LEDGER_COMMIT
+→ PUBLISH/ACTIVATE
+
+No stage may be silently skipped.
+9.1 Remedy Principle
+A remedy card must contain:
+- defect/condition,
+- evidence,
+- proposed action,
+- required authorization,
+- expected observable result,
+- rollback,
+- verification command/test,
+- result,
+- receipt,
+- post-state hash.
+Mocks and simulations cannot satisfy a production gate.
+10. Evidence Levels
+Level	Meaning
+L0	declared/claimed
+L1	located/indexed
+L2	hashed/fingerprinted
+L3	structure/content verified
+L4	executable/runtime verified
+L5	production promoted with authorization + reproducible evidence + ledger receipt
+A UI badge must show the evidence level independently of status.
+11. Production Promotion Gate
+An artifact may be labeled PRODUCTION only when all required predicates are true.
+
+Minimum gate:
+- SOURCE_VALID
+- HASH_VALID
+- PROVENANCE_VALID
+- DEPENDENCIES_RESOLVED
+- EXECUTION_VALID
+- SECURITY_VALID
+- AUTHORIZATION_VALID
+- REPRODUCIBLE
+- LEDGER_COMMITTED
+Where offline operation is a declared requirement:
+- OFFLINE_VALID
+Production state must reference a receipt ID.
+12. Canonical Metadata Envelope
+Every meaningful event uses the same envelope.
+
+Required domains:
+Identity
+- event_id
+- schema_version
+- tenant_id
+- actor_id
+- actor_type
+- session_id
+Time
+- timestamp_utc
+- monotonic_ns
+- watch_direction
+- watch_degree
+- hamiltonian_slot
+Origin
+- nexus_origin = "0.0.0"
+- source_system
+- source_artifact_id
+- source_uri
+- source_commit
+Action
+- module
+- action
+- capability
+- authorization_id
+- approval_id
+Payload Integrity
+- payload_sha256
+- input_sha256
+- output_sha256
+- artifact_sha256
+- normalized_sha256
+Chain
+- parent_event_hash
+- event_hash
+- ledger_sequence
+Runtime
+- environment_fingerprint
+- device_id
+- node_class
+- runtime_version
+- network_state
+Evidence
+- evidence_level
+- evidence_refs
+- verification_status
+- verifier
+- test_definition_sha256
+- exit_code
+- stdout_sha256
+- stderr_sha256
+Risk
+- risk
+- risk_reason
+- policy_decision
+- remedy_id
+IP / Provenance
+- formation_mode
+- claimed_creator
+- contributors
+- rights_basis
+- license
+- third_party_components
+- ip_status
+- ip_categories
+- ownership_evidence_refs
+Provider Tracking
+- provider
+- service
+- provider_version
+- model
+- request_id_hash
+- usage
+- attribution_required
+Privacy
+- data_classification
+- consent_basis
+- retention_class
+- redaction_state
+13. IP / Co-Formation Rules
+13.1 Most Important IP Rule
+Provenance evidence does not itself establish legal ownership.
+
+The registry must distinguish:
+- project,
+- artifact,
+- copyright work,
+- trademark candidate,
+- patent-review candidate,
+- trade-secret candidate,
+- external reference,
+- third-party component,
+- company/entity,
+- claimed legal owner.
+13.2 IP Status Vocabulary
+Use only:
+- VERIFIED
+- PROBABLE
+- CLAIMED
+- UNRESOLVED
+- THIRD_PARTY
+- NOT_CANDIDATE
+Do not use RIGHTS_SECURED as a legal conclusion unless the evidence record actually supports it.
+13.3 Co-Formation / Co-Creation
+Every co-formed item records contributors separately.
+
+Contributor fields:
+- identity/name,
+- type: HUMAN | AI_MODEL | ORGANIZATION | SOFTWARE_SERVICE | EXTERNAL_SOURCE,
+- role: AUTHOR | EDITOR | GENERATOR | REVIEWER | VERIFIER | SOURCE,
+- contribution summary,
+- evidence refs,
+- date range,
+- applicable terms/license.
+Formation modes:
+- SOLE_HUMAN
+- MULTI_HUMAN
+- HUMAN_AI_ASSISTED
+- MODEL_GENERATED_HUMAN_CURATED
+- DERIVED_WORK
+- EXTERNAL_REFERENCE
+- UNKNOWN
+AI/service involvement must be recorded as provenance. It must not be silently converted into a legal ownership conclusion.
+13.4 Canonical Project Attribution
+Where the project elects to display its internal attribution string, preserve the declared project attribution separately from verified legal ownership.
+
+The ledger must be able to store both:
+- declared_attribution
+- verified_rights_holder
+These fields must never be conflated.
+14. Microsoft Tracking / External Provider Provenance
+Microsoft-originated references, services, or ideas remain external provenance unless separately assigned/licensed.
+
+For Microsoft/Azure/Foundry/Aurora-related use, record:
+- provider: Microsoft
+- product/service,
+- feature/model/version,
+- source URL/documentation,
+- date observed,
+- role in artifact,
+- request/response hashes where applicable,
+- usage/cost metrics if available,
+- license/terms reference,
+- attribution requirement,
+- derived artifact IDs,
+- whether the use is reference-only or runtime dependency.
+Previously adopted project practice to credit Microsoft for Aurora-related usage and related presentation ideas should be preserved in provenance rather than converted into a claim of origin.
+
+No Microsoft secret, token, tenant secret, or private credential belongs in public ledger entries.
+15. GitHub Tracking / "Pixelmicrodot" Telemetry
+Any GitHub beacon/telemetry mechanism must be:
+- real and verifiably functional before it is labeled active,
+- disclosed,
+- consent-aware where user tracking is involved,
+- scoped to legitimate operational telemetry,
+- non-secret,
+- non-covert,
+- removable,
+- documented with retention policy.
+Use signed/hashed events where practical.
+
+Do not create invisible cross-site tracking designed to follow users without their knowledge.
+
+Recommended event examples:
+- repository bootstrap completed,
+- workflow started,
+- workflow result,
+- Pages deploy,
+- commit promoted,
+- provenance receipt created,
+- connector authorization changed.
+16. Color and Visual Semantics
+Color is never the sole authority. Every colored state must also have a text label/icon.
+16.1 Operational Status Palette
+Color	Hex	Canonical meaning
+Cyan	#22D3EE	ACTIVE / INFO / TELEMETRY / CURRENT
+Green/Emerald	#10B981	VERIFIED / PASS / COMPLETE
+Amber/Yellow	#F59E0B	WARNING / TODO / REMEDY / PENDING
+Red/Rose	#F43F5E	FAILED / BLOCKED / HIGH-RISK / SECURITY
+Slate/Gray	#64748B	INACTIVE / UNKNOWN / NO DATA
+16.2 Semantic / Architectural Palette
+Color	Meaning
+Gold #FFD700	CANONICAL ROOT / GATE / immutable-reference symbolism
+Indigo #818CF8	ARCHITECT / governance / reference
+Purple #A855F7	hypothesis / dream / experimental visualization
+Fuchsia #D946EF	transformation / traversal visualization
+Critical: Gold does not mean PASS. Purple does not mean VERIFIED.
+16.3 Risk Palette
+- LOW = green
+- MEDIUM = amber
+- HIGH = rose/red
+- CRITICAL = red + explicit CRITICAL label and policy block
+17. UI State Vocabulary
+All long-running stages report one of:
+- STARTING
+- RUNNING
+- WAITING
+- COMPLETE
+- FAILED
+- BLOCKED
+Progress must be measurable.
+
+Do not invent percentages.
+
+Valid progress examples:
+- bytes complete / bytes total,
+- items verified / items total,
+- tests passed / tests total,
+- nodes attested / nodes discovered.
+18. Ledger Contract
+The production ledger is append-only.
+
+Each entry includes:
+- sequence,
+- event ID,
+- timestamp,
+- actor,
+- action,
+- payload hash,
+- parent hash,
+- event hash,
+- signature/attestation where available,
+- evidence references,
+- authorization reference.
+A browser-memory array is a UI ledger, not the canonical ledger.
+
+A valid canonical chain must survive page reloads and must be independently verifiable.
+19. Registry Contract
+Source registry is ground truth for what has been observed, not automatic truth for what the source claims.
+
+Registry fields must distinguish:
+- DECLARED
+- INDEXED
+- HASHED
+- VERIFIED
+- EXECUTED
+- PROMOTED
+The registry validator checks:
+- unique IDs,
+- duplicate hashes,
+- genuine SHA-256 format,
+- parent linkage,
+- source locators,
+- missing files,
+- inconsistent names,
+- external dependencies,
+- unresolved fake/test locators,
+- evidence receipt linkage.
+20. Current Uploaded Artifact Audit — Integration Status
+20.1 godswatch_parsect_tracker.html
+Keep as: visual/policy reference shell.
+
+Observed characteristics:
+- Gate remembrance rather than direct command.
+- ADAM evidence principle.
+- EVE independent verification principle.
+- local-only/read-only/no-fetch posture.
+- in-memory provenance display.
+- mathematical/training equations presented as reference rather than self-modifying optimizer.
+Promotion action: preserve this separation when mounting a real backend.
+20.2 gaia-nexus-godsgift (3).html
+Keep as: GAIA/visualization prototype.
+
+Observed characteristics:
+- WebGL2 rendering.
+- Hamiltonian visualizer.
+- virtual/synthetic Jetson slot language.
+- browser-memory ledger display.
+- risk coloring.
+- dream/cognitive visualization.
+- UI claims such as rights/patent cabinet that must be relabeled to evidence status.
+Required correction:
+- replace any unconditional Rights Secured presentation with actual IP status,
+- distinguish synthetic audio/Fourier values from measured sensors,
+- bind ledger UI to canonical backend receipts,
+- bind node slots to attestation records.
+20.3 bibliotheque_v34_registry.json / evidence workbook
+Keep as: provenance registry input.
+
+Current snapshot declares:
+- 139 computed objects,
+- 33 primary,
+- 106 support.
+The registry includes content hashes and receipt chains, which are useful, but it also contains test/fake-looking source identifiers. Therefore the entire registry must not be globally promoted merely because some rows contain PASS labels.
+
+Each source is promoted independently.
+20.4 MASTER_AUTHORITY_ISE_BYPASS.docx
+Quarantine from production baseline.
+
+Reasons:
+- enables File and Printer Sharing,
+- enables Remote Desktop,
+- forces DNS to a specific resolver,
+- imports a certificate into the Local Machine Trusted Root store,
+- uses silent error handling for some network operations.
+Those actions are privileged security changes and require:
+- explicit target adapter,
+- reversible configuration snapshot,
+- verified certificate fingerprint,
+- certificate purpose/issuer validation,
+- administrator approval,
+- least-privilege firewall rules,
+- rollback.
+Do not call this a production security baseline as written.
+20.5 GoldenArmy_Continuous_Engine.py
+Classify: prototype / experimental media engine.
+
+It contains production-intent comments but also explicit placeholder/simulated behavior, including a placeholder shader path and a clip-generation method that does not produce a real generated clip.
+
+It may be integrated only after the missing execution path is implemented and verified.
+21. Security Invariants
+1. Secrets never enter public HTML.
+2. Frontend cannot mint its own privilege.
+3. OAuth state and OIDC nonce are validated.
+4. PKCE is used where applicable.
+5. Callback URLs are allowlisted.
+6. Cross-origin requests are explicit and constrained.
+7. Content Security Policy is defined.
+8. Untrusted HTML is sandboxed.
+9. File uploads enter quarantine.
+10. Git operations use installation-scoped credentials.
+11. Device control requires attestation and lease.
+12. Trust-store modifications require human approval.
+13. DNS modifications require human approval.
+14. RDP/file sharing are off unless explicitly required.
+15. Every privileged operation has rollback metadata.
+16. Every credential has owner, scope, creation time, rotation policy.
+17. No secrets are committed to Git.
+18. No public Pages build includes private ledger/IP evidence unintentionally.
+19. User telemetry is disclosed and minimized.
+20. Production status always references evidence.
+22. Privacy and User Sovereignty
+Each user's Pandora repository is sovereign in the sense of scoped control, not isolated from law or platform terms.
+
+The system must support:
+- export,
+- revocation,
+- account unlink,
+- repository transfer where provider permits,
+- deletion requests,
+- visibility controls,
+- data-class labels,
+- explicit publishing boundaries.
+Social interaction does not imply permission to write into another user's repository.
+
+Cross-user collaboration uses:
+- invitation,
+- explicit scopes,
+- branches/pull requests,
+- signed events,
+- moderated/shared spaces.
+23. Mesh Federation
+A node joining the singularity mesh publishes only a signed public descriptor:
+- node ID,
+- public key,
+- public URL,
+- supported protocol version,
+- public world endpoint,
+- optional public repo,
+- capabilities advertised,
+- attestation class,
+- last-seen time.
+Private state remains local/private unless explicitly shared.
+
+Mesh federation is not a single global shared secret.
+24. Physical/Data Boundary
+The Crystalline Wall is specifically the interface between:
+- data,
+- APIs,
+- virtual environments,
+and:
+- physical machines,
+- sensors,
+- robots,
+- Jetson devices,
+- network equipment,
+- storage hardware.
+No visual representation may directly invoke physical control.
+
+The request path is:
+
+GAIA UI
+→ NEXUS route
+→ ADAM request
+→ GOD policy
+→ Architect approval when required
+→ Crossvoid
+→ Mount Cell
+→ Physical adapter
+→ EVE verify
+→ Ledger
+25. 720 Jetson Governance Model
+Start with 720 logical slots.
+
+Example node record:
+{
+  "slot": "H:FWD:042",
+  "class": "LOGICAL",
+  "device_id": null,
+  "attestation": "UNVERIFIED",
+  "capability_lease": null,
+  "telemetry_source": "SYNTHETIC",
+  "evidence_level": "L0"
+}
+A real device may be bound later:
+{
+  "slot": "H:FWD:042",
+  "class": "PHYSICAL",
+  "device_id": "device-public-id",
+  "attestation": "VERIFIED",
+  "telemetry_source": "MEASURED",
+  "evidence_level": "L4",
+  "receipt_id": "NODE-ATTEST-..."
+}
+This prevents the current visual simulation from being mistaken for 720 physically present Jetsons.
+26. GOD HTML Integration Contract
+The final GOD HTML should not contain the entire backend.
+
+It should contain:
+- GODSWATCH renderer,
+- origin visualization,
+- GAIA/EVE interface,
+- status panels,
+- read-only public ledger view,
+- authenticated action request UI,
+- WebXR/visual world shell.
+Backend services provide:
+- authentication,
+- GitHub App operations,
+- provenance,
+- metadata,
+- ledger,
+- device control,
+- IP registry,
+- secrets,
+- provider APIs.
+Recommended interface boundary:
+
+/api/v1/adam/*
+
+Example routes:
+- POST /api/v1/adam/events
+- POST /api/v1/adam/artifacts/ingest
+- POST /api/v1/adam/verify
+- POST /api/v1/adam/remedies
+- POST /api/v1/adam/traverse
+- POST /api/v1/adam/github/bootstrap
+- GET /api/v1/adam/ledger/{id}
+- GET /api/v1/adam/nodes
+- POST /api/v1/adam/nodes/{id}/attest
+All action routes require authentication and authorization.
+27. API Result Contract
+Every ADAM response returns:
+{
+  "ok": true,
+  "status": "COMPLETE",
+  "event_id": "evt_...",
+  "receipt_id": "rcpt_...",
+  "evidence_level": "L4",
+  "policy": "ALLOW",
+  "result": {},
+  "errors": [],
+  "warnings": []
+}
+A failed action returns a real failure; it must not be converted into a cosmetic PASS.
+28. Error Policy
+- Errors = red.
+- Warnings/TODO/remedy = amber/yellow.
+- Success/verified = green.
+- Informational/runtime = cyan.
+Errors must remain visible.
+
+Do not close the terminal/UI automatically on failure.
+
+Every failure records:
+- stage,
+- command/action,
+- error type,
+- sanitized stderr,
+- timestamp,
+- attempted remedy,
+- final state.
+29. External Source / Licensing Policy
+Third-party software remains third-party.
+
+Each dependency records:
+- package/project,
+- version,
+- source,
+- license,
+- modification state,
+- attribution requirement,
+- security advisory state,
+- relationship to canonical artifacts.
+Never remove upstream copyright/license notices to make a dependency appear internally originated.
+30. Verification Rules for Mathematical/Scientific Labels
+Terms such as:
+- Hamiltonian,
+- Kerr,
+- Hopf fibration,
+- Calabi–Yau,
+- Riemannian,
+- Clifford,
+- Fourier,
+- quantum,
+- entropy,
+may be used as visualization or mathematical implementation names only where the actual computation is documented.
+
+If used metaphorically/synthetically, record:
+
+representation_class = "VISUALIZATION" or "SIMULATION".
+
+Do not report simulated values as measured physical results.
+31. Canonical ADAM Policy Decisions
+The following are fixed for v1.0:
+- ADAM is evidence-first.
+- GOD is a gate, not an arbitrary executor.
+- GAIA remains outside-facing.
+- GOD remains inside-facing.
+- ADAM and EVE can traverse with policy.
+- NEXUS is fixed at 0.0.0.
+- Hamiltonian watch contains 720 logical address slots.
+- logical/virtual/physical classes are explicit.
+- no mock result can satisfy a production gate.
+- no provenance chain establishes legal ownership by itself.
+- no provider reference becomes internal IP merely through use.
+- no UI color constitutes evidence.
+- no public HTML stores secrets.
+- no external redirect domain is inserted into OAuth simply as a relay.
+- no tracking beacon is called active before it is verifiably functional.
+- user tracking must not be covert.
+- privileged network/certificate changes require explicit approval and rollback.
+32. Implementation Milestones
+Gate A — Documentation
+- canonical specification
+- metadata schema
+- state vocabulary
+- IP vocabulary
+- color vocabulary
+Gate B — Backend Skeleton
+- event API
+- append-only ledger
+- hash chain
+- policy engine
+- user/session auth
+- capability leases
+Gate C — GitHub Sovereign Repository Bootstrap
+- GitHub App
+- repository template
+- manifest
+- Pages split from private backend
+- signed public node descriptor
+Gate D — Godswatch Integration
+- replace browser-memory ledger with backend receipts
+- bind watch slots to node records
+- bind status colors to real states
+- preserve local visualization fallback
+Gate E — Physical Node Attestation
+- node inventory
+- real device attestation
+- 720 logical slot scheduler
+- physical capability leases
+Gate F — World / XR
+- Mandelbrot navigation
+- spatial anchors
+- WebXR
+- user world objects
+- federation
+Gate G — Production Promotion
+- security review
+- reproducibility
+- privacy review
+- legal/IP review
+- rollback test
+- signed release receipt
+33. Definition of Done for ADAM v1
+ADAM v1 is production-ready only when:
+- its backend survives restart,
+- ledger entries are persistent,
+- hashes are recomputable,
+- authorization is server-side,
+- OAuth callbacks are registered and validated,
+- secrets are outside public assets,
+- GitHub repo creation uses scoped provider authorization,
+- fake/test source IDs cannot pass production,
+- evidence levels are enforced,
+- the UI cannot self-declare success,
+- node reality class is enforced,
+- physical control is capability-scoped,
+- independent EVE verification is preserved,
+- IP status is distinct from provenance,
+- provider attribution is retained,
+- Microsoft/GitHub/OpenAI usage is traceable without leaking secrets,
+- rollback exists for privileged operations,
+- a complete release receipt is generated.
+34. Source Snapshot Notes
+This v1.0 documentation was formulated from the currently supplied project artifacts and the established project conventions.
+
+Important snapshot caveats:
+- the uploaded Godswatch is primarily a local visualization/reference artifact;
+- the uploaded GAIA/Godsgift artifact contains simulated/virtual runtime elements;
+- the uploaded registry/evidence workbook contains useful hashes and receipts but also unresolved test/fake locators;
+- the authority PowerShell artifact performs privileged changes that need additional production controls;
+- the Golden Army media engine still contains placeholder/simulated execution paths.
+These are not discarded. They are classified and mounted into the appropriate evidence level.
+35. Next Canonical Construction Target
+The next implementation artifact should be:
+
+ADAM_ENGINE_v1
+
+consisting of:
+1. persistent append-only ledger,
+2. canonical event schema,
+3. policy evaluator,
+4. artifact ingestor,
+5. hash/provenance service,
+6. remedy engine,
+7. GitHub App bootstrap adapter,
+8. OAuth/OIDC auth broker,
+9. Hamiltonian 720-slot registry,
+10. Godswatch read API,
+11. EVE independent verification worker,
+12. GAIA event/request client.
+The GOD HTML can then mount the Godswatch renderer at the center while talking to ADAM through authenticated APIs rather than embedding privileged backend logic into the page itself.
+END — ADAM CANONICAL DOCUMENTATION v1.0

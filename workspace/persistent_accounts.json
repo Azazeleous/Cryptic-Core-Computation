@@ -1,0 +1,44 @@
+{
+  "schema": "gaia.persistent-accounts/v1",
+  "updatedAt": "2026-12-24T10:50:08.361Z",
+  "accounts": [
+    {
+      "accountId": "acct_ed3518ef632c7856",
+      "name": "Brandon Demeiso Hamilton",
+      "email": null,
+      "githubLogin": null,
+      "provider": "PASSCODE",
+      "avatarUrl": null,
+      "verifiedViaHttps": false,
+      "verificationEndpoint": "/v1/auth/session",
+      "fullSystemAuthorized": true,
+      "scopes": [
+        "full-system",
+        "xterm-multiuser"
+      ],
+      "firstSeenAt": "2026-12-24T09:31:03.721Z",
+      "lastAuthenticatedAt": "2026-12-24T10:50:08.361Z",
+      "authCount": 6
+    },
+    {
+      "accountId": "acct_1353c59345e0facb",
+      "name": "Architect Azazel",
+      "email": "machackabook@gmail.com",
+      "githubLogin": null,
+      "provider": "JSON_CREDENTIALS",
+      "avatarUrl": null,
+      "verifiedViaHttps": false,
+      "verificationEndpoint": "/v1/auth/session",
+      "fullSystemAuthorized": true,
+      "scopes": [
+        "full-system",
+        "adam-engine",
+        "xterm-multiuser",
+        "cordova-cli"
+      ],
+      "firstSeenAt": "2026-12-24T09:28:53.731Z",
+      "lastAuthenticatedAt": "2026-12-24T10:50:05.960Z",
+      "authCount": 24
+    }
+  ]
+}

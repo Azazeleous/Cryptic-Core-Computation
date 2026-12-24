@@ -1,0 +1,2715 @@
+{
+  "schema": "anima.adam-ledger/v1",
+  "tdoc": "adam-gate-admission-0001",
+  "originReference": "137451921129154222",
+  "createdAt": "2026-12-24T06:34:53.174Z",
+  "updatedAt": "2026-12-24T08:06:24.027Z",
+  "historicalBaselineAudit": {
+    "reportedEvaluationId": "ADAM-FINAL-GATE-CANONICAL-1798092938344",
+    "reportedEvidenceHash": "df3683d19a961f010c6f230d4bde2f6334e3b69e0044c65cbfa10b68bc53dbcf",
+    "reportedAnchorId": "ADAM-ANCHOR-000003",
+    "reportedAnchorHash": "3843b013205f66769d1e987f10aab04731ebd30412cbba87d1bd8dcbc7ddb689",
+    "reportedTdocHead": "0bb0a1158741d5cf7caca1c4adfade2157a14e179e2a9230634a455aa320850c",
+    "verifiedOnDiskAtBoot": false,
+    "auditNote": "Historical baseline from prior volatile in-memory session was not persisted on disk prior to ANIMA ledger initialization; preserved as unverified historical reference without fabrication."
+  },
+  "records": [
+    {
+      "schema": "anima.adam-evaluation-record/v1",
+      "sequence": 1,
+      "prevAnimaHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+      "timestamp": "2026-12-24T06:35:21.650Z",
+      "functionId": "fn:creed.certifyGate",
+      "branchId": "BRANCH-GOVERNANCE",
+      "category": "GOVERNANCE",
+      "decision": "PENDING_VERIFICATION",
+      "gateOpen": false,
+      "admittedExpiresAt": null,
+      "policyHash": "9c2323bdb749605b4167b2625049ed0a6f42c2dd2f92983224c550a69bccb6bc",
+      "evaluatorId": "ADAM-VERIFIER-V1",
+      "predicateResults": {
+        "AUTHORIZATION": "NOT_VERIFIED",
+        "CAPACITY": "NOT_VERIFIED",
+        "VERIFICATION": "NOT_VERIFIED",
+        "BOUNDARY": "NOT_VERIFIED",
+        "PROVENANCE_PRIVACY": "NOT_VERIFIED"
+      },
+      "evidencePacketSha256": "33bd1178c30286095934d477b7dfa7c83bdc1cb03dcceb71ff738f5e47286d51",
+      "evidenceHash": "4de7ad5edd8f985cd0aa7abd25dcf77afc9134807f51df9e741191f4f9d6d95e",
+      "manifest": {
+        "tdoc": "adam-gate-admission-0001",
+        "numeral": "137451921129154222",
+        "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+        "timestamp": "2026-12-24T06:35:21.650Z",
+        "functionId": "fn:creed.certifyGate",
+        "branchId": "BRANCH-GOVERNANCE",
+        "category": "GOVERNANCE",
+        "authorization": {
+          "status": "NOT_VERIFIED",
+          "principalAuthenticated": true,
+          "principalSubject": "gaia-evidence-bridge-verifier@local",
+          "principalAuthMethod": "PASSCODE",
+          "deviceIdentityVerified": null,
+          "deviceId": null,
+          "dhcpStaticLease": null,
+          "tailscaleDeviceKeyFingerprint": null,
+          "deviceEnrolled": null,
+          "tagsVerified": null,
+          "capabilityValid": null,
+          "capabilityTokenId": null,
+          "scopeExactMatch": null,
+          "godNetworkGate": {
+            "integrated": true,
+            "allowed": true,
+            "route": "local",
+            "capability": "local.creed.evaluate",
+            "destinationHost": null,
+            "reason": "Pure local work; no external network permission required"
+          },
+          "keyReuseDetected": false,
+          "quarantined": false,
+          "checks": [
+            {
+              "check": "AUTHENTICATED_PRINCIPAL",
+              "status": "PASS",
+              "reason": "Authenticated principal 'gaia-evidence-bridge-verifier@local' via PASSCODE"
+            },
+            {
+              "check": "DEVICE_IDENTITY_AND_ENROLLMENT",
+              "status": "NOT_VERIFIED",
+              "reason": "Device identity (DHCP static lease / Tailscale device key / enrollment) not verified in runtime"
+            },
+            {
+              "check": "KEY_REUSE_DETECTION",
+              "status": "PASS",
+              "reason": "No replayed capability key detected"
+            },
+            {
+              "check": "CAPABILITY_ATTESTATION",
+              "status": "NOT_VERIFIED",
+              "reason": "Signed Ed25519 capability attestation not provided"
+            },
+            {
+              "check": "GOD_NETWORK_GATE",
+              "status": "PASS",
+              "reason": "god_network_gate.decide(local.creed.evaluate) -> allowed=true (local): Pure local work; no external network permission required"
+            },
+            {
+              "check": "QUARANTINE_STATUS",
+              "status": "PASS",
+              "reason": "Quarantine registry clear (quarantined=false)"
+            }
+          ],
+          "reason": "Authorization NOT_VERIFIED: DEVICE_IDENTITY_AND_ENROLLMENT:NOT_VERIFIED, CAPABILITY_ATTESTATION:NOT_VERIFIED"
+        },
+        "measuredCapacity": {
+          "status": "NOT_VERIFIED",
+          "metrics": {
+            "cpuLoad": 0,
+            "rawLoadAvg1m": 0,
+            "cpuCount": 8,
+            "freeMemMB": 2733,
+            "totalMemMB": 4096,
+            "entropyBits": null,
+            "workerSlotsFree": null,
+            "vaultFreeMB": 385702,
+            "writeQuotaRemaining": 9997,
+            "measuredAt": "2026-12-24T06:35:21.650Z",
+            "ageMs": 0,
+            "freshness": "LIVE",
+            "sources": {
+              "cpuLoad": "os.loadavg()[0]/os.cpus().length",
+              "freeMemMB": "os.freemem()",
+              "entropyBits": "unavailable:/proc/sys/kernel/random/entropy_avail_absent",
+              "workerSlotsFree": "unavailable:no_worker_pool_provider_bound",
+              "vaultFreeMB": "fs.statfsSync(/app/applet)",
+              "writeQuotaRemaining": "server.memoryEntries.capacity(10000)"
+            }
+          },
+          "unavailableMetrics": [
+            "entropyBits",
+            "workerSlotsFree"
+          ],
+          "checks": [
+            {
+              "check": "MEASUREMENT_FRESHNESS",
+              "status": "PASS",
+              "reason": "Fresh live measurements captured at 2026-12-24T06:35:21.650Z (ageMs=0)"
+            },
+            {
+              "check": "CPU_LOAD",
+              "status": "PASS",
+              "reason": "cpuLoad=0 within [0, 0.95)"
+            },
+            {
+              "check": "FREE_MEM_MB",
+              "status": "PASS",
+              "reason": "freeMemMB=2733MB >= 64MB"
+            },
+            {
+              "check": "ENTROPY_BITS",
+              "status": "NOT_VERIFIED",
+              "reason": "entropyBits unavailable (unavailable:/proc/sys/kernel/random/entropy_avail_absent)"
+            },
+            {
+              "check": "WORKER_SLOTS_FREE",
+              "status": "NOT_VERIFIED",
+              "reason": "workerSlotsFree unavailable (unavailable:no_worker_pool_provider_bound)"
+            },
+            {
+              "check": "VAULT_FREE_MB",
+              "status": "PASS",
+              "reason": "vaultFreeMB=385702MB >= 10MB"
+            },
+            {
+              "check": "WRITE_QUOTA_REMAINING",
+              "status": "PASS",
+              "reason": "writeQuotaRemaining=9997 > 0"
+            }
+          ],
+          "reason": "Capacity NOT_VERIFIED: unavailable metrics [entropyBits, workerSlotsFree]"
+        },
+        "verification": {
+          "status": "NOT_VERIFIED",
+          "inputSha256": "f87900df2075503628d38810a8df05a251a14b8764a12265408f74e78d053ce3",
+          "inputHashMatched": true,
+          "signatureValid": null,
+          "signatureKeyId": null,
+          "previousLedgerRoot": "faacd8fb513b1d024b41340e89e70300d700783b3e6aba5b3b27f2b1fb69f5d7",
+          "rulesetHash": "9c2323bdb749605b4167b2625049ed0a6f42c2dd2f92983224c550a69bccb6bc",
+          "rulesetHashMatched": true,
+          "lastKnownGoodManifestHash": null,
+          "lastKnownGoodMatched": true,
+          "cryptographicConsistency": true,
+          "probes": [
+            {
+              "id": "PROBE_SHA256_KAT",
+              "name": "SHA-256 FIPS 180-4 Known-Answer Test",
+              "passed": true,
+              "detail": "Matched expected NIST vector"
+            },
+            {
+              "id": "PROBE_ED25519_ROUNDTRIP",
+              "name": "Ed25519 Trust Store Sign/Verify Roundtrip",
+              "passed": true,
+              "detail": "Ed25519 signature verified by kid:adam-ed25519-001 (ACTIVE)"
+            },
+            {
+              "id": "PROBE_TDOC_CHAIN_INTEGRITY",
+              "name": "Crystalline TDoc BLAKE2b-256 & Ed25519 Chain Integrity",
+              "passed": true,
+              "detail": "All TDoc transitions verified (BLAKE2b-256 chain + keyed auth + Ed25519 signatures) (transitions=6)"
+            },
+            {
+              "id": "PROBE_ANCHOR_CHAIN_INTEGRITY",
+              "name": "ADAM Manifest Anchor Chain Integrity",
+              "passed": true,
+              "detail": "All ADAM manifest anchors verified (BLAKE2b-256 chain + keyed auth + Ed25519 signatures) (anchors=1)"
+            }
+          ],
+          "checks": [
+            {
+              "check": "INPUT_SHA256",
+              "status": "PASS",
+              "reason": "Input SHA-256 computed (f87900df20755036…)"
+            },
+            {
+              "check": "SIGNATURE_VALIDITY",
+              "status": "NOT_VERIFIED",
+              "reason": "No cryptographic Ed25519 signature provided for input payload"
+            },
+            {
+              "check": "PREVIOUS_LEDGER_ROOT",
+              "status": "PASS",
+              "reason": "Previous ledger root verified against live TDoc head (faacd8fb513b1d02…)"
+            },
+            {
+              "check": "RULESET_POLICY_HASH",
+              "status": "PASS",
+              "reason": "Ruleset policy SHA-256 matched (9c2323bdb749605b…)"
+            },
+            {
+              "check": "LAST_KNOWN_GOOD_MANIFEST",
+              "status": "PASS",
+              "reason": "Genesis evaluation (no prior last-known-good manifest required)"
+            },
+            {
+              "check": "AUTOMATED_PROBE_SUITE",
+              "status": "PASS",
+              "reason": "All 4/4 automated verification probes passed"
+            }
+          ],
+          "reason": "Verification NOT_VERIFIED: SIGNATURE_VALIDITY:NOT_VERIFIED"
+        },
+        "executionBoundary": {
+          "status": "NOT_VERIFIED",
+          "executionHost": "localhost",
+          "hostTrusted": null,
+          "networkZone": null,
+          "vlan": null,
+          "sandboxIsolationId": "gvisor:4.19.0-gvisor:/container0",
+          "permittedDestinations": [],
+          "destinationPermitted": null,
+          "crossZoneRestricted": null,
+          "publicExposureRestricted": null,
+          "checks": [
+            {
+              "check": "HOST_TRUST",
+              "status": "NOT_VERIFIED",
+              "reason": "Execution host 'localhost' trust status not verified"
+            },
+            {
+              "check": "NETWORK_ZONE_VLAN",
+              "status": "NOT_VERIFIED",
+              "reason": "Network zone and VLAN membership not verified by host network telemetry"
+            },
+            {
+              "check": "SANDBOX_ISOLATION",
+              "status": "PASS",
+              "reason": "Verified sandbox isolation ID 'gvisor:4.19.0-gvisor:/container0'"
+            },
+            {
+              "check": "PERMITTED_DESTINATIONS",
+              "status": "NOT_VERIFIED",
+              "reason": "No explicit permitted destination allowlist provided"
+            },
+            {
+              "check": "CROSS_ZONE_RESTRICTION",
+              "status": "NOT_VERIFIED",
+              "reason": "Cross-zone isolation not verified (no evidence provided)"
+            },
+            {
+              "check": "PUBLIC_EXPOSURE_RESTRICTION",
+              "status": "NOT_VERIFIED",
+              "reason": "Public exposure restriction not verified"
+            }
+          ],
+          "reason": "Execution boundary NOT_VERIFIED: HOST_TRUST:NOT_VERIFIED, NETWORK_ZONE_VLAN:NOT_VERIFIED, PERMITTED_DESTINATIONS:NOT_VERIFIED, CROSS_ZONE_RESTRICTION:NOT_VERIFIED, PUBLIC_EXPOSURE_RESTRICTION:NOT_VERIFIED"
+        },
+        "provenancePrivacy": {
+          "status": "NOT_VERIFIED",
+          "originNumeral": "137451921129154222",
+          "authenticatedPrincipal": "gaia-evidence-bridge-verifier@local",
+          "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+          "timestamp": "2026-12-24T06:35:21.650Z",
+          "sourceInputHash": "f87900df2075503628d38810a8df05a251a14b8764a12265408f74e78d053ce3",
+          "redactionStatus": "CONFIRMED_NO_SECRETS",
+          "secretViolations": [],
+          "sideChannelAssessment": {
+            "assessed": false,
+            "closed": null,
+            "detail": "No bounded side-channel closure test attestation registered."
+          },
+          "appendOnlyLedgerVerified": true,
+          "checks": [
+            {
+              "check": "PROVENANCE_IDENTITY",
+              "status": "PASS",
+              "reason": "Origin numeral 137451921129154222 bound to authenticated principal 'gaia-evidence-bridge-verifier@local'"
+            },
+            {
+              "check": "SECRET_REDACTION",
+              "status": "PASS",
+              "reason": "No credentials, private keys, OAuth tokens, or raw secrets detected in manifest payload"
+            },
+            {
+              "check": "SIDE_CHANNEL_ASSESSMENT",
+              "status": "NOT_VERIFIED",
+              "reason": "No bounded side-channel closure test attestation registered."
+            },
+            {
+              "check": "APPEND_ONLY_LEDGER_VERIFIED",
+              "status": "PASS",
+              "reason": "Append-only Ed25519 + BLAKE2b-256 hash-chained ledger integrity verified prior to commit"
+            }
+          ],
+          "reason": "Provenance/privacy NOT_VERIFIED: SIDE_CHANNEL_ASSESSMENT:NOT_VERIFIED"
+        },
+        "predicateResults": {
+          "AUTHORIZATION": "NOT_VERIFIED",
+          "CAPACITY": "NOT_VERIFIED",
+          "VERIFICATION": "NOT_VERIFIED",
+          "BOUNDARY": "NOT_VERIFIED",
+          "PROVENANCE_PRIVACY": "NOT_VERIFIED"
+        },
+        "decision": "PENDING_VERIFICATION",
+        "evidenceHash": "4de7ad5edd8f985cd0aa7abd25dcf77afc9134807f51df9e741191f4f9d6d95e",
+        "ledgerCommitment": {
+          "ledgerType": "CRYSTALLINE_ED25519_BLAKE2B_ANCHOR_CHAIN",
+          "anchorId": "ADAM-ANCHOR-000002",
+          "sequence": 2,
+          "prevHash": "d414a01ea5c2c5eb364d6d4a4d0a54a29b31aa887a202cc7a197ebde47c50e8d",
+          "anchorHash": "50be33ff33deb1b5ded77d89dc52239402381376cd1902447ed6df25b197883c",
+          "tdocHeadHash": "faacd8fb513b1d024b41340e89e70300d700783b3e6aba5b3b27f2b1fb69f5d7",
+          "recordAuthHex": "ca19bef21af25a706da15cad36ba90cd860fa7140bf43c66d5724b7f3ffa65fd",
+          "signature": {
+            "keyId": "kid:adam-ed25519-001",
+            "algorithm": "Ed25519",
+            "valueHex": "e391b6261e2179626814d52d339da70ed56963085532725cafa258973068a0af0012f4addfef832e06159a680335dffd2d112b5c85b979332701385f0d6b560e"
+          },
+          "chainVerified": true,
+          "totalAnchors": 2,
+          "committedAt": "2026-12-24T06:35:21.657Z",
+          "externalMemoryEntryId": "MEM-0004-365CE988",
+          "externalMemoryEntryHash": "93c7e747526054b9dd5fb19c42e54da16af5dfa399a8ea3b2b53cac59ca1ef73"
+        }
+      },
+      "evidencePacket": {
+        "schema": "gaia.adam-evidence-packet/v1",
+        "tdoc": "adam-gate-admission-0001",
+        "originReference": "137451921129154222",
+        "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+        "functionId": "fn:creed.certifyGate",
+        "branchId": "BRANCH-GOVERNANCE",
+        "category": "GOVERNANCE",
+        "collectedAt": "2026-12-24T06:35:21.650Z",
+        "records": [
+          {
+            "evidenceId": "EVID-AUTH-E0F2C68F-E29",
+            "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+            "predicate": "AUTHORIZATION",
+            "status": "PASS",
+            "source": "provider:session-principal",
+            "observedAt": "2026-12-24T06:35:21.639Z",
+            "expiresAt": "2026-12-25T06:35:21.550Z",
+            "measurement": {
+              "authenticated": true,
+              "subject": "gaia-evidence-bridge-verifier@local",
+              "authMethod": "PASSCODE",
+              "numeralClaimOnly": false,
+              "godNetworkGate": {
+                "integrated": true,
+                "allowed": true,
+                "route": "local",
+                "capability": "local.creed.evaluate",
+                "destinationHost": null,
+                "reason": "Pure local work; no external network permission required"
+              }
+            },
+            "unit": null,
+            "verificationMethod": "SERVER_BEARER_TOKEN_VERIFICATION",
+            "verifier": "ADAM-AUTH-VERIFIER",
+            "limitations": [
+              "Principal session alone does not prove device enrollment or capability scope."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "1146f7f41b6d199dbf280c8b56d152db4a846ecf97c0cce50470d7f23805848e"
+          },
+          {
+            "evidenceId": "EVID-AUTH-98C215B1-C7D",
+            "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+            "predicate": "AUTHORIZATION",
+            "status": "NOT_VERIFIED",
+            "source": "provider:device-enrollment-registry",
+            "observedAt": "2026-12-24T06:35:21.639Z",
+            "expiresAt": null,
+            "measurement": {
+              "registryConfigured": false,
+              "deviceId": null,
+              "enrolled": null,
+              "hasDhcpStaticLease": false,
+              "hasTailscaleNodeKey": false
+            },
+            "unit": null,
+            "verificationMethod": "UNCONFIGURED_PROVIDER",
+            "verifier": "ADAM-AUTH-VERIFIER",
+            "limitations": [
+              "No enrolled device registry configured (GAIA_DEVICE_REGISTRY_FILE unset)."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "0167e9c86eb8bcd4f20e2d640e9de5e930b1853025d9a41817513e4c7e475e38"
+          },
+          {
+            "evidenceId": "EVID-CAPA-D157DE61-7AC",
+            "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "os.loadavg()[0]/os.cpus().length",
+            "observedAt": "2026-12-24T06:35:21.640Z",
+            "expiresAt": "2026-12-24T06:35:51.640Z",
+            "measurement": {
+              "scope": "HOST_CAPACITY",
+              "cpuLoad": 0,
+              "rawLoadAvg1m": 0,
+              "cpuCount": 8
+            },
+            "unit": "ratio",
+            "verificationMethod": "OS_LOADAVG_PROPORTIONAL_CPU",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "722ef561ad6d7d82ab791a3c3a1eff1d019dac323cc3695710af3d2477f297bf"
+          },
+          {
+            "evidenceId": "EVID-CAPA-6998CFF5-BDE",
+            "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "os.freemem()",
+            "observedAt": "2026-12-24T06:35:21.640Z",
+            "expiresAt": "2026-12-24T06:35:51.640Z",
+            "measurement": {
+              "scope": "HOST_CAPACITY",
+              "freeMemMB": 2733,
+              "totalMemMB": 4096
+            },
+            "unit": "MB",
+            "verificationMethod": "OS_FREEMEM_SAMPLE",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "ad187922e4fb9fcefc3e6acc1fc0656e4b97d269acca4562a27d8b64d5f2428b"
+          },
+          {
+            "evidenceId": "EVID-CAPA-AB6A0B47-CF6",
+            "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "fs.statfsSync(/app/applet)",
+            "observedAt": "2026-12-24T06:35:21.640Z",
+            "expiresAt": "2026-12-24T06:35:51.640Z",
+            "measurement": {
+              "scope": "HOST_STORAGE_CAPACITY",
+              "vaultFreeMB": 385702
+            },
+            "unit": "MB",
+            "verificationMethod": "FS_STATFS_SYNC",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "14a47f92f72cb6675c32273a7c5fa7c6d075411d5c6094a826b54b9fe840feed"
+          },
+          {
+            "evidenceId": "EVID-CAPA-0E19EFC1-55E",
+            "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "server.memoryEntries.capacity(10000)",
+            "observedAt": "2026-12-24T06:35:21.640Z",
+            "expiresAt": "2026-12-24T06:35:51.640Z",
+            "measurement": {
+              "scope": "STORAGE_WRITE_QUOTA",
+              "writeQuotaRemaining": 9997
+            },
+            "unit": "entries",
+            "verificationMethod": "LEDGER_WRITE_QUOTA_INSPECTION",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "86a4881f4ec8d1e07a26bc5810c7d9b03601519bbbf9469719d6c58dae507564"
+          },
+          {
+            "evidenceId": "EVID-CAPA-E9672530-90D",
+            "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+            "predicate": "CAPACITY",
+            "status": "NOT_VERIFIED",
+            "source": "unavailable:/proc/sys/kernel/random/entropy_avail_absent",
+            "observedAt": "2026-12-24T06:35:21.640Z",
+            "expiresAt": "2026-12-24T06:35:51.640Z",
+            "measurement": {
+              "scope": "HOST_ENTROPY",
+              "entropyBits": null
+            },
+            "unit": "bits",
+            "verificationMethod": "UNAVAILABLE_KERNEL_SOURCE",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [
+              "/proc/sys/kernel/random/entropy_avail is unavailable on this platform."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "ad146c444a9adceee0247a6bf691f86233ff0e72e7ddfa16152866057db91319"
+          },
+          {
+            "evidenceId": "EVID-CAPA-E936D4A0-93D",
+            "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+            "predicate": "CAPACITY",
+            "status": "NOT_VERIFIED",
+            "source": "unavailable:no_worker_pool_provider_bound",
+            "observedAt": "2026-12-24T06:35:21.640Z",
+            "expiresAt": "2026-12-24T06:35:51.640Z",
+            "measurement": {
+              "scope": "WORKER_POOL_CAPACITY",
+              "workerPoolConfigured": false,
+              "workerSlotsFree": null,
+              "workerSlotsTotal": null,
+              "queueDepth": null
+            },
+            "unit": "slots",
+            "verificationMethod": "UNCONFIGURED_PROVIDER",
+            "verifier": "WORKER-POOL-PROBE",
+            "limitations": [
+              "No operational worker pool provider configured; host CPU does not substitute for worker pool availability."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "db745245b2e9fc80b8c00f8e63331fc6e6e3e4eafb4fc6e529638e45174fabf2"
+          },
+          {
+            "evidenceId": "EVID-VERI-F1DDF5BE-D86",
+            "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+            "predicate": "VERIFICATION",
+            "status": "NOT_VERIFIED",
+            "source": "provider:crystalline-crypto-verifier",
+            "observedAt": "2026-12-24T06:35:21.639Z",
+            "expiresAt": null,
+            "measurement": {
+              "inputSha256": "f87900df2075503628d38810a8df05a251a14b8764a12265408f74e78d053ce3",
+              "signatureChecked": false,
+              "signatureValid": null,
+              "signatureKeyId": null,
+              "policyHash": "9c2323bdb749605b4167b2625049ed0a6f42c2dd2f92983224c550a69bccb6bc",
+              "tdocHeadHash": "faacd8fb513b1d024b41340e89e70300d700783b3e6aba5b3b27f2b1fb69f5d7",
+              "tdocChainValid": true,
+              "anchorChainValid": true,
+              "latestCheckpointVerified": true
+            },
+            "unit": "sha256-hex",
+            "verificationMethod": "CRYSTALLINE_ED25519_BLAKE2B_MERKLE_VERIFY",
+            "verifier": "ADAM-CRYPTO-VERIFIER",
+            "limitations": [
+              "No Ed25519 payload signature supplied; cryptographic origin of inputPayload is NOT_VERIFIED."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "ada0259e6fee4b4edf0a35f740b905ee40fe7d160e6e01bc87e6d00b691a6a79"
+          },
+          {
+            "evidenceId": "EVID-BOUN-F2E9ADB0-272",
+            "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+            "predicate": "BOUNDARY",
+            "status": "NOT_VERIFIED",
+            "source": "provider:runtime-host-boundary",
+            "observedAt": "2026-12-24T06:35:21.649Z",
+            "expiresAt": "2026-12-24T06:36:21.650Z",
+            "measurement": {
+              "hostname": "localhost",
+              "platform": "linux",
+              "arch": "x64",
+              "kernelRelease": "4.19.0-gvisor",
+              "pid": 2251,
+              "gvisorDetected": true,
+              "cgroupContainerPath": "/container0",
+              "loopbackInterfaces": [
+                "lo:127.0.0.1",
+                "lo:::1"
+              ],
+              "nonLoopbackInterfaces": [
+                {
+                  "name": "eth1",
+                  "family": "IPv4",
+                  "address": "169.254.8.1",
+                  "cidr": "169.254.8.1/32"
+                },
+                {
+                  "name": "eth1",
+                  "family": "IPv6",
+                  "address": "fddf:3978:feb1:d745::c001",
+                  "cidr": "fddf:3978:feb1:d745::c001/128"
+                },
+                {
+                  "name": "eth2",
+                  "family": "IPv4",
+                  "address": "169.254.9.1",
+                  "cidr": "169.254.9.1/32"
+                },
+                {
+                  "name": "eth2",
+                  "family": "IPv4",
+                  "address": "169.254.169.1",
+                  "cidr": "169.254.169.1/32"
+                }
+              ],
+              "listeningHost": "0.0.0.0",
+              "listeningPort": 3000,
+              "kService": "ais-dev-q2sec7fnqvkkaksrgnd2ga",
+              "localOriginEnforced": true,
+              "observedAt": "2026-12-24T06:35:21.649Z",
+              "destinationSafetyCheck": null,
+              "networkZoneAttested": false,
+              "loopbackDoesNotProveVlanIsolation": true
+            },
+            "unit": null,
+            "verificationMethod": "RUNTIME_KERNEL_CGROUP_NETIF_INSPECTION",
+            "verifier": "BOUNDARY-RUNTIME-PROBE",
+            "limitations": [
+              "Observed runtime isolation (4.19.0-gvisor, cgroup /container0), which does not independently attest external VLAN or Tailscale enrollment.",
+              "Network zone / VLAN attestation unavailable."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "38db3042c62c37f55619daaf1646832df5815bce167774683f94921f82e253f1"
+          },
+          {
+            "evidenceId": "EVID-PROV-4651F150-AF3",
+            "evaluationId": "ADAM-BRIDGE-LIVE-1798094121619",
+            "predicate": "PROVENANCE_PRIVACY",
+            "status": "NOT_VERIFIED",
+            "source": "provider:side-channel-verification",
+            "observedAt": "2026-12-24T06:35:21.639Z",
+            "expiresAt": null,
+            "measurement": {
+              "sideChannelAssessed": false,
+              "sideChannelClosed": null,
+              "detail": "No bounded side-channel closure test attestation registered."
+            },
+            "unit": "boolean",
+            "verificationMethod": "UNCONFIGURED_PROVIDER",
+            "verifier": "ADAM-PRIVACY-VERIFIER",
+            "limitations": [
+              "Bounded side-channel closure test not established; remains NOT_VERIFIED."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "efbc168304edc1f9da6e086d35b4a578eed208f5150912cc3d4d35b6e2e81972"
+          }
+        ],
+        "packetSha256": "33bd1178c30286095934d477b7dfa7c83bdc1cb03dcceb71ff738f5e47286d51"
+      },
+      "animaRecordHash": "a501ee5e592acdaf1ed2a61fe5f0d7517a7baaa0fa68bbbceb01bacc5d5bdaa3"
+    },
+    {
+      "schema": "anima.adam-evaluation-record/v1",
+      "sequence": 2,
+      "prevAnimaHash": "a501ee5e592acdaf1ed2a61fe5f0d7517a7baaa0fa68bbbceb01bacc5d5bdaa3",
+      "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+      "timestamp": "2026-12-24T06:36:10.078Z",
+      "functionId": "fn:creed.certifyGate",
+      "branchId": "BRANCH-GOVERNANCE",
+      "category": "GOVERNANCE",
+      "decision": "PENDING_VERIFICATION",
+      "gateOpen": false,
+      "admittedExpiresAt": null,
+      "policyHash": "328c7be5d9e3ce3ea6ea36eb70e41ee14707f9baa37f21271f8084f86a604205",
+      "evaluatorId": "ADAM-VERIFIER-V1",
+      "predicateResults": {
+        "AUTHORIZATION": "NOT_VERIFIED",
+        "CAPACITY": "NOT_VERIFIED",
+        "VERIFICATION": "NOT_VERIFIED",
+        "BOUNDARY": "NOT_VERIFIED",
+        "PROVENANCE_PRIVACY": "NOT_VERIFIED"
+      },
+      "evidencePacketSha256": "0ed20413700e24b30029eca4292ee8b111f7ee6951ea22856288b4d57a1c0019",
+      "evidenceHash": "c5b9f484f02c436b7d4272fab968f4d3718d7df59a63e36eb5059af226aaa3c5",
+      "manifest": {
+        "tdoc": "adam-gate-admission-0001",
+        "numeral": "137451921129154222",
+        "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+        "timestamp": "2026-12-24T06:36:10.078Z",
+        "functionId": "fn:creed.certifyGate",
+        "branchId": "BRANCH-GOVERNANCE",
+        "category": "GOVERNANCE",
+        "authorization": {
+          "status": "NOT_VERIFIED",
+          "principalAuthenticated": true,
+          "principalSubject": "gaia-final-verifier@local",
+          "principalAuthMethod": "PASSCODE",
+          "deviceIdentityVerified": null,
+          "deviceId": null,
+          "dhcpStaticLease": null,
+          "tailscaleDeviceKeyFingerprint": null,
+          "deviceEnrolled": null,
+          "tagsVerified": null,
+          "capabilityValid": null,
+          "capabilityTokenId": null,
+          "scopeExactMatch": null,
+          "godNetworkGate": {
+            "integrated": true,
+            "allowed": true,
+            "route": "local",
+            "capability": "local.creed.evaluate",
+            "destinationHost": null,
+            "reason": "Pure local work; no external network permission required"
+          },
+          "keyReuseDetected": false,
+          "quarantined": false,
+          "checks": [
+            {
+              "check": "AUTHENTICATED_PRINCIPAL",
+              "status": "PASS",
+              "reason": "Authenticated principal 'gaia-final-verifier@local' via PASSCODE"
+            },
+            {
+              "check": "DEVICE_IDENTITY_AND_ENROLLMENT",
+              "status": "NOT_VERIFIED",
+              "reason": "Device identity (DHCP static lease / Tailscale device key / enrollment) not verified in runtime"
+            },
+            {
+              "check": "KEY_REUSE_DETECTION",
+              "status": "PASS",
+              "reason": "No replayed capability key detected"
+            },
+            {
+              "check": "CAPABILITY_ATTESTATION",
+              "status": "NOT_VERIFIED",
+              "reason": "Signed Ed25519 capability attestation not provided"
+            },
+            {
+              "check": "GOD_NETWORK_GATE",
+              "status": "PASS",
+              "reason": "god_network_gate.decide(local.creed.evaluate) -> allowed=true (local): Pure local work; no external network permission required"
+            },
+            {
+              "check": "QUARANTINE_STATUS",
+              "status": "PASS",
+              "reason": "Quarantine registry clear (quarantined=false)"
+            }
+          ],
+          "reason": "Authorization NOT_VERIFIED: DEVICE_IDENTITY_AND_ENROLLMENT:NOT_VERIFIED, CAPABILITY_ATTESTATION:NOT_VERIFIED"
+        },
+        "measuredCapacity": {
+          "status": "NOT_VERIFIED",
+          "metrics": {
+            "cpuLoad": 0,
+            "rawLoadAvg1m": 0,
+            "cpuCount": 8,
+            "freeMemMB": 2841,
+            "totalMemMB": 4096,
+            "entropyBits": null,
+            "workerSlotsFree": null,
+            "vaultFreeMB": 385702,
+            "writeQuotaRemaining": 9998,
+            "measuredAt": "2026-12-24T06:36:10.079Z",
+            "ageMs": 0,
+            "freshness": "LIVE",
+            "sources": {
+              "cpuLoad": "os.loadavg()[0]/os.cpus().length",
+              "freeMemMB": "os.freemem()",
+              "entropyBits": "unavailable:/proc/sys/kernel/random/entropy_avail_absent",
+              "workerSlotsFree": "unavailable:no_worker_pool_provider_bound",
+              "vaultFreeMB": "fs.statfsSync(/app/applet)",
+              "writeQuotaRemaining": "server.memoryEntries.capacity(10000)"
+            }
+          },
+          "unavailableMetrics": [
+            "entropyBits",
+            "workerSlotsFree"
+          ],
+          "checks": [
+            {
+              "check": "MEASUREMENT_FRESHNESS",
+              "status": "PASS",
+              "reason": "Fresh live measurements captured at 2026-12-24T06:36:10.079Z (ageMs=0)"
+            },
+            {
+              "check": "CPU_LOAD",
+              "status": "PASS",
+              "reason": "cpuLoad=0 within [0, 0.95)"
+            },
+            {
+              "check": "FREE_MEM_MB",
+              "status": "PASS",
+              "reason": "freeMemMB=2841MB >= 64MB"
+            },
+            {
+              "check": "ENTROPY_BITS",
+              "status": "NOT_VERIFIED",
+              "reason": "entropyBits unavailable (unavailable:/proc/sys/kernel/random/entropy_avail_absent)"
+            },
+            {
+              "check": "WORKER_SLOTS_FREE",
+              "status": "NOT_VERIFIED",
+              "reason": "workerSlotsFree unavailable (unavailable:no_worker_pool_provider_bound)"
+            },
+            {
+              "check": "VAULT_FREE_MB",
+              "status": "PASS",
+              "reason": "vaultFreeMB=385702MB >= 10MB"
+            },
+            {
+              "check": "WRITE_QUOTA_REMAINING",
+              "status": "PASS",
+              "reason": "writeQuotaRemaining=9998 > 0"
+            }
+          ],
+          "reason": "Capacity NOT_VERIFIED: unavailable metrics [entropyBits, workerSlotsFree]"
+        },
+        "verification": {
+          "status": "NOT_VERIFIED",
+          "inputSha256": "f87900df2075503628d38810a8df05a251a14b8764a12265408f74e78d053ce3",
+          "inputHashMatched": true,
+          "signatureValid": null,
+          "signatureKeyId": null,
+          "previousLedgerRoot": "2b4049b87e5e968331da3af3a8f0106388be52adbaf6052830c1f9f5e0c5aeda",
+          "rulesetHash": "328c7be5d9e3ce3ea6ea36eb70e41ee14707f9baa37f21271f8084f86a604205",
+          "rulesetHashMatched": true,
+          "lastKnownGoodManifestHash": null,
+          "lastKnownGoodMatched": true,
+          "cryptographicConsistency": true,
+          "probes": [
+            {
+              "id": "PROBE_SHA256_KAT",
+              "name": "SHA-256 FIPS 180-4 Known-Answer Test",
+              "passed": true,
+              "detail": "Matched expected NIST vector"
+            },
+            {
+              "id": "PROBE_ED25519_ROUNDTRIP",
+              "name": "Ed25519 Trust Store Sign/Verify Roundtrip",
+              "passed": true,
+              "detail": "Ed25519 signature verified by kid:adam-ed25519-001 (ACTIVE)"
+            },
+            {
+              "id": "PROBE_TDOC_CHAIN_INTEGRITY",
+              "name": "Crystalline TDoc BLAKE2b-256 & Ed25519 Chain Integrity",
+              "passed": true,
+              "detail": "All TDoc transitions verified (BLAKE2b-256 chain + keyed auth + Ed25519 signatures) (transitions=6)"
+            },
+            {
+              "id": "PROBE_ANCHOR_CHAIN_INTEGRITY",
+              "name": "ADAM Manifest Anchor Chain Integrity",
+              "passed": true,
+              "detail": "All ADAM manifest anchors verified (BLAKE2b-256 chain + keyed auth + Ed25519 signatures) (anchors=0)"
+            }
+          ],
+          "checks": [
+            {
+              "check": "INPUT_SHA256",
+              "status": "PASS",
+              "reason": "Input SHA-256 computed (f87900df20755036…)"
+            },
+            {
+              "check": "SIGNATURE_VALIDITY",
+              "status": "NOT_VERIFIED",
+              "reason": "No cryptographic Ed25519 signature provided for input payload"
+            },
+            {
+              "check": "PREVIOUS_LEDGER_ROOT",
+              "status": "PASS",
+              "reason": "Previous ledger root verified against live TDoc head (2b4049b87e5e9683…)"
+            },
+            {
+              "check": "RULESET_POLICY_HASH",
+              "status": "PASS",
+              "reason": "Ruleset policy SHA-256 matched (328c7be5d9e3ce3e…)"
+            },
+            {
+              "check": "LAST_KNOWN_GOOD_MANIFEST",
+              "status": "PASS",
+              "reason": "Genesis evaluation (no prior last-known-good manifest required)"
+            },
+            {
+              "check": "AUTOMATED_PROBE_SUITE",
+              "status": "PASS",
+              "reason": "All 4/4 automated verification probes passed"
+            }
+          ],
+          "reason": "Verification NOT_VERIFIED: SIGNATURE_VALIDITY:NOT_VERIFIED"
+        },
+        "executionBoundary": {
+          "status": "NOT_VERIFIED",
+          "executionHost": "localhost",
+          "hostTrusted": null,
+          "networkZone": null,
+          "vlan": null,
+          "sandboxIsolationId": "gvisor:4.19.0-gvisor:/container0",
+          "permittedDestinations": [],
+          "destinationPermitted": null,
+          "crossZoneRestricted": null,
+          "publicExposureRestricted": null,
+          "checks": [
+            {
+              "check": "HOST_TRUST",
+              "status": "NOT_VERIFIED",
+              "reason": "Execution host 'localhost' trust status not verified"
+            },
+            {
+              "check": "NETWORK_ZONE_VLAN",
+              "status": "NOT_VERIFIED",
+              "reason": "Network zone and VLAN membership not verified by host network telemetry"
+            },
+            {
+              "check": "SANDBOX_ISOLATION",
+              "status": "PASS",
+              "reason": "Verified sandbox isolation ID 'gvisor:4.19.0-gvisor:/container0'"
+            },
+            {
+              "check": "PERMITTED_DESTINATIONS",
+              "status": "NOT_VERIFIED",
+              "reason": "No explicit permitted destination allowlist provided"
+            },
+            {
+              "check": "CROSS_ZONE_RESTRICTION",
+              "status": "NOT_VERIFIED",
+              "reason": "Cross-zone isolation not verified (no evidence provided)"
+            },
+            {
+              "check": "PUBLIC_EXPOSURE_RESTRICTION",
+              "status": "NOT_VERIFIED",
+              "reason": "Public exposure restriction not verified"
+            }
+          ],
+          "reason": "Execution boundary NOT_VERIFIED: HOST_TRUST:NOT_VERIFIED, NETWORK_ZONE_VLAN:NOT_VERIFIED, PERMITTED_DESTINATIONS:NOT_VERIFIED, CROSS_ZONE_RESTRICTION:NOT_VERIFIED, PUBLIC_EXPOSURE_RESTRICTION:NOT_VERIFIED"
+        },
+        "provenancePrivacy": {
+          "status": "NOT_VERIFIED",
+          "originNumeral": "137451921129154222",
+          "authenticatedPrincipal": "gaia-final-verifier@local",
+          "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+          "timestamp": "2026-12-24T06:36:10.078Z",
+          "sourceInputHash": "f87900df2075503628d38810a8df05a251a14b8764a12265408f74e78d053ce3",
+          "redactionStatus": "CONFIRMED_NO_SECRETS",
+          "secretViolations": [],
+          "sideChannelAssessment": {
+            "assessed": false,
+            "closed": null,
+            "detail": "No bounded side-channel closure test attestation registered."
+          },
+          "appendOnlyLedgerVerified": true,
+          "checks": [
+            {
+              "check": "PROVENANCE_IDENTITY",
+              "status": "PASS",
+              "reason": "Origin numeral 137451921129154222 bound to authenticated principal 'gaia-final-verifier@local'"
+            },
+            {
+              "check": "SECRET_REDACTION",
+              "status": "PASS",
+              "reason": "No credentials, private keys, OAuth tokens, or raw secrets detected in manifest payload"
+            },
+            {
+              "check": "SIDE_CHANNEL_ASSESSMENT",
+              "status": "NOT_VERIFIED",
+              "reason": "No bounded side-channel closure test attestation registered."
+            },
+            {
+              "check": "APPEND_ONLY_LEDGER_VERIFIED",
+              "status": "PASS",
+              "reason": "Append-only Ed25519 + BLAKE2b-256 hash-chained ledger integrity verified prior to commit"
+            }
+          ],
+          "reason": "Provenance/privacy NOT_VERIFIED: SIDE_CHANNEL_ASSESSMENT:NOT_VERIFIED"
+        },
+        "predicateResults": {
+          "AUTHORIZATION": "NOT_VERIFIED",
+          "CAPACITY": "NOT_VERIFIED",
+          "VERIFICATION": "NOT_VERIFIED",
+          "BOUNDARY": "NOT_VERIFIED",
+          "PROVENANCE_PRIVACY": "NOT_VERIFIED"
+        },
+        "decision": "PENDING_VERIFICATION",
+        "evidenceHash": "c5b9f484f02c436b7d4272fab968f4d3718d7df59a63e36eb5059af226aaa3c5",
+        "ledgerCommitment": {
+          "ledgerType": "CRYSTALLINE_ED25519_BLAKE2B_ANCHOR_CHAIN",
+          "anchorId": "ADAM-ANCHOR-000001",
+          "sequence": 1,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "anchorHash": "ebea784ddb4c8d267498da7a4af601735d3b9cf35cf53799b13cbecc48358425",
+          "tdocHeadHash": "2b4049b87e5e968331da3af3a8f0106388be52adbaf6052830c1f9f5e0c5aeda",
+          "recordAuthHex": "5d39143e1e1eab57c09aef1bdbe60465d5b62d7da85e790b02ce48f3389c9e77",
+          "signature": {
+            "keyId": "kid:adam-ed25519-001",
+            "algorithm": "Ed25519",
+            "valueHex": "fb419e95fa7581dac06107f4e80bdd80ac741eb2d21f4d5de161fb36a54c4afb849590710403b70832b9d611855e1c916fb6d580b46b7bdbc0f59567ae98890d"
+          },
+          "chainVerified": true,
+          "totalAnchors": 1,
+          "committedAt": "2026-12-24T06:36:10.092Z",
+          "externalMemoryEntryId": "MEM-0003-6D6F0382",
+          "externalMemoryEntryHash": "5931f755520b79a13074f2efb2ce4f2ebeef958c0356735f1f72f49abb1d018f"
+        }
+      },
+      "evidencePacket": {
+        "schema": "gaia.adam-evidence-packet/v1",
+        "tdoc": "adam-gate-admission-0001",
+        "originReference": "137451921129154222",
+        "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+        "functionId": "fn:creed.certifyGate",
+        "branchId": "BRANCH-GOVERNANCE",
+        "category": "GOVERNANCE",
+        "collectedAt": "2026-12-24T06:36:10.076Z",
+        "records": [
+          {
+            "evidenceId": "EVID-AUTH-ED9D9C3F-D5D",
+            "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+            "predicate": "AUTHORIZATION",
+            "status": "PASS",
+            "source": "provider:session-principal",
+            "observedAt": "2026-12-24T06:36:10.060Z",
+            "expiresAt": "2026-12-25T06:36:10.018Z",
+            "measurement": {
+              "authenticated": true,
+              "subject": "gaia-final-verifier@local",
+              "authMethod": "PASSCODE",
+              "numeralClaimOnly": false,
+              "godNetworkGate": {
+                "integrated": true,
+                "allowed": true,
+                "route": "local",
+                "capability": "local.creed.evaluate",
+                "destinationHost": null,
+                "reason": "Pure local work; no external network permission required"
+              }
+            },
+            "unit": null,
+            "verificationMethod": "SERVER_BEARER_TOKEN_VERIFICATION",
+            "verifier": "ADAM-AUTH-VERIFIER",
+            "limitations": [
+              "Principal session alone does not prove device enrollment or capability scope."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "629f818bb05f6fe30f74e31c87036012052c769db3616acbab24ee78c72a4035"
+          },
+          {
+            "evidenceId": "EVID-AUTH-C4E1B736-12F",
+            "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+            "predicate": "AUTHORIZATION",
+            "status": "NOT_VERIFIED",
+            "source": "provider:device-enrollment-registry",
+            "observedAt": "2026-12-24T06:36:10.060Z",
+            "expiresAt": null,
+            "measurement": {
+              "registryConfigured": false,
+              "deviceId": null,
+              "enrolled": null,
+              "hasDhcpStaticLease": false,
+              "hasTailscaleNodeKey": false
+            },
+            "unit": null,
+            "verificationMethod": "UNCONFIGURED_PROVIDER",
+            "verifier": "ADAM-AUTH-VERIFIER",
+            "limitations": [
+              "No enrolled device registry configured (GAIA_DEVICE_REGISTRY_FILE unset)."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "9eec029e40f4718e898afa9af5284a771f39cf2c69125f4f2500f3993d5bb077"
+          },
+          {
+            "evidenceId": "EVID-CAPA-8ECEE5FA-E40",
+            "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "os.loadavg()[0]/os.cpus().length",
+            "observedAt": "2026-12-24T06:36:10.063Z",
+            "expiresAt": "2026-12-24T06:36:40.063Z",
+            "measurement": {
+              "scope": "HOST_CAPACITY",
+              "cpuLoad": 0,
+              "rawLoadAvg1m": 0,
+              "cpuCount": 8
+            },
+            "unit": "ratio",
+            "verificationMethod": "OS_LOADAVG_PROPORTIONAL_CPU",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "2a7d2b689b77e2371366a9ad87b4053cacf3867986c4d43cf344ee5f0f5a0edb"
+          },
+          {
+            "evidenceId": "EVID-CAPA-799C9EC4-D45",
+            "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "os.freemem()",
+            "observedAt": "2026-12-24T06:36:10.063Z",
+            "expiresAt": "2026-12-24T06:36:40.063Z",
+            "measurement": {
+              "scope": "HOST_CAPACITY",
+              "freeMemMB": 2841,
+              "totalMemMB": 4096
+            },
+            "unit": "MB",
+            "verificationMethod": "OS_FREEMEM_SAMPLE",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "3017d14b9cd5309f872adb54d9ebcb4619aec1a4fab980a81aa56ef553dd8e33"
+          },
+          {
+            "evidenceId": "EVID-CAPA-464CEF6F-252",
+            "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "fs.statfsSync(/app/applet)",
+            "observedAt": "2026-12-24T06:36:10.063Z",
+            "expiresAt": "2026-12-24T06:36:40.063Z",
+            "measurement": {
+              "scope": "HOST_STORAGE_CAPACITY",
+              "vaultFreeMB": 385702
+            },
+            "unit": "MB",
+            "verificationMethod": "FS_STATFS_SYNC",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "f423ef6a7a643231161d3ef978c6df43c2d8227743624e0feff82c7d26359a21"
+          },
+          {
+            "evidenceId": "EVID-CAPA-DD8CEA2B-B8F",
+            "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "server.memoryEntries.capacity(10000)",
+            "observedAt": "2026-12-24T06:36:10.063Z",
+            "expiresAt": "2026-12-24T06:36:40.063Z",
+            "measurement": {
+              "scope": "STORAGE_WRITE_QUOTA",
+              "writeQuotaRemaining": 9998
+            },
+            "unit": "entries",
+            "verificationMethod": "LEDGER_WRITE_QUOTA_INSPECTION",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "1bf505d171ce28a17a800c4c309f8392dec2aa1b9bd3df3242387d83a7eab5f8"
+          },
+          {
+            "evidenceId": "EVID-CAPA-7C1A9BFC-497",
+            "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+            "predicate": "CAPACITY",
+            "status": "NOT_VERIFIED",
+            "source": "unavailable:/proc/sys/kernel/random/entropy_avail_absent",
+            "observedAt": "2026-12-24T06:36:10.063Z",
+            "expiresAt": "2026-12-24T06:36:40.063Z",
+            "measurement": {
+              "scope": "HOST_ENTROPY",
+              "entropyBits": null
+            },
+            "unit": "bits",
+            "verificationMethod": "UNAVAILABLE_KERNEL_SOURCE",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [
+              "/proc/sys/kernel/random/entropy_avail is unavailable on this platform."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "ea5c9da2891d7ee358d45c542fcb14a205b97cc5ffa305a7c3f26572accc5cb5"
+          },
+          {
+            "evidenceId": "EVID-CAPA-E73C5B36-718",
+            "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+            "predicate": "CAPACITY",
+            "status": "NOT_VERIFIED",
+            "source": "unavailable:no_worker_pool_provider_bound",
+            "observedAt": "2026-12-24T06:36:10.063Z",
+            "expiresAt": "2026-12-24T06:36:40.063Z",
+            "measurement": {
+              "scope": "WORKER_POOL_CAPACITY",
+              "workerPoolConfigured": false,
+              "workerSlotsFree": null,
+              "workerSlotsTotal": null,
+              "queueDepth": null
+            },
+            "unit": "slots",
+            "verificationMethod": "UNCONFIGURED_PROVIDER",
+            "verifier": "WORKER-POOL-PROBE",
+            "limitations": [
+              "No operational worker pool provider configured; host CPU does not substitute for worker pool availability."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "6baca37dc42b890822031b409c822ac383951437af87e4b9adb58aa3e55a2ed6"
+          },
+          {
+            "evidenceId": "EVID-VERI-80221E01-960",
+            "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+            "predicate": "VERIFICATION",
+            "status": "NOT_VERIFIED",
+            "source": "provider:crystalline-crypto-verifier",
+            "observedAt": "2026-12-24T06:36:10.060Z",
+            "expiresAt": null,
+            "measurement": {
+              "inputSha256": "f87900df2075503628d38810a8df05a251a14b8764a12265408f74e78d053ce3",
+              "signatureChecked": false,
+              "signatureValid": null,
+              "signatureKeyId": null,
+              "policyHash": "328c7be5d9e3ce3ea6ea36eb70e41ee14707f9baa37f21271f8084f86a604205",
+              "tdocHeadHash": "2b4049b87e5e968331da3af3a8f0106388be52adbaf6052830c1f9f5e0c5aeda",
+              "tdocChainValid": true,
+              "anchorChainValid": true,
+              "latestCheckpointVerified": true
+            },
+            "unit": "sha256-hex",
+            "verificationMethod": "CRYSTALLINE_ED25519_BLAKE2B_MERKLE_VERIFY",
+            "verifier": "ADAM-CRYPTO-VERIFIER",
+            "limitations": [
+              "No Ed25519 payload signature supplied; cryptographic origin of inputPayload is NOT_VERIFIED."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "74f9275bad60a8b9bf3e1aa124e57d83cf5a9b7423aedda329ffdb7f1c32a612"
+          },
+          {
+            "evidenceId": "EVID-BOUN-8C1F3A1B-6D3",
+            "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+            "predicate": "BOUNDARY",
+            "status": "NOT_VERIFIED",
+            "source": "provider:runtime-host-boundary",
+            "observedAt": "2026-12-24T06:36:10.075Z",
+            "expiresAt": "2026-12-24T06:37:10.075Z",
+            "measurement": {
+              "hostname": "localhost",
+              "platform": "linux",
+              "arch": "x64",
+              "kernelRelease": "4.19.0-gvisor",
+              "pid": 2548,
+              "gvisorDetected": true,
+              "cgroupContainerPath": "/container0",
+              "loopbackInterfaces": [
+                "lo:127.0.0.1",
+                "lo:::1"
+              ],
+              "nonLoopbackInterfaces": [
+                {
+                  "name": "eth1",
+                  "family": "IPv4",
+                  "address": "169.254.8.1",
+                  "cidr": "169.254.8.1/32"
+                },
+                {
+                  "name": "eth1",
+                  "family": "IPv6",
+                  "address": "fddf:3978:feb1:d745::c001",
+                  "cidr": "fddf:3978:feb1:d745::c001/128"
+                },
+                {
+                  "name": "eth2",
+                  "family": "IPv4",
+                  "address": "169.254.9.1",
+                  "cidr": "169.254.9.1/32"
+                },
+                {
+                  "name": "eth2",
+                  "family": "IPv4",
+                  "address": "169.254.169.1",
+                  "cidr": "169.254.169.1/32"
+                }
+              ],
+              "listeningHost": "0.0.0.0",
+              "listeningPort": 3000,
+              "kService": "ais-dev-q2sec7fnqvkkaksrgnd2ga",
+              "localOriginEnforced": true,
+              "observedAt": "2026-12-24T06:36:10.075Z",
+              "destinationSafetyCheck": null,
+              "networkZoneAttested": false,
+              "loopbackDoesNotProveVlanIsolation": true
+            },
+            "unit": null,
+            "verificationMethod": "RUNTIME_KERNEL_CGROUP_NETIF_INSPECTION",
+            "verifier": "BOUNDARY-RUNTIME-PROBE",
+            "limitations": [
+              "Observed runtime isolation (4.19.0-gvisor, cgroup /container0), which does not independently attest external VLAN or Tailscale enrollment.",
+              "Network zone / VLAN attestation unavailable."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "3d9a8f1accee1bcbdb8781711ab48905aba87764fed8631fdd23b09ebdf8b5a6"
+          },
+          {
+            "evidenceId": "EVID-PROV-2D24DBE9-8D4",
+            "evaluationId": "ADAM-BRIDGE-LIVE-VERIFY-1798094170056",
+            "predicate": "PROVENANCE_PRIVACY",
+            "status": "NOT_VERIFIED",
+            "source": "provider:side-channel-verification",
+            "observedAt": "2026-12-24T06:36:10.060Z",
+            "expiresAt": null,
+            "measurement": {
+              "sideChannelAssessed": false,
+              "sideChannelClosed": null,
+              "detail": "No bounded side-channel closure test attestation registered."
+            },
+            "unit": "boolean",
+            "verificationMethod": "UNCONFIGURED_PROVIDER",
+            "verifier": "ADAM-PRIVACY-VERIFIER",
+            "limitations": [
+              "Bounded side-channel closure test not established; remains NOT_VERIFIED."
+            ],
+            "boundFunctionId": "fn:creed.certifyGate",
+            "boundBranchId": "BRANCH-GOVERNANCE",
+            "boundCategory": "GOVERNANCE",
+            "evidenceHash": "d574f7fc71db1d836a4e2977d91914cb476e8ebaa478a996d0ba63b837acbbe7"
+          }
+        ],
+        "packetSha256": "0ed20413700e24b30029eca4292ee8b111f7ee6951ea22856288b4d57a1c0019"
+      },
+      "animaRecordHash": "47047acc162ef4b5f5d7261dac6395b2fb954b745af91a595bcdc4a52aacfe72"
+    },
+    {
+      "schema": "anima.adam-evaluation-record/v1",
+      "sequence": 3,
+      "prevAnimaHash": "47047acc162ef4b5f5d7261dac6395b2fb954b745af91a595bcdc4a52aacfe72",
+      "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+      "timestamp": "2026-12-24T06:52:43.235Z",
+      "functionId": "creed.acceptance.live.verification",
+      "branchId": "main",
+      "category": "EVIDENCE",
+      "decision": "PENDING_VERIFICATION",
+      "gateOpen": false,
+      "admittedExpiresAt": null,
+      "policyHash": "669085b6e49652310de9875c7321dca5815b1dc4405ee04ae87f06adc8b45484",
+      "evaluatorId": "ADAM-VERIFIER-V1",
+      "predicateResults": {
+        "AUTHORIZATION": "NOT_VERIFIED",
+        "CAPACITY": "NOT_VERIFIED",
+        "VERIFICATION": "PASS",
+        "BOUNDARY": "NOT_VERIFIED",
+        "PROVENANCE_PRIVACY": "PASS"
+      },
+      "evidencePacketSha256": "5d0695c44130d03f3bea58bbc17ca5f7221d2d5a829028f2c9d412acd0c0758d",
+      "evidenceHash": "df641b7ad595f79537b251bfd1eb397edb2cb6146d4a5713e05e18861f69cca7",
+      "manifest": {
+        "tdoc": "adam-gate-admission-0001",
+        "numeral": "137451921129154222",
+        "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+        "timestamp": "2026-12-24T06:52:43.235Z",
+        "functionId": "creed.acceptance.live.verification",
+        "branchId": "main",
+        "category": "EVIDENCE",
+        "authorization": {
+          "status": "NOT_VERIFIED",
+          "principalAuthenticated": true,
+          "principalSubject": "Brandon Hamilton",
+          "principalAuthMethod": "PASSCODE",
+          "deviceIdentityVerified": null,
+          "deviceId": null,
+          "dhcpStaticLease": null,
+          "tailscaleDeviceKeyFingerprint": null,
+          "deviceEnrolled": null,
+          "tagsVerified": null,
+          "capabilityValid": true,
+          "capabilityTokenId": "CAP-96853667-574",
+          "scopeExactMatch": true,
+          "godNetworkGate": {
+            "integrated": true,
+            "allowed": true,
+            "route": "local",
+            "capability": "local.creed.evaluate",
+            "destinationHost": null,
+            "reason": "Pure local work; no external network permission required"
+          },
+          "keyReuseDetected": false,
+          "quarantined": false,
+          "checks": [
+            {
+              "check": "AUTHENTICATED_PRINCIPAL",
+              "status": "PASS",
+              "reason": "Authenticated principal 'Brandon Hamilton' via PASSCODE"
+            },
+            {
+              "check": "DEVICE_IDENTITY_AND_ENROLLMENT",
+              "status": "NOT_VERIFIED",
+              "reason": "Device identity (DHCP static lease / Tailscale device key / enrollment) not verified in runtime"
+            },
+            {
+              "check": "KEY_REUSE_DETECTION",
+              "status": "PASS",
+              "reason": "Capability token 'CAP-96853667-574' has not been previously consumed"
+            },
+            {
+              "check": "CAPABILITY_ATTESTATION",
+              "status": "PASS",
+              "reason": "Signed Ed25519 capability 'CAP-96853667-574' verified for exact scope creed.acceptance.live.verification @ main"
+            },
+            {
+              "check": "GOD_NETWORK_GATE",
+              "status": "PASS",
+              "reason": "god_network_gate.decide(local.creed.evaluate) -> allowed=true (local): Pure local work; no external network permission required"
+            },
+            {
+              "check": "QUARANTINE_STATUS",
+              "status": "PASS",
+              "reason": "Quarantine registry clear (quarantined=false)"
+            }
+          ],
+          "reason": "Authorization NOT_VERIFIED: DEVICE_IDENTITY_AND_ENROLLMENT:NOT_VERIFIED"
+        },
+        "measuredCapacity": {
+          "status": "NOT_VERIFIED",
+          "metrics": {
+            "cpuLoad": 0,
+            "rawLoadAvg1m": 0,
+            "cpuCount": 8,
+            "freeMemMB": 2734,
+            "totalMemMB": 4096,
+            "entropyBits": null,
+            "workerSlotsFree": 7,
+            "vaultFreeMB": 385702,
+            "writeQuotaRemaining": 9999,
+            "measuredAt": "2026-12-24T06:52:43.237Z",
+            "ageMs": 0,
+            "freshness": "LIVE",
+            "sources": {
+              "cpuLoad": "os.loadavg()[0]/os.cpus().length",
+              "freeMemMB": "os.freemem()",
+              "entropyBits": "unavailable:/proc/sys/kernel/random/entropy_avail_absent",
+              "workerSlotsFree": "provider:local-bounded-worker-pool",
+              "vaultFreeMB": "fs.statfsSync(/app/applet)",
+              "writeQuotaRemaining": "server.memoryEntries.capacity(10000)"
+            }
+          },
+          "unavailableMetrics": [
+            "entropyBits"
+          ],
+          "checks": [
+            {
+              "check": "MEASUREMENT_FRESHNESS",
+              "status": "PASS",
+              "reason": "Fresh live measurements captured at 2026-12-24T06:52:43.237Z (ageMs=0)"
+            },
+            {
+              "check": "CPU_LOAD",
+              "status": "PASS",
+              "reason": "cpuLoad=0 within [0, 0.95)"
+            },
+            {
+              "check": "FREE_MEM_MB",
+              "status": "PASS",
+              "reason": "freeMemMB=2734MB >= 64MB"
+            },
+            {
+              "check": "ENTROPY_BITS",
+              "status": "NOT_VERIFIED",
+              "reason": "entropyBits unavailable (unavailable:/proc/sys/kernel/random/entropy_avail_absent)"
+            },
+            {
+              "check": "WORKER_SLOTS_FREE",
+              "status": "PASS",
+              "reason": "workerSlotsFree=7 > 0"
+            },
+            {
+              "check": "VAULT_FREE_MB",
+              "status": "PASS",
+              "reason": "vaultFreeMB=385702MB >= 10MB"
+            },
+            {
+              "check": "WRITE_QUOTA_REMAINING",
+              "status": "PASS",
+              "reason": "writeQuotaRemaining=9999 > 0"
+            }
+          ],
+          "reason": "Capacity NOT_VERIFIED: unavailable metrics [entropyBits]"
+        },
+        "verification": {
+          "status": "PASS",
+          "inputSha256": "8bdff35993a3006810d2de07e48aca6a274a8016fc48bd9727fe2c8ab2a668da",
+          "inputHashMatched": true,
+          "signatureValid": true,
+          "signatureKeyId": "kid:adam-ed25519-001",
+          "previousLedgerRoot": "6c39eafdd475306767955d86161dc2e4e2a8641decbc056c87419f2f8b25e68a",
+          "rulesetHash": "669085b6e49652310de9875c7321dca5815b1dc4405ee04ae87f06adc8b45484",
+          "rulesetHashMatched": true,
+          "lastKnownGoodManifestHash": null,
+          "lastKnownGoodMatched": true,
+          "cryptographicConsistency": true,
+          "probes": [
+            {
+              "id": "PROBE_SHA256_KAT",
+              "name": "SHA-256 FIPS 180-4 Known-Answer Test",
+              "passed": true,
+              "detail": "Matched expected NIST vector"
+            },
+            {
+              "id": "PROBE_ED25519_ROUNDTRIP",
+              "name": "Ed25519 Trust Store Sign/Verify Roundtrip",
+              "passed": true,
+              "detail": "Ed25519 signature verified by kid:adam-ed25519-001 (ACTIVE)"
+            },
+            {
+              "id": "PROBE_TDOC_CHAIN_INTEGRITY",
+              "name": "Crystalline TDoc BLAKE2b-256 & Ed25519 Chain Integrity",
+              "passed": true,
+              "detail": "All TDoc transitions verified (BLAKE2b-256 chain + keyed auth + Ed25519 signatures) (transitions=6)"
+            },
+            {
+              "id": "PROBE_ANCHOR_CHAIN_INTEGRITY",
+              "name": "ADAM Manifest Anchor Chain Integrity",
+              "passed": true,
+              "detail": "All ADAM manifest anchors verified (BLAKE2b-256 chain + keyed auth + Ed25519 signatures) (anchors=0)"
+            }
+          ],
+          "checks": [
+            {
+              "check": "INPUT_SHA256",
+              "status": "PASS",
+              "reason": "Input SHA-256 computed (8bdff35993a30068…)"
+            },
+            {
+              "check": "SIGNATURE_VALIDITY",
+              "status": "PASS",
+              "reason": "Ed25519 signature verified by kid:adam-ed25519-001 (ACTIVE)"
+            },
+            {
+              "check": "PREVIOUS_LEDGER_ROOT",
+              "status": "PASS",
+              "reason": "Previous ledger root verified against live TDoc head (6c39eafdd4753067…)"
+            },
+            {
+              "check": "RULESET_POLICY_HASH",
+              "status": "PASS",
+              "reason": "Active ADAM policy hash computed (669085b6e4965231…)"
+            },
+            {
+              "check": "LAST_KNOWN_GOOD_MANIFEST",
+              "status": "PASS",
+              "reason": "Genesis evaluation (no prior last-known-good manifest required)"
+            },
+            {
+              "check": "AUTOMATED_PROBE_SUITE",
+              "status": "PASS",
+              "reason": "All 4/4 automated verification probes passed"
+            }
+          ],
+          "reason": "Verification passed (4 probes, Ed25519 signature, ledger root, and policy hash verified)."
+        },
+        "executionBoundary": {
+          "status": "NOT_VERIFIED",
+          "executionHost": "localhost",
+          "hostTrusted": null,
+          "networkZone": null,
+          "vlan": null,
+          "sandboxIsolationId": "gvisor:4.19.0-gvisor:/container0",
+          "permittedDestinations": [],
+          "destinationPermitted": null,
+          "crossZoneRestricted": null,
+          "publicExposureRestricted": null,
+          "checks": [
+            {
+              "check": "HOST_TRUST",
+              "status": "NOT_VERIFIED",
+              "reason": "Execution host 'localhost' trust status not verified"
+            },
+            {
+              "check": "NETWORK_ZONE_VLAN",
+              "status": "NOT_VERIFIED",
+              "reason": "Network zone and VLAN membership not verified by host network telemetry"
+            },
+            {
+              "check": "SANDBOX_ISOLATION",
+              "status": "PASS",
+              "reason": "Verified sandbox isolation ID 'gvisor:4.19.0-gvisor:/container0'"
+            },
+            {
+              "check": "PERMITTED_DESTINATIONS",
+              "status": "NOT_VERIFIED",
+              "reason": "No explicit permitted destination allowlist provided"
+            },
+            {
+              "check": "CROSS_ZONE_RESTRICTION",
+              "status": "NOT_VERIFIED",
+              "reason": "Cross-zone isolation not verified (no evidence provided)"
+            },
+            {
+              "check": "PUBLIC_EXPOSURE_RESTRICTION",
+              "status": "NOT_VERIFIED",
+              "reason": "Public exposure restriction not verified"
+            }
+          ],
+          "reason": "Execution boundary NOT_VERIFIED: HOST_TRUST:NOT_VERIFIED, NETWORK_ZONE_VLAN:NOT_VERIFIED, PERMITTED_DESTINATIONS:NOT_VERIFIED, CROSS_ZONE_RESTRICTION:NOT_VERIFIED, PUBLIC_EXPOSURE_RESTRICTION:NOT_VERIFIED"
+        },
+        "provenancePrivacy": {
+          "status": "PASS",
+          "originNumeral": "137451921129154222",
+          "authenticatedPrincipal": "Brandon Hamilton",
+          "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+          "timestamp": "2026-12-24T06:52:43.235Z",
+          "sourceInputHash": "8bdff35993a3006810d2de07e48aca6a274a8016fc48bd9727fe2c8ab2a668da",
+          "redactionStatus": "CONFIRMED_NO_SECRETS",
+          "secretViolations": [],
+          "sideChannelAssessment": {
+            "assessed": true,
+            "closed": true,
+            "detail": "Bounded software-layer side-channel & leak-closure suite (SC-SUITE-F420E8AC) passed 4/4 checks (expires 2026-12-24T07:07:43.186Z). Note: hardware microarchitectural cache/power timing is outside software scope."
+          },
+          "appendOnlyLedgerVerified": true,
+          "checks": [
+            {
+              "check": "PROVENANCE_IDENTITY",
+              "status": "PASS",
+              "reason": "Origin numeral 137451921129154222 bound to authenticated principal 'Brandon Hamilton'"
+            },
+            {
+              "check": "SECRET_REDACTION",
+              "status": "PASS",
+              "reason": "No credentials, private keys, OAuth tokens, or raw secrets detected in manifest payload"
+            },
+            {
+              "check": "SIDE_CHANNEL_ASSESSMENT",
+              "status": "PASS",
+              "reason": "Bounded software-layer side-channel & leak-closure suite (SC-SUITE-F420E8AC) passed 4/4 checks (expires 2026-12-24T07:07:43.186Z). Note: hardware microarchitectural cache/power timing is outside software scope."
+            },
+            {
+              "check": "APPEND_ONLY_LEDGER_VERIFIED",
+              "status": "PASS",
+              "reason": "Append-only Ed25519 + BLAKE2b-256 hash-chained ledger integrity verified prior to commit"
+            }
+          ],
+          "reason": "Provenance and privacy verified (principal bound, zero secrets, side-channel closed, append-only ledger verified)."
+        },
+        "predicateResults": {
+          "AUTHORIZATION": "NOT_VERIFIED",
+          "CAPACITY": "NOT_VERIFIED",
+          "VERIFICATION": "PASS",
+          "BOUNDARY": "NOT_VERIFIED",
+          "PROVENANCE_PRIVACY": "PASS"
+        },
+        "decision": "PENDING_VERIFICATION",
+        "evidenceHash": "df641b7ad595f79537b251bfd1eb397edb2cb6146d4a5713e05e18861f69cca7",
+        "ledgerCommitment": {
+          "ledgerType": "CRYSTALLINE_ED25519_BLAKE2B_ANCHOR_CHAIN",
+          "anchorId": "ADAM-ANCHOR-000001",
+          "sequence": 1,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "anchorHash": "4531077727d666c0e79752223522eb7c390926605849f29eaa387a60c3f00c36",
+          "tdocHeadHash": "6c39eafdd475306767955d86161dc2e4e2a8641decbc056c87419f2f8b25e68a",
+          "recordAuthHex": "eed7e365df6d432759d51fc31d9ce6ede11e3f3aaa686e1b5642be0a17ed0002",
+          "signature": {
+            "keyId": "kid:adam-ed25519-001",
+            "algorithm": "Ed25519",
+            "valueHex": "4230ee3288f5e8f936d3ed323c1d0f80a0ffc18600a0305bc6437f13ca1feafd5897bd88ea43922f714ab59fff3883d436672f7d4a54ce31edc2c97b891f1a0d"
+          },
+          "chainVerified": true,
+          "totalAnchors": 1,
+          "committedAt": "2026-12-24T06:52:43.250Z",
+          "externalMemoryEntryId": "MEM-0002-5B4FD812",
+          "externalMemoryEntryHash": "bfb4e2c3848395af4b6009cda341df0b2554cfd4566bfd05515826942329ffc7"
+        }
+      },
+      "evidencePacket": {
+        "schema": "gaia.adam-evidence-packet/v1",
+        "tdoc": "adam-gate-admission-0001",
+        "originReference": "137451921129154222",
+        "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+        "functionId": "creed.acceptance.live.verification",
+        "branchId": "main",
+        "category": "EVIDENCE",
+        "collectedAt": "2026-12-24T06:52:43.234Z",
+        "records": [
+          {
+            "evidenceId": "EVID-AUTH-082EB1F7-4A0",
+            "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+            "predicate": "AUTHORIZATION",
+            "status": "PASS",
+            "source": "provider:session-principal",
+            "observedAt": "2026-12-24T06:52:43.216Z",
+            "expiresAt": "2026-12-25T06:52:43.175Z",
+            "measurement": {
+              "authenticated": true,
+              "subject": "Brandon Hamilton",
+              "authMethod": "PASSCODE",
+              "numeralClaimOnly": false,
+              "godNetworkGate": {
+                "integrated": true,
+                "allowed": true,
+                "route": "local",
+                "capability": "local.creed.evaluate",
+                "destinationHost": null,
+                "reason": "Pure local work; no external network permission required"
+              }
+            },
+            "unit": null,
+            "verificationMethod": "SERVER_BEARER_TOKEN_VERIFICATION",
+            "verifier": "ADAM-AUTH-VERIFIER",
+            "limitations": [
+              "Principal session alone does not prove device enrollment or capability scope."
+            ],
+            "boundFunctionId": "creed.acceptance.live.verification",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "f00e253416a8013b79ff5b01ea9c4c3a8064c9c2969b495b2059d497e9e7ad1d"
+          },
+          {
+            "evidenceId": "EVID-AUTH-7AD755C9-E52",
+            "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+            "predicate": "AUTHORIZATION",
+            "status": "NOT_VERIFIED",
+            "source": "provider:managed-device-registry",
+            "observedAt": "2026-12-24T06:52:43.216Z",
+            "expiresAt": null,
+            "measurement": {
+              "registryConfigured": false,
+              "deviceId": null,
+              "enrolled": null,
+              "hasDhcpStaticLease": false,
+              "hasTailscaleNodeKey": false
+            },
+            "unit": null,
+            "verificationMethod": "UNCONFIGURED_PROVIDER",
+            "verifier": "ADAM-AUTH-VERIFIER",
+            "limitations": [
+              "No enrolled device registry configured (GAIA_DEVICE_REGISTRY_FILE unset)."
+            ],
+            "boundFunctionId": "creed.acceptance.live.verification",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "5a1a0bf921ca4f9f17b2dc840f2d8a4f33d6b837660a3a13968f6036d85e2d2e"
+          },
+          {
+            "evidenceId": "EVID-CAPA-DA69DB8D-1A7",
+            "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "os.loadavg()[0]/os.cpus().length",
+            "observedAt": "2026-12-24T06:52:43.217Z",
+            "expiresAt": "2026-12-24T06:53:13.217Z",
+            "measurement": {
+              "scope": "HOST_CAPACITY",
+              "cpuLoad": 0,
+              "rawLoadAvg1m": 0,
+              "cpuCount": 8
+            },
+            "unit": "ratio",
+            "verificationMethod": "OS_LOADAVG_PROPORTIONAL_CPU",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.live.verification",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "ca0d40489651d072408ed699cad0474c4e7c96ba51870fa4930090a80bb2a4dc"
+          },
+          {
+            "evidenceId": "EVID-CAPA-ACE87AEC-F80",
+            "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "os.freemem()",
+            "observedAt": "2026-12-24T06:52:43.217Z",
+            "expiresAt": "2026-12-24T06:53:13.217Z",
+            "measurement": {
+              "scope": "HOST_CAPACITY",
+              "freeMemMB": 2737,
+              "totalMemMB": 4096
+            },
+            "unit": "MB",
+            "verificationMethod": "OS_FREEMEM_SAMPLE",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.live.verification",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "b21163d51d6b17c7a748028eb9973fbd40bed1c3a7855cd5d814d47526a26a62"
+          },
+          {
+            "evidenceId": "EVID-CAPA-11C46D2C-B45",
+            "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "fs.statfsSync(/app/applet)",
+            "observedAt": "2026-12-24T06:52:43.217Z",
+            "expiresAt": "2026-12-24T06:53:13.217Z",
+            "measurement": {
+              "scope": "HOST_STORAGE_CAPACITY",
+              "vaultFreeMB": 385702
+            },
+            "unit": "MB",
+            "verificationMethod": "FS_STATFS_SYNC",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.live.verification",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "1e7f5620a9e94bd03d5ba5a1241a43c8d98bdf03b9ed09e216050a24718b5e01"
+          },
+          {
+            "evidenceId": "EVID-CAPA-9379C732-D96",
+            "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "server.memoryEntries.capacity(10000)",
+            "observedAt": "2026-12-24T06:52:43.217Z",
+            "expiresAt": "2026-12-24T06:53:13.217Z",
+            "measurement": {
+              "scope": "STORAGE_WRITE_QUOTA",
+              "writeQuotaRemaining": 9999
+            },
+            "unit": "entries",
+            "verificationMethod": "LEDGER_WRITE_QUOTA_INSPECTION",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.live.verification",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "7db9a9f2ed8ff945c6a7d70ecd14bd7967f1b7cb6c2687479a5a6d82f1c05ccc"
+          },
+          {
+            "evidenceId": "EVID-CAPA-A81D0295-A43",
+            "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+            "predicate": "CAPACITY",
+            "status": "NOT_VERIFIED",
+            "source": "unavailable:/proc/sys/kernel/random/entropy_avail_absent",
+            "observedAt": "2026-12-24T06:52:43.217Z",
+            "expiresAt": "2026-12-24T06:53:13.217Z",
+            "measurement": {
+              "scope": "HOST_ENTROPY",
+              "entropyBits": null
+            },
+            "unit": "bits",
+            "verificationMethod": "UNAVAILABLE_KERNEL_SOURCE",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [
+              "/proc/sys/kernel/random/entropy_avail is unavailable on this platform."
+            ],
+            "boundFunctionId": "creed.acceptance.live.verification",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "3054aa8039696f09f39e18fdef0e10103b723f7b5f60bb79efa622bb62bb773d"
+          },
+          {
+            "evidenceId": "EVID-CAPA-568E6F18-231",
+            "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "provider:local-bounded-worker-pool",
+            "observedAt": "2026-12-24T06:52:43.217Z",
+            "expiresAt": "2026-12-24T06:53:13.217Z",
+            "measurement": {
+              "scope": "WORKER_POOL_CAPACITY",
+              "workerPoolConfigured": true,
+              "workerSlotsFree": 7,
+              "workerSlotsTotal": 8,
+              "queueDepth": 0
+            },
+            "unit": "slots",
+            "verificationMethod": "WORKER_POOL_TELEMETRY",
+            "verifier": "WORKER-POOL-PROBE",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.live.verification",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "edbef9402d1511f4cd632adbd0e57a2de978675f0a69e146dba9a155da5b5caf"
+          },
+          {
+            "evidenceId": "EVID-VERI-DEC04506-FFB",
+            "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+            "predicate": "VERIFICATION",
+            "status": "PASS",
+            "source": "provider:crystalline-crypto-verifier",
+            "observedAt": "2026-12-24T06:52:43.216Z",
+            "expiresAt": null,
+            "measurement": {
+              "inputSha256": "8bdff35993a3006810d2de07e48aca6a274a8016fc48bd9727fe2c8ab2a668da",
+              "signatureChecked": true,
+              "signatureValid": true,
+              "signatureKeyId": "kid:adam-ed25519-001",
+              "policyHash": "669085b6e49652310de9875c7321dca5815b1dc4405ee04ae87f06adc8b45484",
+              "tdocHeadHash": "6c39eafdd475306767955d86161dc2e4e2a8641decbc056c87419f2f8b25e68a",
+              "tdocChainValid": true,
+              "anchorChainValid": true,
+              "latestCheckpointVerified": true
+            },
+            "unit": "sha256-hex",
+            "verificationMethod": "CRYSTALLINE_ED25519_BLAKE2B_MERKLE_VERIFY",
+            "verifier": "ADAM-CRYPTO-VERIFIER",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.live.verification",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "dc99d18b72bce9c5531bf6dd42dd24fed7e487a6f0d2d4a0696440ab5a532eba"
+          },
+          {
+            "evidenceId": "EVID-BOUN-EF5D9544-7F7",
+            "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+            "predicate": "BOUNDARY",
+            "status": "NOT_VERIFIED",
+            "source": "provider:runtime-host-boundary",
+            "observedAt": "2026-12-24T06:52:43.233Z",
+            "expiresAt": "2026-12-24T06:53:43.234Z",
+            "measurement": {
+              "hostname": "localhost",
+              "platform": "linux",
+              "arch": "x64",
+              "kernelRelease": "4.19.0-gvisor",
+              "pid": 3705,
+              "gvisorDetected": true,
+              "cgroupContainerPath": "/container0",
+              "loopbackInterfaces": [
+                "lo:127.0.0.1",
+                "lo:::1"
+              ],
+              "nonLoopbackInterfaces": [
+                {
+                  "name": "eth1",
+                  "family": "IPv4",
+                  "address": "169.254.8.1",
+                  "cidr": "169.254.8.1/32"
+                },
+                {
+                  "name": "eth1",
+                  "family": "IPv6",
+                  "address": "fddf:3978:feb1:d745::c001",
+                  "cidr": "fddf:3978:feb1:d745::c001/128"
+                },
+                {
+                  "name": "eth2",
+                  "family": "IPv4",
+                  "address": "169.254.9.1",
+                  "cidr": "169.254.9.1/32"
+                },
+                {
+                  "name": "eth2",
+                  "family": "IPv4",
+                  "address": "169.254.169.1",
+                  "cidr": "169.254.169.1/32"
+                }
+              ],
+              "listeningHost": "0.0.0.0",
+              "listeningPort": 3000,
+              "kService": "ais-dev-q2sec7fnqvkkaksrgnd2ga",
+              "localOriginEnforced": true,
+              "observedAt": "2026-12-24T06:52:43.233Z",
+              "destinationSafetyCheck": null,
+              "networkZoneAttested": false,
+              "loopbackDoesNotProveVlanIsolation": true
+            },
+            "unit": null,
+            "verificationMethod": "RUNTIME_KERNEL_CGROUP_NETIF_INSPECTION",
+            "verifier": "BOUNDARY-RUNTIME-PROBE",
+            "limitations": [
+              "Observed runtime isolation (4.19.0-gvisor, cgroup /container0), which does not independently attest external VLAN or Tailscale enrollment.",
+              "Network zone / VLAN attestation unavailable."
+            ],
+            "boundFunctionId": "creed.acceptance.live.verification",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "4e4e3ea629fed3064972e093cdc4e1a1f6a6abdae08141f359a960fc4817d3f6"
+          },
+          {
+            "evidenceId": "EVID-PROV-75B46BDD-BF0",
+            "evaluationId": "ADAM-EVAL-5c48eb1f-5275-45cc-9e37-bf2b10e53dd9",
+            "predicate": "PROVENANCE_PRIVACY",
+            "status": "PASS",
+            "source": "provider:bounded-side-channel-probe",
+            "observedAt": "2026-12-24T06:52:43.216Z",
+            "expiresAt": "2026-12-24T07:07:43.186Z",
+            "measurement": {
+              "sideChannelAssessed": true,
+              "sideChannelClosed": true,
+              "detail": "Bounded software-layer side-channel & leak-closure suite (SC-SUITE-F420E8AC) passed 4/4 checks (expires 2026-12-24T07:07:43.186Z). Note: hardware microarchitectural cache/power timing is outside software scope."
+            },
+            "unit": "boolean",
+            "verificationMethod": "BOUNDED_SIDE_CHANNEL_TEST_SUITE",
+            "verifier": "ADAM-PRIVACY-VERIFIER",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.live.verification",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "3ceb77329922bf4224d0c6adbb704c6e9fd8be75ebbc30d60a60812060424e7b"
+          }
+        ],
+        "packetSha256": "5d0695c44130d03f3bea58bbc17ca5f7221d2d5a829028f2c9d412acd0c0758d"
+      },
+      "animaRecordHash": "65722715b40a7810c2b6d813713199caebbc8bfa638df02fda9d8b8124ff6602"
+    },
+    {
+      "schema": "anima.adam-evaluation-record/v1",
+      "sequence": 4,
+      "prevAnimaHash": "65722715b40a7810c2b6d813713199caebbc8bfa638df02fda9d8b8124ff6602",
+      "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+      "timestamp": "2026-12-24T08:06:24.000Z",
+      "functionId": "creed.acceptance.completion.v1",
+      "branchId": "main",
+      "category": "EVIDENCE",
+      "decision": "PENDING_VERIFICATION",
+      "gateOpen": false,
+      "admittedExpiresAt": null,
+      "policyHash": "d735a2bedeff53093f97d5a6f0a923c8d50eeb0ba7615e04f8c2776cd0acf6c7",
+      "evaluatorId": "ADAM-VERIFIER-V1",
+      "predicateResults": {
+        "AUTHORIZATION": "NOT_VERIFIED",
+        "CAPACITY": "NOT_VERIFIED",
+        "VERIFICATION": "PASS",
+        "BOUNDARY": "NOT_VERIFIED",
+        "PROVENANCE_PRIVACY": "PASS"
+      },
+      "evidencePacketSha256": "10b8b609212aecace1d448564e751bed976e6133d3505fb0b5407c4d7055981a",
+      "evidenceHash": "2d1afcd136cbcd38eaf13ae545991233c7db9dc12ba6731b6285bb070b5bad8e",
+      "manifest": {
+        "tdoc": "adam-gate-admission-0001",
+        "numeral": "137451921129154222",
+        "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+        "timestamp": "2026-12-24T08:06:24.000Z",
+        "functionId": "creed.acceptance.completion.v1",
+        "branchId": "main",
+        "category": "EVIDENCE",
+        "authorization": {
+          "status": "NOT_VERIFIED",
+          "principalAuthenticated": true,
+          "principalSubject": "Brandon Demeiso Hamilton",
+          "principalAuthMethod": "PASSCODE",
+          "deviceIdentityVerified": null,
+          "deviceId": null,
+          "dhcpStaticLease": null,
+          "tailscaleDeviceKeyFingerprint": null,
+          "deviceEnrolled": null,
+          "tagsVerified": null,
+          "capabilityValid": true,
+          "capabilityTokenId": "CAP-3F0D321E-5AE",
+          "scopeExactMatch": true,
+          "godNetworkGate": {
+            "integrated": true,
+            "allowed": true,
+            "route": "local",
+            "capability": "local.creed.evaluate",
+            "destinationHost": null,
+            "reason": "Pure local work; no external network permission required"
+          },
+          "keyReuseDetected": false,
+          "quarantined": false,
+          "checks": [
+            {
+              "check": "AUTHENTICATED_PRINCIPAL",
+              "status": "PASS",
+              "reason": "Authenticated principal 'Brandon Demeiso Hamilton' via PASSCODE"
+            },
+            {
+              "check": "DEVICE_IDENTITY_AND_ENROLLMENT",
+              "status": "NOT_VERIFIED",
+              "reason": "Device identity (DHCP static lease / Tailscale device key / enrollment) not verified in runtime"
+            },
+            {
+              "check": "KEY_REUSE_DETECTION",
+              "status": "PASS",
+              "reason": "Capability token 'CAP-3F0D321E-5AE' has not been previously consumed"
+            },
+            {
+              "check": "CAPABILITY_ATTESTATION",
+              "status": "PASS",
+              "reason": "Signed Ed25519 capability 'CAP-3F0D321E-5AE' verified for exact scope creed.acceptance.completion.v1 @ main"
+            },
+            {
+              "check": "GOD_NETWORK_GATE",
+              "status": "PASS",
+              "reason": "god_network_gate.decide(local.creed.evaluate) -> allowed=true (local): Pure local work; no external network permission required"
+            },
+            {
+              "check": "QUARANTINE_STATUS",
+              "status": "PASS",
+              "reason": "Quarantine registry clear (quarantined=false)"
+            }
+          ],
+          "reason": "Authorization NOT_VERIFIED: DEVICE_IDENTITY_AND_ENROLLMENT:NOT_VERIFIED"
+        },
+        "measuredCapacity": {
+          "status": "NOT_VERIFIED",
+          "metrics": {
+            "cpuLoad": 0,
+            "rawLoadAvg1m": 0,
+            "cpuCount": 8,
+            "freeMemMB": 2724,
+            "totalMemMB": 4096,
+            "entropyBits": null,
+            "workerSlotsFree": 7,
+            "vaultFreeMB": 385702,
+            "writeQuotaRemaining": 9999,
+            "measuredAt": "2026-12-24T08:06:24.007Z",
+            "ageMs": 0,
+            "freshness": "LIVE",
+            "sources": {
+              "cpuLoad": "os.loadavg()[0]/os.cpus().length",
+              "freeMemMB": "os.freemem()",
+              "entropyBits": "unavailable:/proc/sys/kernel/random/entropy_avail_absent",
+              "workerSlotsFree": "provider:local-bounded-worker-pool",
+              "vaultFreeMB": "fs.statfsSync(/app/applet)",
+              "writeQuotaRemaining": "server.memoryEntries.capacity(10000)"
+            }
+          },
+          "unavailableMetrics": [
+            "entropyBits"
+          ],
+          "checks": [
+            {
+              "check": "MEASUREMENT_FRESHNESS",
+              "status": "PASS",
+              "reason": "Fresh live measurements captured at 2026-12-24T08:06:24.007Z (ageMs=0)"
+            },
+            {
+              "check": "CPU_LOAD",
+              "status": "PASS",
+              "reason": "cpuLoad=0 within [0, 0.95)"
+            },
+            {
+              "check": "FREE_MEM_MB",
+              "status": "PASS",
+              "reason": "freeMemMB=2724MB >= 64MB"
+            },
+            {
+              "check": "ENTROPY_BITS",
+              "status": "NOT_VERIFIED",
+              "reason": "entropyBits unavailable (unavailable:/proc/sys/kernel/random/entropy_avail_absent)"
+            },
+            {
+              "check": "WORKER_SLOTS_FREE",
+              "status": "PASS",
+              "reason": "workerSlotsFree=7 > 0"
+            },
+            {
+              "check": "VAULT_FREE_MB",
+              "status": "PASS",
+              "reason": "vaultFreeMB=385702MB >= 10MB"
+            },
+            {
+              "check": "WRITE_QUOTA_REMAINING",
+              "status": "PASS",
+              "reason": "writeQuotaRemaining=9999 > 0"
+            }
+          ],
+          "reason": "Capacity NOT_VERIFIED: unavailable metrics [entropyBits]"
+        },
+        "verification": {
+          "status": "PASS",
+          "inputSha256": "7adae42509e9a6d3a743571d9c9264365ee9b5f1fa97f5d733b184b482560115",
+          "inputHashMatched": true,
+          "signatureValid": true,
+          "signatureKeyId": "kid:adam-ed25519-001",
+          "previousLedgerRoot": "11900bfaa5fd1e2c711b1a2c847e9ecab5d82abe093f57fbfa7590595a6cabee",
+          "rulesetHash": "d735a2bedeff53093f97d5a6f0a923c8d50eeb0ba7615e04f8c2776cd0acf6c7",
+          "rulesetHashMatched": true,
+          "lastKnownGoodManifestHash": null,
+          "lastKnownGoodMatched": true,
+          "cryptographicConsistency": true,
+          "probes": [
+            {
+              "id": "PROBE_SHA256_KAT",
+              "name": "SHA-256 FIPS 180-4 Known-Answer Test",
+              "passed": true,
+              "detail": "Matched expected NIST vector"
+            },
+            {
+              "id": "PROBE_ED25519_ROUNDTRIP",
+              "name": "Ed25519 Trust Store Sign/Verify Roundtrip",
+              "passed": true,
+              "detail": "Ed25519 signature verified by kid:adam-ed25519-001 (ACTIVE)"
+            },
+            {
+              "id": "PROBE_TDOC_CHAIN_INTEGRITY",
+              "name": "Crystalline TDoc BLAKE2b-256 & Ed25519 Chain Integrity",
+              "passed": true,
+              "detail": "All TDoc transitions verified (BLAKE2b-256 chain + keyed auth + Ed25519 signatures) (transitions=6)"
+            },
+            {
+              "id": "PROBE_ANCHOR_CHAIN_INTEGRITY",
+              "name": "ADAM Manifest Anchor Chain Integrity",
+              "passed": true,
+              "detail": "All ADAM manifest anchors verified (BLAKE2b-256 chain + keyed auth + Ed25519 signatures) (anchors=0)"
+            }
+          ],
+          "checks": [
+            {
+              "check": "INPUT_SHA256",
+              "status": "PASS",
+              "reason": "Input SHA-256 computed (7adae42509e9a6d3…)"
+            },
+            {
+              "check": "SIGNATURE_VALIDITY",
+              "status": "PASS",
+              "reason": "Ed25519 signature verified by kid:adam-ed25519-001 (ACTIVE)"
+            },
+            {
+              "check": "PREVIOUS_LEDGER_ROOT",
+              "status": "PASS",
+              "reason": "Previous ledger root verified against live TDoc head (11900bfaa5fd1e2c…)"
+            },
+            {
+              "check": "RULESET_POLICY_HASH",
+              "status": "PASS",
+              "reason": "Active ADAM policy hash computed (d735a2bedeff5309…)"
+            },
+            {
+              "check": "LAST_KNOWN_GOOD_MANIFEST",
+              "status": "PASS",
+              "reason": "Genesis evaluation (no prior last-known-good manifest required)"
+            },
+            {
+              "check": "AUTOMATED_PROBE_SUITE",
+              "status": "PASS",
+              "reason": "All 4/4 automated verification probes passed"
+            }
+          ],
+          "reason": "Verification passed (4 probes, Ed25519 signature, ledger root, and policy hash verified)."
+        },
+        "executionBoundary": {
+          "status": "NOT_VERIFIED",
+          "executionHost": "localhost",
+          "hostTrusted": null,
+          "networkZone": null,
+          "vlan": null,
+          "sandboxIsolationId": "gvisor:4.19.0-gvisor:/container0",
+          "permittedDestinations": [],
+          "destinationPermitted": null,
+          "crossZoneRestricted": null,
+          "publicExposureRestricted": null,
+          "checks": [
+            {
+              "check": "HOST_TRUST",
+              "status": "NOT_VERIFIED",
+              "reason": "Execution host 'localhost' trust status not verified"
+            },
+            {
+              "check": "NETWORK_ZONE_VLAN",
+              "status": "NOT_VERIFIED",
+              "reason": "Network zone and VLAN membership not verified by host network telemetry"
+            },
+            {
+              "check": "SANDBOX_ISOLATION",
+              "status": "PASS",
+              "reason": "Verified sandbox isolation ID 'gvisor:4.19.0-gvisor:/container0'"
+            },
+            {
+              "check": "PERMITTED_DESTINATIONS",
+              "status": "NOT_VERIFIED",
+              "reason": "No explicit permitted destination allowlist provided"
+            },
+            {
+              "check": "CROSS_ZONE_RESTRICTION",
+              "status": "NOT_VERIFIED",
+              "reason": "Cross-zone isolation not verified (no evidence provided)"
+            },
+            {
+              "check": "PUBLIC_EXPOSURE_RESTRICTION",
+              "status": "NOT_VERIFIED",
+              "reason": "Public exposure restriction not verified"
+            }
+          ],
+          "reason": "Execution boundary NOT_VERIFIED: HOST_TRUST:NOT_VERIFIED, NETWORK_ZONE_VLAN:NOT_VERIFIED, PERMITTED_DESTINATIONS:NOT_VERIFIED, CROSS_ZONE_RESTRICTION:NOT_VERIFIED, PUBLIC_EXPOSURE_RESTRICTION:NOT_VERIFIED"
+        },
+        "provenancePrivacy": {
+          "status": "PASS",
+          "originNumeral": "137451921129154222",
+          "authenticatedPrincipal": "Brandon Demeiso Hamilton",
+          "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+          "timestamp": "2026-12-24T08:06:24.000Z",
+          "sourceInputHash": "7adae42509e9a6d3a743571d9c9264365ee9b5f1fa97f5d733b184b482560115",
+          "redactionStatus": "CONFIRMED_NO_SECRETS",
+          "secretViolations": [],
+          "sideChannelAssessment": {
+            "assessed": true,
+            "closed": true,
+            "detail": "Bounded software-layer side-channel & leak-closure suite (SC-SUITE-E48B4603) passed 4/4 checks (expires 2026-12-24T08:21:23.956Z). Note: hardware microarchitectural cache/power timing is outside software scope."
+          },
+          "appendOnlyLedgerVerified": true,
+          "checks": [
+            {
+              "check": "PROVENANCE_IDENTITY",
+              "status": "PASS",
+              "reason": "Origin numeral 137451921129154222 bound to authenticated principal 'Brandon Demeiso Hamilton'"
+            },
+            {
+              "check": "SECRET_REDACTION",
+              "status": "PASS",
+              "reason": "No credentials, private keys, OAuth tokens, or raw secrets detected in manifest payload"
+            },
+            {
+              "check": "SIDE_CHANNEL_ASSESSMENT",
+              "status": "PASS",
+              "reason": "Bounded software-layer side-channel & leak-closure suite (SC-SUITE-E48B4603) passed 4/4 checks (expires 2026-12-24T08:21:23.956Z). Note: hardware microarchitectural cache/power timing is outside software scope."
+            },
+            {
+              "check": "APPEND_ONLY_LEDGER_VERIFIED",
+              "status": "PASS",
+              "reason": "Append-only Ed25519 + BLAKE2b-256 hash-chained ledger integrity verified prior to commit"
+            }
+          ],
+          "reason": "Provenance and privacy verified (principal bound, zero secrets, side-channel closed, append-only ledger verified)."
+        },
+        "predicateResults": {
+          "AUTHORIZATION": "NOT_VERIFIED",
+          "CAPACITY": "NOT_VERIFIED",
+          "VERIFICATION": "PASS",
+          "BOUNDARY": "NOT_VERIFIED",
+          "PROVENANCE_PRIVACY": "PASS"
+        },
+        "decision": "PENDING_VERIFICATION",
+        "evidenceHash": "2d1afcd136cbcd38eaf13ae545991233c7db9dc12ba6731b6285bb070b5bad8e",
+        "ledgerCommitment": {
+          "ledgerType": "CRYSTALLINE_ED25519_BLAKE2B_ANCHOR_CHAIN",
+          "anchorId": "ADAM-ANCHOR-000001",
+          "sequence": 1,
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "anchorHash": "7f101c9146850f96176ba11902c29e786576ec82506e18d540124b95aa2866f8",
+          "tdocHeadHash": "11900bfaa5fd1e2c711b1a2c847e9ecab5d82abe093f57fbfa7590595a6cabee",
+          "recordAuthHex": "c938aeb63ca499099cbbfb51e48177426a8caedebf576d34de479a8d2c72677f",
+          "signature": {
+            "keyId": "kid:adam-ed25519-001",
+            "algorithm": "Ed25519",
+            "valueHex": "830d18af8561e659a6772c6884bb605341b37d6d60639e4c499b0173bd9e93f048f5957a60253465a6e8b98941cd306c2ff65fd8aa508c3bb230e4732c94560b"
+          },
+          "chainVerified": true,
+          "totalAnchors": 1,
+          "committedAt": "2026-12-24T08:06:24.022Z",
+          "externalMemoryEntryId": "MEM-0002-48DFD800",
+          "externalMemoryEntryHash": "f015ab4ba3e75c1cd209b2cf3dc7a3e5b79b2f0643f84c4a5a447c96a7c4d950"
+        }
+      },
+      "evidencePacket": {
+        "schema": "gaia.adam-evidence-packet/v1",
+        "tdoc": "adam-gate-admission-0001",
+        "originReference": "137451921129154222",
+        "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+        "functionId": "creed.acceptance.completion.v1",
+        "branchId": "main",
+        "category": "EVIDENCE",
+        "collectedAt": "2026-12-24T08:06:23.998Z",
+        "records": [
+          {
+            "evidenceId": "EVID-AUTH-3B131449-28D",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "AUTHORIZATION",
+            "status": "PASS",
+            "source": "provider:session-principal",
+            "observedAt": "2026-12-24T08:06:23.983Z",
+            "expiresAt": "2026-12-25T08:06:23.939Z",
+            "measurement": {
+              "authenticated": true,
+              "subject": "Brandon Demeiso Hamilton",
+              "authMethod": "PASSCODE",
+              "numeralClaimOnly": false,
+              "godNetworkGate": {
+                "integrated": true,
+                "allowed": true,
+                "route": "local",
+                "capability": "local.creed.evaluate",
+                "destinationHost": null,
+                "reason": "Pure local work; no external network permission required"
+              }
+            },
+            "unit": null,
+            "verificationMethod": "SERVER_BEARER_TOKEN_VERIFICATION",
+            "verifier": "ADAM-AUTH-VERIFIER",
+            "limitations": [
+              "Principal session alone does not prove device enrollment or capability scope."
+            ],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "40f3309bad2d64564ee292b2aee1ea08fc9735dbe36202517bdb03970ecb6cff"
+          },
+          {
+            "evidenceId": "EVID-AUTH-E4B7FD29-6B4",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "AUTHORIZATION",
+            "status": "NOT_VERIFIED",
+            "source": "provider:managed-device-registry",
+            "observedAt": "2026-12-24T08:06:23.983Z",
+            "expiresAt": null,
+            "measurement": {
+              "registryConfigured": false,
+              "deviceId": null,
+              "enrolled": null,
+              "hasDhcpStaticLease": false,
+              "hasTailscaleNodeKey": false
+            },
+            "unit": null,
+            "verificationMethod": "UNCONFIGURED_PROVIDER",
+            "verifier": "ADAM-AUTH-VERIFIER",
+            "limitations": [
+              "No enrolled device registry configured (GAIA_DEVICE_REGISTRY_FILE unset)."
+            ],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "f6ad29bf2f342a06955714750cac95a56f1dbd9c7cbf06217aa9e4bd138fd279"
+          },
+          {
+            "evidenceId": "EVID-CAPA-7C4C886B-39E",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "os.loadavg()[0]/os.cpus().length",
+            "observedAt": "2026-12-24T08:06:23.984Z",
+            "expiresAt": "2026-12-24T08:06:53.984Z",
+            "measurement": {
+              "scope": "HOST_CAPACITY",
+              "cpuLoad": 0,
+              "rawLoadAvg1m": 0,
+              "cpuCount": 8
+            },
+            "unit": "ratio",
+            "verificationMethod": "OS_LOADAVG_PROPORTIONAL_CPU",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "08ca1ca7d5bf9b32f7da7eb7dcdc29bf38d1c880c33d0577cee23b922b03a351"
+          },
+          {
+            "evidenceId": "EVID-CAPA-8297805F-DCA",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "os.freemem()",
+            "observedAt": "2026-12-24T08:06:23.984Z",
+            "expiresAt": "2026-12-24T08:06:53.984Z",
+            "measurement": {
+              "scope": "HOST_CAPACITY",
+              "freeMemMB": 2727,
+              "totalMemMB": 4096
+            },
+            "unit": "MB",
+            "verificationMethod": "OS_FREEMEM_SAMPLE",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "3cd3170ef4c26b7370d73461328879f9c12f31d50d506a27326ceb7497e6b32f"
+          },
+          {
+            "evidenceId": "EVID-CAPA-FB10E927-232",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "fs.statfsSync(/app/applet)",
+            "observedAt": "2026-12-24T08:06:23.984Z",
+            "expiresAt": "2026-12-24T08:06:53.984Z",
+            "measurement": {
+              "scope": "HOST_STORAGE_CAPACITY",
+              "vaultFreeMB": 385702
+            },
+            "unit": "MB",
+            "verificationMethod": "FS_STATFS_SYNC",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "15a019ea9f671e1b0a494ab84bdabed9e27a8a062996153bc83a4d45fe0f1aaf"
+          },
+          {
+            "evidenceId": "EVID-CAPA-F4F42584-3DD",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "server.memoryEntries.capacity(10000)",
+            "observedAt": "2026-12-24T08:06:23.984Z",
+            "expiresAt": "2026-12-24T08:06:53.984Z",
+            "measurement": {
+              "scope": "STORAGE_WRITE_QUOTA",
+              "writeQuotaRemaining": 9999
+            },
+            "unit": "entries",
+            "verificationMethod": "LEDGER_WRITE_QUOTA_INSPECTION",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "f01638a19f4ca5aeadd906edc35173741d35f30d51b816a529d57ab05d20cd8a"
+          },
+          {
+            "evidenceId": "EVID-CAPA-BB5D2725-A5C",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "CAPACITY",
+            "status": "NOT_VERIFIED",
+            "source": "unavailable:/proc/sys/kernel/random/entropy_avail_absent",
+            "observedAt": "2026-12-24T08:06:23.984Z",
+            "expiresAt": "2026-12-24T08:06:53.984Z",
+            "measurement": {
+              "scope": "HOST_ENTROPY",
+              "entropyBits": null
+            },
+            "unit": "bits",
+            "verificationMethod": "UNAVAILABLE_KERNEL_SOURCE",
+            "verifier": "HOST-RESOURCE-PROBE",
+            "limitations": [
+              "/proc/sys/kernel/random/entropy_avail is unavailable on this platform."
+            ],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "085711b1921e83758b6e7b1a8db9ac1b5414035a7c7d371bfae666e3e45e01f7"
+          },
+          {
+            "evidenceId": "EVID-CAPA-0E757E7B-21C",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "provider:local-bounded-worker-pool",
+            "observedAt": "2026-12-24T08:06:23.984Z",
+            "expiresAt": "2026-12-24T08:06:53.984Z",
+            "measurement": {
+              "scope": "WORKER_POOL_CAPACITY",
+              "workerPoolConfigured": true,
+              "workerSlotsFree": 7,
+              "workerSlotsTotal": 8,
+              "queueDepth": 0
+            },
+            "unit": "slots",
+            "verificationMethod": "WORKER_POOL_TELEMETRY",
+            "verifier": "WORKER-POOL-PROBE",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "ded4be97a374a5138bb49df30ef0eddf6ba2036698b07df2ea4dcdf4cd61b166"
+          },
+          {
+            "evidenceId": "EVID-CAPA-A9F371DB-C40",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "CAPACITY",
+            "status": "PASS",
+            "source": "provider:local-bounded-worker-pool",
+            "observedAt": "2026-12-24T08:06:23.984Z",
+            "expiresAt": "2026-12-24T08:06:53.984Z",
+            "measurement": {
+              "scope": "WORKER_POOL_QUEUE",
+              "metric": "queueDepth",
+              "queueDepth": 0,
+              "workerSlotsTotal": 8
+            },
+            "unit": "jobs",
+            "verificationMethod": "WORKER_POOL_QUEUE_TELEMETRY",
+            "verifier": "WORKER-POOL-PROBE",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "48c5ea235d7825e6b9506c1f1e9334b5018f9cea5985b1ec088ae6589ad0fcdc"
+          },
+          {
+            "evidenceId": "EVID-VERI-7F21AC97-10C",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "VERIFICATION",
+            "status": "PASS",
+            "source": "provider:crystalline-crypto-verifier",
+            "observedAt": "2026-12-24T08:06:23.983Z",
+            "expiresAt": null,
+            "measurement": {
+              "inputSha256": "7adae42509e9a6d3a743571d9c9264365ee9b5f1fa97f5d733b184b482560115",
+              "signatureChecked": true,
+              "signatureValid": true,
+              "signatureKeyId": "kid:adam-ed25519-001",
+              "policyHash": "d735a2bedeff53093f97d5a6f0a923c8d50eeb0ba7615e04f8c2776cd0acf6c7",
+              "tdocHeadHash": "11900bfaa5fd1e2c711b1a2c847e9ecab5d82abe093f57fbfa7590595a6cabee",
+              "tdocChainValid": true,
+              "anchorChainValid": true,
+              "latestCheckpointVerified": true
+            },
+            "unit": "sha256-hex",
+            "verificationMethod": "CRYSTALLINE_ED25519_BLAKE2B_MERKLE_VERIFY",
+            "verifier": "ADAM-CRYPTO-VERIFIER",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "f0d70b467a162d31f4c8611ff6c37ac8c011795c55966db6a12983e29781e392"
+          },
+          {
+            "evidenceId": "EVID-BOUN-49E86F72-52C",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "BOUNDARY",
+            "status": "NOT_VERIFIED",
+            "source": "provider:runtime-host-boundary",
+            "observedAt": "2026-12-24T08:06:23.997Z",
+            "expiresAt": "2026-12-24T08:07:23.998Z",
+            "measurement": {
+              "hostname": "localhost",
+              "platform": "linux",
+              "arch": "x64",
+              "kernelRelease": "4.19.0-gvisor",
+              "pid": 6284,
+              "gvisorDetected": true,
+              "cgroupContainerPath": "/container0",
+              "loopbackInterfaces": [
+                "lo:127.0.0.1",
+                "lo:::1"
+              ],
+              "nonLoopbackInterfaces": [
+                {
+                  "name": "eth1",
+                  "family": "IPv4",
+                  "address": "169.254.8.1",
+                  "cidr": "169.254.8.1/32"
+                },
+                {
+                  "name": "eth1",
+                  "family": "IPv6",
+                  "address": "fddf:3978:feb1:d745::c001",
+                  "cidr": "fddf:3978:feb1:d745::c001/128"
+                },
+                {
+                  "name": "eth2",
+                  "family": "IPv4",
+                  "address": "169.254.9.1",
+                  "cidr": "169.254.9.1/32"
+                },
+                {
+                  "name": "eth2",
+                  "family": "IPv4",
+                  "address": "169.254.169.1",
+                  "cidr": "169.254.169.1/32"
+                }
+              ],
+              "listeningHost": "0.0.0.0",
+              "listeningPort": 3000,
+              "kService": "ais-dev-q2sec7fnqvkkaksrgnd2ga",
+              "localOriginEnforced": true,
+              "observedAt": "2026-12-24T08:06:23.997Z",
+              "destinationSafetyCheck": null,
+              "networkZoneAttested": false,
+              "loopbackDoesNotProveVlanIsolation": true
+            },
+            "unit": null,
+            "verificationMethod": "RUNTIME_KERNEL_CGROUP_NETIF_INSPECTION",
+            "verifier": "BOUNDARY-RUNTIME-PROBE",
+            "limitations": [
+              "Observed runtime isolation (4.19.0-gvisor, cgroup /container0), which does not independently attest external VLAN or Tailscale enrollment.",
+              "Network zone / VLAN attestation unavailable."
+            ],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "f7d19e77e6d31309ebebf2c27476eae84c69bef24b061f3d29b8a9359e340e3f"
+          },
+          {
+            "evidenceId": "EVID-PROV-DC7F1C8B-970",
+            "evaluationId": "ADAM-EVAL-8dfbb732-6747-415c-a67d-2bef740cfc29",
+            "predicate": "PROVENANCE_PRIVACY",
+            "status": "PASS",
+            "source": "provider:bounded-side-channel-probe",
+            "observedAt": "2026-12-24T08:06:23.983Z",
+            "expiresAt": "2026-12-24T08:21:23.956Z",
+            "measurement": {
+              "sideChannelAssessed": true,
+              "sideChannelClosed": true,
+              "detail": "Bounded software-layer side-channel & leak-closure suite (SC-SUITE-E48B4603) passed 4/4 checks (expires 2026-12-24T08:21:23.956Z). Note: hardware microarchitectural cache/power timing is outside software scope."
+            },
+            "unit": "boolean",
+            "verificationMethod": "BOUNDED_SIDE_CHANNEL_TEST_SUITE",
+            "verifier": "ADAM-PRIVACY-VERIFIER",
+            "limitations": [],
+            "boundFunctionId": "creed.acceptance.completion.v1",
+            "boundBranchId": "main",
+            "boundCategory": "EVIDENCE",
+            "evidenceHash": "3250b9a93766defa81d18b452bc22f5cd6c1486a48207824c69f13fa14809a9e"
+          }
+        ],
+        "packetSha256": "10b8b609212aecace1d448564e751bed976e6133d3505fb0b5407c4d7055981a"
+      },
+      "animaRecordHash": "c7b54d3ba6485c366821fa3f1adc377bfc7a6719290a7bdcb073ae8e6be1c1d5"
+    }
+  ]
+}

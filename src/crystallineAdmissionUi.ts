@@ -170,6 +170,17 @@ export function initCrystallineAdmissionUi(): void {
     }
   }
 
+  function getCrystallineAuthHeaders(): Record<string, string> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const sessionApi = (window as unknown as {
+      __gaiaAuthSession?: { getAuthHeaders?: () => Record<string, string> };
+    }).__gaiaAuthSession;
+    if (sessionApi?.getAuthHeaders) {
+      Object.assign(headers, sessionApi.getAuthHeaders());
+    }
+    return headers;
+  }
+
   document.getElementById('btn-crys-admit')?.addEventListener('click', async () => {
     const version = (versionInput?.value || '1.2.0').trim();
     const capMode = capSelect?.value || 'SAFE';
@@ -183,7 +194,7 @@ export function initCrystallineAdmissionUi(): void {
     try {
       const res = await fetch('/v1/crystalline/pipeline', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getCrystallineAuthHeaders(),
         body: JSON.stringify({
           project: 'Azazeleous/CRYPTIC',
           version,
@@ -197,7 +208,7 @@ export function initCrystallineAdmissionUi(): void {
       });
       const data = await res.json();
       if (!data.ok) {
-        if (readoutEl) readoutEl.textContent = `Pipeline rejected: ${data.error || res.status}`;
+        if (readoutEl) readoutEl.textContent = `Pipeline rejected (${res.status}): ${data.error || 'Authentication required'}`;
         return;
       }
       const rep = data.report;
@@ -229,10 +240,14 @@ export function initCrystallineAdmissionUi(): void {
     try {
       const res = await fetch('/v1/crystalline/verify-suite', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getCrystallineAuthHeaders(),
         body: '{}',
       });
       const data = await res.json();
+      if (!data.ok) {
+        if (readoutEl) readoutEl.textContent = `Suite rejected (${res.status}): ${data.error || 'Authentication required'}`;
+        return;
+      }
       const lines = [
         `7-GATE CRYSTALLINE VERIFICATION SUITE: ${data.suite.passedCount}/${data.suite.totalCount} PASSED`,
         ...data.suite.tests.map(
@@ -250,16 +265,18 @@ export function initCrystallineAdmissionUi(): void {
     try {
       const res = await fetch('/v1/crystalline/keys/rotate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getCrystallineAuthHeaders(),
         body: '{}',
       });
       const data = await res.json();
-      if (data.ok) {
-        renderSnapshot(data.snapshot, [
-          `KEY ROTATED: ${data.rotation.previousKeyId} (ROTATED) -> ${data.rotation.newKey.keyId} (ACTIVE)`,
-          `NEW PUBLIC FINGERPRINT: ${data.rotation.newKey.fingerprintHex.slice(0, 24)}…`,
-        ]);
+      if (!data.ok) {
+        if (readoutEl) readoutEl.textContent = `Key rotation rejected (${res.status}): ${data.error || 'Authentication required'}`;
+        return;
       }
+      renderSnapshot(data.snapshot, [
+        `KEY ROTATED: ${data.rotation.previousKeyId} (ROTATED) -> ${data.rotation.newKey.keyId} (ACTIVE)`,
+        `NEW PUBLIC FINGERPRINT: ${data.rotation.newKey.fingerprintHex.slice(0, 24)}…`,
+      ]);
     } catch (err) {
       if (readoutEl) readoutEl.textContent = `Key rotation error: ${String(err)}`;
     }
@@ -299,20 +316,22 @@ export function initCrystallineAdmissionUi(): void {
     try {
       const res = await fetch('/v1/crystalline/registry/revoke', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getCrystallineAuthHeaders(),
         body: JSON.stringify({
           admissionId: activeRec.admissionId,
           reason: 'Operator governance revocation from CRYPTICS panel',
         }),
       });
       const data = await res.json();
-      if (data.ok) {
-        highlightLifecycleStage('QUARANTINED');
-        renderSnapshot(data.snapshot, [
-          `REVOKED ADMISSION: ${data.revocation.record.admissionId} (${data.revocation.record.project}@${data.revocation.record.version})`,
-          `RE-ANCHORED CHECKPOINT: ${data.revocation.checkpoint.checkpointId} · root=${data.revocation.checkpoint.merkleRoot.slice(0, 16)}…`,
-        ]);
+      if (!data.ok) {
+        if (readoutEl) readoutEl.textContent = `Revocation rejected (${res.status}): ${data.error || 'Authentication required'}`;
+        return;
       }
+      highlightLifecycleStage('QUARANTINED');
+      renderSnapshot(data.snapshot, [
+        `REVOKED ADMISSION: ${data.revocation.record.admissionId} (${data.revocation.record.project}@${data.revocation.record.version})`,
+        `RE-ANCHORED CHECKPOINT: ${data.revocation.checkpoint.checkpointId} · root=${data.revocation.checkpoint.merkleRoot.slice(0, 16)}…`,
+      ]);
     } catch (err) {
       if (readoutEl) readoutEl.textContent = `Revocation error: ${String(err)}`;
     }

@@ -95,6 +95,13 @@ class AiInstancesCoordinator {
     apiKeyConfigured: boolean;
     instances: AiInstanceInfo[];
   }> {
+    if (!gaiaAuthSession.getToken()) {
+      return {
+        model: 'gemini-4-hydrogen',
+        apiKeyConfigured: false,
+        instances: [],
+      };
+    }
     const res = await fetch('/ai/instances', {
       headers: gaiaAuthSession.getAuthHeaders(),
     });
@@ -387,6 +394,7 @@ class AiInstancesCoordinator {
   }
 
   public async listWrappers(): Promise<WrapperDefinition[]> {
+    if (!gaiaAuthSession.getToken()) return [];
     const res = await fetch('/ai/wrappers', { headers: gaiaAuthSession.getAuthHeaders() });
     const data = (await res.json()) as { ok: boolean; wrappers?: WrapperDefinition[] };
     if (!res.ok || !data.ok) return [];
@@ -411,6 +419,7 @@ class AiInstancesCoordinator {
   }
 
   public async listVibeEngrams(): Promise<VibeEngramEntry[]> {
+    if (!gaiaAuthSession.getToken()) return [];
     const res = await fetch('/ai/vibe-engrams', { headers: gaiaAuthSession.getAuthHeaders() });
     const data = (await res.json()) as { ok: boolean; vibeEngrams?: VibeEngramEntry[] };
     return data.vibeEngrams || [];
@@ -436,6 +445,7 @@ class AiInstancesCoordinator {
   }
 
   public async listDecisionLedger(): Promise<DecisionLedgerRecord[]> {
+    if (!gaiaAuthSession.getToken()) return [];
     const res = await fetch('/ai/decision-ledger', { headers: gaiaAuthSession.getAuthHeaders() });
     const data = (await res.json()) as { ok: boolean; records?: DecisionLedgerRecord[] };
     return data.records || [];

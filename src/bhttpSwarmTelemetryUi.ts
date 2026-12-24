@@ -9,11 +9,9 @@ export function initBhttpSwarmTelemetryModule() {
   // Check if tab already exists
   if (document.getElementById('tab-bhttp')) return;
 
-  // 1. Add tab button to nav
+  // 1. Add tab button to nav only if not already declared in index.html
   const nav = document.querySelector('#main-hud nav');
-  if (nav) {
-    nav.classList.remove('grid-cols-9');
-    nav.classList.add('grid-cols-10');
+  if (nav && !nav.querySelector('[data-tab="bhttp"]')) {
     const bhttpBtn = document.createElement('button');
     bhttpBtn.className = 'tab-btn py-2.5 text-slate-400 hover:text-slate-200';
     bhttpBtn.setAttribute('data-tab', 'bhttp');

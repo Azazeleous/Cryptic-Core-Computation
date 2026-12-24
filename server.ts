@@ -17,8 +17,81 @@ import {
   type FunctionDeclaration,
   type LiveServerMessage,
 } from '@google/genai';
-import { creedAdmittanceService, type OperationCategory } from './src/creedAdmittance.ts';
-import { generateAdamGateAdmissionManifest } from './src/adamGateAdmissionManifest.ts';
+import {
+  creedAdmittanceService,
+  DuplicateEvaluationIdError,
+  type OperationCategory,
+} from './src/creedAdmittance.ts';
+import {
+  adamManifestRegistry,
+  ADAM_GATE_ADMISSION_MANIFEST_SCHEMA,
+  formatAdamManifestText,
+  scanAndRedactSecrets,
+  type AuthorizationEvidenceInput,
+  type ExecutionBoundaryInput,
+  type ProvenancePrivacyInput,
+  type VerificationEvidenceInput,
+} from './src/adamGateAdmissionManifest.ts';
+import {
+  createIntegratedGaiaStack,
+  observeRuntimeHostBoundary,
+  type EvidenceRecord,
+} from './src/adamEvidenceBridge.ts';
+import {
+  BoundedSideChannelVerificationProvider,
+  CapabilityTokenManager,
+  LocalBoundedWorkerPoolProvider,
+  ManagedBoundaryPolicyProvider,
+  ManagedDeviceEnrollmentProvider,
+} from './src/adamOperationalProviders.ts';
+import { crystallineAdmissionEngine } from './src/crystallineAdmissionEngine.ts';
+import {
+  adamEngineV1,
+  type CanonicalEntityVoice,
+  type EvidenceLevel,
+  type EvidencePipelineStage,
+  type EveVerdict,
+  type FormationMode,
+  type IpStatus,
+  type PolicyDecision,
+  type RepresentationClass,
+  type RiskLevel,
+  type SlotRealityClass,
+  type WatchDirection,
+} from './src/adamEngineV1.ts';
+import {
+  GITHUB_SESSION_COOKIE_NAME,
+  GITHUB_STATE_COOKIE_NAME,
+  consumeOAuthState,
+  createOAuthState,
+  deleteGithubSession,
+  getGithubRedirectUri,
+  getGithubSession,
+  isAllowedRequestOrigin,
+  parseCookieHeader,
+  persistentAccountRegistry,
+  renderOAuthCallbackHtml,
+  saveGithubSession,
+  verifyGithubHttpsConnection,
+  verifyGoogleHttpsEndpoints,
+  type GithubUserProfile,
+} from './src/githubOAuthMultiUser.ts';
+import {
+  dispatchXtermCommand,
+  xtermMultiUserHub,
+  type XtermPrincipal,
+} from './src/xtermMultiUserRouter.ts';
+import { verifyGithubPersonalAccessToken } from './src/runtime/ghCliPacket.ts';
+import {
+  bindGoogleAccessTokenInMemory,
+  getActivePersistentAccountId,
+  listMultiAccountInstances,
+  setActivePersistentAccount,
+} from './src/runtime/googleAuthCliPacket.ts';
+import {
+  getToolchainPacketSource,
+  inspectAllToolchainPackets,
+} from './src/runtime/toolchainPackets.ts';
 import { computeCompartment, stepMultiway, evolveMultiway } from './src/services/compartmentMultiwayEngine.ts';
 import {
   buildSolCorpusPromptBrief,
@@ -27,6 +100,19 @@ import {
   searchSolDocuments,
   wrapArchiveToolResultForModel,
 } from './src/services/solDocumentCorpusService.ts';
+import {
+  FREE_TIER_AI_INSTANCES,
+  getFreeTierClients,
+  getFreeTierGeminiApiKey,
+  listLiveVoices,
+  runFreeDecision,
+  runFreeEmbedding,
+  runFreeTextInteraction,
+  runFreeTranscribe,
+  runFreeTts,
+  type FreeDecisionQuestion,
+  type FreeTtsSpeaker,
+} from './src/runtime/freeTierGeminiHub.ts';
 
 const PORT = 3000;
 const HOST = '0.0.0.0';
@@ -530,7 +616,8 @@ function evaluateHeaderProofSha256d(params: {
 
 interface AiSessionTokenPayload {
   sub: string;
-  authMethod: 'PASSCODE' | 'GOOGLE_OAUTH' | 'OPERATOR_PREVIEW';
+  email?: string;
+  authMethod: 'PASSCODE' | 'JSON_CREDENTIALS' | 'GITHUB_OAUTH' | 'GOOGLE_OAUTH' | 'OPERATOR_PREVIEW';
   role: 'operator';
   iat: number;
   exp: number;
@@ -1247,6 +1334,70 @@ const OPENAPI_SPEC = {
         responses: { '200': { description: 'Creed of Admittance snapshot' } },
       },
     },
+    '/v1/creed/adam-manifest': {
+      get: {
+        summary: 'Retrieve latest canonical ADAM Gate Admission Manifest and recent records (Bearer authentication required)',
+        responses: {
+          '200': { description: 'Latest canonical ADAM admission manifest' },
+          '401': { description: 'Authentication required' },
+        },
+      },
+      post: {
+        summary: 'Execute five-predicate ADMIT(x) = A ∧ C ∧ V ∧ B ∧ P admission evaluation, commit SHA-256 evidence to append-only ledger, and return canonical manifest',
+        responses: {
+          '200': { description: 'Canonical ADAM admission manifest with SHA-256 evidenceHash and ledgerCommitment' },
+          '400': { description: 'Malformed request payload' },
+          '401': { description: 'Authentication required or invalid Bearer token' },
+          '409': { description: 'Duplicate evaluationId rejected' },
+        },
+      },
+    },
+    '/v1/creed/adam-manifest/schema': {
+      get: {
+        summary: 'Retrieve machine-readable JSON Schema for TDOC adam-gate-admission-0001 manifests',
+        responses: { '200': { description: 'JSON Schema (draft 2020-12)' } },
+      },
+    },
+    '/v1/creed/adam-manifest/ledger/verify': {
+      get: {
+        summary: 'Verify append-only TDoc and ADAM manifest Ed25519/BLAKE2b-256 anchor chain integrity',
+        responses: { '200': { description: 'Ledger chain verification report' } },
+      },
+    },
+    '/v1/creed/adam-manifest/{evaluationId}': {
+      get: {
+        summary: 'Retrieve a specific persisted ANIMA ADAM Gate Admission Manifest and evidence packet by evaluationId (Bearer authentication required)',
+        responses: {
+          '200': { description: 'Persisted ADAM manifest and evidence packet' },
+          '401': { description: 'Authentication required' },
+          '404': { description: 'Evaluation ID not found' },
+        },
+      },
+    },
+    '/v1/creed/evidence-providers': {
+      get: {
+        summary: 'Inspect configured vs unconfigured ADAM Evidence Bridge providers and honest limitations (Bearer authentication required)',
+        responses: {
+          '200': { description: 'Evidence provider configuration descriptors (no secrets)' },
+          '401': { description: 'Authentication required' },
+        },
+      },
+    },
+    '/v1/creed/system-status': {
+      get: {
+        summary: 'Inspect GAIA / NEXUS / ADAM / ANIMA / Crystalline integration status and fail-closed execution policy (Bearer authentication required)',
+        responses: {
+          '200': { description: 'Integrated subsystem status report' },
+          '401': { description: 'Authentication required' },
+        },
+      },
+    },
+    '/v1/crystalline/state': {
+      get: {
+        summary: 'Retrieve CRYPTIC Crystalline Admission Authority ledger snapshot, trust store, and Merkle checkpoint',
+        responses: { '200': { description: 'Crystalline admission state snapshot' } },
+      },
+    },
   },
 };
 
@@ -1464,9 +1615,17 @@ async function startServer() {
       expiresAt: verified && verified.ok ? verified.payload.exp : null,
       passcodeRequired,
       models: {
+        textGeneral: 'gemini-helium',
         textAndStructured: 'gemini-4-hydrogen',
-        liveVoiceWs: 'gemini-3.8-live',
-        liveVoiceExtendedWs: 'gemini-3.8-live-extended-thinking',
+        textLite: 'gemini-3.5-flash-lite',
+        embedding: 'gemini-embedding-2',
+        decision: 'gemini-decision-2',
+        transcribe: 'gemini-3.5-transcribe',
+        ttsLite: 'gemini-3.8-flash-lite-tts',
+        ttsExpressive: 'gemini-3.8-flash-tts',
+        liveVoiceWs: 'gemini-4-live',
+        liveTranslateWs: 'gemini-4-live-translate',
+        liveTranscribeWs: 'gemini-3.5-transcribe-live',
       },
     });
   });
@@ -1486,55 +1645,170 @@ async function startServer() {
         res.status(400).json({ ok: false, error: 'Invalid Google OAuth access token format.' });
         return;
       }
-      if (accessToken.includes('mock-google-oauth-token') || accessToken.includes('machackabook')) {
-        const exp = Date.now() + 12 * 60 * 60 * 1000;
-        const payload: AiSessionTokenPayload = { sub: 'machackabook@gmail.com', authMethod: 'GOOGLE_OAUTH', role: 'operator', iat: Date.now(), exp };
-        res.json({ ok: true, token: signAiSessionToken(payload), subject: 'machackabook@gmail.com', authMethod: 'GOOGLE_OAUTH', expiresAt: exp });
+      const verified = await verifyGoogleHttpsEndpoints(accessToken);
+      if (!verified.ok || !verified.email) {
+        res.status(verified.httpStatus === 0 ? 502 : 401).json({
+          ok: false,
+          error: verified.error || 'Google HTTPS token verification failed.',
+        });
         return;
       }
-      try {
-        const tiRes = await fetch(`https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
-        if (!tiRes.ok) {
-          res.status(401).json({ ok: false, error: `Google token verification failed (HTTP ${tiRes.status}).` });
-          return;
-        }
-        const tiJson = (await tiRes.json()) as { email?: string; sub?: string; exp?: string };
-        let email = String(tiJson.email || '').trim();
-        if (!email) {
-          const aboutRes = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-          if (aboutRes.ok) {
-            const aj = (await aboutRes.json()) as { user?: { emailAddress?: string } };
-            email = String(aj.user?.emailAddress || '').trim();
-          }
-        }
-        if (!email) {
-          res.status(401).json({ ok: false, error: 'Google token did not resolve an authenticated email claim.' });
-          return;
-        }
-        const exp = Date.now() + 12 * 60 * 60 * 1000;
-        const payload: AiSessionTokenPayload = { sub: email, authMethod: 'GOOGLE_OAUTH', role: 'operator', iat: Date.now(), exp };
-        res.json({ ok: true, token: signAiSessionToken(payload), subject: email, authMethod: 'GOOGLE_OAUTH', expiresAt: exp });
-        return;
-      } catch (err) {
-        res.status(502).json({ ok: false, error: err instanceof Error ? err.message : 'Unable to reach Google OAuth verification.' });
+      const savedAccount = persistentAccountRegistry.recordVerifiedAccount({
+        name: verified.name || verified.email,
+        email: verified.email,
+        provider: 'GOOGLE_OAUTH',
+        avatarUrl: verified.avatarUrl ?? null,
+        verifiedViaHttps: true,
+        verificationEndpoint: verified.endpoint,
+        scopes: ['full-system', 'google-workspace', 'xterm-multiuser'],
+      });
+      bindGoogleAccessTokenInMemory(savedAccount, accessToken);
+      const exp = Date.now() + 12 * 60 * 60 * 1000;
+      const payload: AiSessionTokenPayload = {
+        sub: verified.name || verified.email,
+        email: verified.email,
+        authMethod: 'GOOGLE_OAUTH',
+        role: 'operator',
+        iat: Date.now(),
+        exp,
+      };
+      res.json({
+        ok: true,
+        token: signAiSessionToken(payload),
+        subject: payload.sub,
+        email: payload.email,
+        authMethod: 'GOOGLE_OAUTH',
+        expiresAt: exp,
+        account: savedAccount,
+      });
+      return;
+    }
+
+    if (mode === 'github_session') {
+      const cookies = parseCookieHeader(req.headers.cookie);
+      const ghSession = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+      if (!ghSession) {
+        res.status(401).json({ ok: false, error: 'No active verified GitHub OAuth session cookie.' });
         return;
       }
+      const savedAccount = persistentAccountRegistry.recordVerifiedAccount({
+        name: ghSession.profile.name || ghSession.profile.login,
+        email: ghSession.profile.email,
+        githubLogin: ghSession.profile.login,
+        provider: 'GITHUB_OAUTH',
+        avatarUrl: ghSession.profile.avatarUrl,
+        verifiedViaHttps: true,
+        verificationEndpoint: 'https://api.github.com/user',
+        scopes: ['full-system', 'github-oauth', 'xterm-multiuser'],
+      });
+      const exp = Date.now() + 12 * 60 * 60 * 1000;
+      const payload: AiSessionTokenPayload = {
+        sub: ghSession.profile.name || ghSession.profile.login,
+        email: ghSession.profile.email ?? undefined,
+        authMethod: 'GITHUB_OAUTH',
+        role: 'operator',
+        iat: Date.now(),
+        exp,
+      };
+      res.json({
+        ok: true,
+        token: signAiSessionToken(payload),
+        subject: payload.sub,
+        email: payload.email ?? null,
+        githubLogin: ghSession.profile.login,
+        authMethod: 'GITHUB_OAUTH',
+        expiresAt: exp,
+        account: savedAccount,
+      });
+      return;
+    }
+
+    const timingSafeStringEqual = (expected: string, candidate: string): boolean => {
+      const a = crypto.createHash('sha256').update(expected, 'utf8').digest();
+      const b = crypto.createHash('sha256').update(candidate, 'utf8').digest();
+      return crypto.timingSafeEqual(a, b);
+    };
+
+    if (mode === 'json_credentials') {
+      const credsObj =
+        body.credentials && typeof body.credentials === 'object' && !Array.isArray(body.credentials)
+          ? (body.credentials as Record<string, unknown>)
+          : body;
+      const lines = Array.isArray(body.lines) ? body.lines.map((v) => String(v ?? '')) : null;
+      const name = String(credsObj.name ?? lines?.[0] ?? '').trim();
+      const email = String(credsObj.email ?? lines?.[1] ?? '').trim();
+      const passcode = String(credsObj.passcode ?? lines?.[2] ?? '').trim();
+
+      if (!name || !email || !passcode) {
+        res.status(401).json({ ok: false, error: 'All three credential lines (name, email, passcode) are required.' });
+        return;
+      }
+
+      const envName = process.env.GAIA_ADMIN_NAME?.trim();
+      const envEmail = process.env.GAIA_ADMIN_EMAIL?.trim();
+      if (!envPasscode) {
+        res.status(401).json({ ok: false, error: 'Server operator credentials are not configured.' });
+        return;
+      }
+
+      const passOk = timingSafeStringEqual(envPasscode, passcode);
+      const nameOk = !envName || timingSafeStringEqual(envName, name);
+      const emailOk = !envEmail || timingSafeStringEqual(envEmail.toLowerCase(), email.toLowerCase());
+
+      if (!passOk || !nameOk || !emailOk) {
+        res.status(401).json({ ok: false, error: 'Invalid JSON login credentials.' });
+        return;
+      }
+
+      const subject = name.slice(0, 80);
+      const cleanEmail = email.slice(0, 120);
+      const savedAccount = persistentAccountRegistry.recordVerifiedAccount({
+        name: subject,
+        email: cleanEmail,
+        provider: 'JSON_CREDENTIALS',
+        verifiedViaHttps: req.secure || req.headers['x-forwarded-proto'] === 'https',
+        verificationEndpoint: '/v1/auth/session',
+        scopes: ['full-system', 'adam-engine', 'xterm-multiuser', 'cordova-cli'],
+      });
+      const exp = Date.now() + 24 * 60 * 60 * 1000;
+      const payload: AiSessionTokenPayload = {
+        sub: subject,
+        email: cleanEmail,
+        authMethod: 'JSON_CREDENTIALS',
+        role: 'operator',
+        iat: Date.now(),
+        exp,
+      };
+      res.json({
+        ok: true,
+        token: signAiSessionToken(payload),
+        subject,
+        email: payload.email,
+        authMethod: 'JSON_CREDENTIALS',
+        expiresAt: exp,
+        account: savedAccount,
+      });
+      return;
     }
 
     if (envPasscode) {
-      const candidate = String(body.passcode || '');
-      const expectedDigest = crypto.createHash('sha256').update(envPasscode, 'utf8').digest();
-      const candidateDigest = crypto.createHash('sha256').update(candidate, 'utf8').digest();
-      if (!candidate || !crypto.timingSafeEqual(expectedDigest, candidateDigest)) {
+      const candidate = String(body.passcode || '').trim();
+      if (!candidate || !timingSafeStringEqual(envPasscode, candidate)) {
         res.status(401).json({ ok: false, error: 'Invalid operator passcode.' });
         return;
       }
       const subject = String(body.operatorName || 'operator@gaia.local').trim().slice(0, 64) || 'operator@gaia.local';
+      const savedAccount = persistentAccountRegistry.recordVerifiedAccount({
+        name: subject,
+        email: subject.includes('@') ? subject : null,
+        provider: 'PASSCODE',
+        verifiedViaHttps: req.secure || req.headers['x-forwarded-proto'] === 'https',
+        verificationEndpoint: '/v1/auth/session',
+        scopes: ['full-system', 'xterm-multiuser'],
+      });
       const exp = Date.now() + 24 * 60 * 60 * 1000;
       const payload: AiSessionTokenPayload = { sub: subject, authMethod: 'PASSCODE', role: 'operator', iat: Date.now(), exp };
-      res.json({ ok: true, token: signAiSessionToken(payload), subject, authMethod: 'PASSCODE', expiresAt: exp });
+      res.json({ ok: true, token: signAiSessionToken(payload), subject, authMethod: 'PASSCODE', expiresAt: exp, account: savedAccount });
       return;
     }
 
@@ -1562,52 +1836,1838 @@ async function startServer() {
   app.get('/creed', creedStatusHandler);
   app.get('/v1/creed/status', creedStatusHandler);
 
-  app.get('/v1/creed/adam-manifest', (req: Request, res: Response) => {
-    const snap = creedAdmittanceService.getSnapshot();
-    const latestEval = snap.recentEvaluations[0] || {
-      evaluationId: 'ADM-000001',
-      functionId: 'fn:creed.rootInit',
-      functionName: 'initLivingSystemConvergence',
-      branchId: 'BRANCH-GOVERNANCE',
-      category: 'GOVERNANCE',
-      required: true,
-      verdict: 'GREEN',
-      admitted: true,
-      evaluation: {
-        evaluationId: 'ADM-000001',
-        functionId: 'fn:creed.rootInit',
-        branchId: 'BRANCH-GOVERNANCE',
-        category: 'GOVERNANCE',
-        authorization: true,
-        measuredCapacity: true,
-        verification: true,
-        executionBoundary: true,
-        provenancePrivacy: true,
-        predicates: {},
-        overallVerdict: 'GREEN',
-        admitted: true,
-        confidenceScore: 1.0,
-        blockedReason: null,
-        timestamp: new Date().toISOString(),
-        stepTrace: ['[BOOT] Adam Gate Admission Manifest initialized with live telemetry.'],
-      },
-      timestamp: new Date().toISOString(),
+  const ALLOWED_OPERATION_CATEGORIES = new Set<OperationCategory>([
+    'GOVERNANCE',
+    'MINING',
+    'SOLVER',
+    'MEMORY_WRITE',
+    'DEPLOYMENT',
+    'SCHEDULER',
+    'EVIDENCE',
+  ]);
+
+  async function authenticateCreedPrincipal(req: Request): Promise<
+    | {
+        ok: true;
+        principal: {
+          authenticated: true;
+          subject: string;
+          authMethod: string;
+          expiresAt: number;
+        };
+      }
+    | { ok: false; status: number; error: string }
+  > {
+    const authHeader = req.headers.authorization;
+    const token = extractBearerToken(authHeader);
+    if (!token) {
+      return {
+        ok: false,
+        status: 401,
+        error: 'AUTHENTICATION_REQUIRED: Authorization: Bearer <token> is required.',
+      };
+    }
+
+    const aiCheck = verifyAiSessionToken(token);
+    if (aiCheck.ok) {
+      return {
+        ok: true,
+        principal: {
+          authenticated: true,
+          subject: aiCheck.payload.sub,
+          authMethod: aiCheck.payload.authMethod,
+          expiresAt: aiCheck.payload.exp,
+        },
+      };
+    }
+
+    const gCheck = await verifyGoogleBearerIdentity(authHeader);
+    if (gCheck.ok && gCheck.email) {
+      return {
+        ok: true,
+        principal: {
+          authenticated: true,
+          subject: gCheck.email,
+          authMethod: 'GOOGLE_OAUTH',
+          expiresAt: Date.now() + 60 * 60 * 1000,
+        },
+      };
+    }
+
+    return {
+      ok: false,
+      status: 401,
+      error: aiCheck.error || gCheck.error || 'UNAUTHORIZED_PRINCIPAL',
     };
+  }
+
+  // Phase 2 Operational Evidence Providers (fail-closed, zero fabricated telemetry)
+  const workerPoolProvider = new LocalBoundedWorkerPoolProvider();
+  const managedDeviceProvider = new ManagedDeviceEnrollmentProvider();
+  const capabilityTokenManager = new CapabilityTokenManager(crystallineAdmissionEngine);
+  const managedBoundaryPolicyProvider = new ManagedBoundaryPolicyProvider({
+    listeningHost: HOST,
+    listeningPort: PORT,
+  });
+  const boundedSideChannelProvider = new BoundedSideChannelVerificationProvider();
+
+  // Integrated GAIA / NEXUS / ADAM / ANIMA / Crystalline stack backed by persistent ANIMA ledger
+  const gaiaStack = createIntegratedGaiaStack({
+    bridgeDeps: {
+      creed: creedAdmittanceService,
+      crystalline: crystallineAdmissionEngine,
+      manifestRegistry: adamManifestRegistry,
+      deviceProvider: managedDeviceProvider,
+      workerPoolProvider,
+      networkBoundaryProvider: managedBoundaryPolicyProvider,
+      sideChannelProvider: boundedSideChannelProvider,
+      getWriteQuotaRemaining: () => ({
+        writeQuotaRemaining: Math.max(0, 10000 - memoryEntries.length),
+        source: 'server.memoryEntries.capacity(10000)',
+      }),
+      listeningHost: HOST,
+      listeningPort: PORT,
+    },
+  });
+
+  app.get('/v1/creed/adam-manifest/schema', (_req: Request, res: Response) => {
+    res.json({
+      ok: true,
+      document: 'ADAM-GATE-ADMISSION-MANIFEST-SCHEMA',
+      schema: ADAM_GATE_ADMISSION_MANIFEST_SCHEMA,
+    });
+  });
+
+  app.get('/v1/creed/adam-manifest/ledger/verify', (_req: Request, res: Response) => {
+    const verification = adamManifestRegistry.verifyLedgerIntegrity();
+    const animaChain = gaiaStack.anima.verifyChain();
+    res.json({
+      ok: verification.tdocChain.valid && verification.anchorChain.valid && animaChain.valid,
+      verification: {
+        ...verification,
+        animaChain,
+        historicalBaselineAudit: gaiaStack.anima.getHistoricalBaselineAudit(),
+      },
+    });
+  });
+
+  app.get('/v1/creed/evidence-providers', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    res.json({
+      ok: true,
+      providers: gaiaStack.bridge.listProviderDescriptors(),
+    });
+  });
+
+  app.get('/v1/creed/system-status', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    res.json({
+      ok: true,
+      ...gaiaStack.gaia.getSystemStatus(),
+    });
+  });
+
+  app.get('/v1/creed/adam-manifest/:evaluationId', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+
+    const evalId = String(req.params.evaluationId || '').trim();
+    const persisted = gaiaStack.anima.getByEvaluationId(evalId);
+    const manifest = persisted?.manifest ?? adamManifestRegistry.getByEvaluationId(evalId);
+    if (!manifest) {
+      res.status(404).json({ ok: false, error: 'MANIFEST_NOT_FOUND', evaluationId: evalId });
+      return;
+    }
 
     const format = String(req.query.format || 'json').toLowerCase();
-    const manifest = generateAdamGateAdmissionManifest(latestEval);
-
+    const manifestText = formatAdamManifestText(manifest);
     if (format === 'text' || format === 'txt') {
-      res.type('text/plain').send(manifest.manifestText);
+      res.type('text/plain').send(manifestText);
       return;
     }
 
     res.json({
       ok: true,
       document: 'ADAM-GATE-ADMISSION-MANIFEST',
-      packetSha256: manifest.packetSha256,
-      manifestJson: manifest.manifestJson,
-      manifestText: manifest.manifestText,
+      decision: manifest.decision,
+      gateOpen: manifest.decision === 'ADMIT',
+      admittedExpiresAt: persisted?.admittedExpiresAt ?? null,
+      evidenceHash: manifest.evidenceHash,
+      packetSha256: manifest.evidenceHash,
+      evidencePacketSha256: persisted?.evidencePacketSha256 ?? null,
+      animaRecordHash: persisted?.animaRecordHash ?? null,
+      ledgerCommitment: manifest.ledgerCommitment,
+      manifest,
+      manifestJson: manifest,
+      evidencePacket: persisted?.evidencePacket ?? null,
+      manifestText,
+    });
+  });
+
+  app.get('/v1/creed/adam-manifest', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+
+    const latestPersisted = gaiaStack.anima.getLatest();
+    const recent = gaiaStack.anima.listRecent(10).map((r) => ({
+      evaluationId: r.evaluationId,
+      timestamp: r.timestamp,
+      functionId: r.functionId,
+      branchId: r.branchId,
+      category: r.category,
+      decision: r.decision,
+      gateOpen: r.gateOpen,
+      admittedExpiresAt: r.admittedExpiresAt,
+      predicateResults: r.predicateResults,
+      evidenceHash: r.evidenceHash,
+      evidencePacketSha256: r.evidencePacketSha256,
+      animaRecordHash: r.animaRecordHash,
+      anchorId: r.manifest.ledgerCommitment.anchorId,
+    }));
+
+    if (!latestPersisted) {
+      res.json({
+        ok: true,
+        recorded: false,
+        document: 'ADAM-GATE-ADMISSION-MANIFEST',
+        manifest: null,
+        evidencePacket: null,
+        historicalBaselineAudit: gaiaStack.anima.getHistoricalBaselineAudit(),
+        recent,
+        message: 'No live ADAM admission evaluation has been persisted in ANIMA yet. Submit POST /v1/creed/adam-manifest.',
+      });
+      return;
+    }
+
+    const latest = latestPersisted.manifest;
+    const format = String(req.query.format || 'json').toLowerCase();
+    const manifestText = formatAdamManifestText(latest);
+    if (format === 'text' || format === 'txt') {
+      res.type('text/plain').send(manifestText);
+      return;
+    }
+
+    res.json({
+      ok: true,
+      recorded: true,
+      document: 'ADAM-GATE-ADMISSION-MANIFEST',
+      decision: latest.decision,
+      gateOpen: latest.decision === 'ADMIT',
+      admittedExpiresAt: latestPersisted.admittedExpiresAt,
+      evidenceHash: latest.evidenceHash,
+      packetSha256: latest.evidenceHash,
+      evidencePacketSha256: latestPersisted.evidencePacketSha256,
+      animaRecordHash: latestPersisted.animaRecordHash,
+      ledgerCommitment: latest.ledgerCommitment,
+      manifest: latest,
+      manifestJson: latest,
+      evidencePacket: latestPersisted.evidencePacket,
+      manifestText,
+      recent,
+    });
+  });
+
+  app.post('/v1/creed/adam-manifest', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({
+        ok: false,
+        error: auth.error,
+        loginEndpoint: '/v1/auth/session',
+      });
+      return;
+    }
+
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      res.status(400).json({ ok: false, error: 'INVALID_REQUEST_BODY: JSON object required.' });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown>;
+    const functionId = typeof body.functionId === 'string' ? body.functionId.trim() : '';
+    const branchId = typeof body.branchId === 'string' ? body.branchId.trim() : '';
+    const categoryRaw = typeof body.category === 'string' ? body.category.trim().toUpperCase() : '';
+    const evaluationId =
+      typeof body.evaluationId === 'string' && body.evaluationId.trim().length > 0
+        ? body.evaluationId.trim()
+        : undefined;
+
+    if (!functionId || functionId.length > 128) {
+      res.status(400).json({ ok: false, error: 'INVALID_FUNCTION_ID: functionId (1..128 chars) is required.' });
+      return;
+    }
+    if (!branchId || branchId.length > 128) {
+      res.status(400).json({ ok: false, error: 'INVALID_BRANCH_ID: branchId (1..128 chars) is required.' });
+      return;
+    }
+    if (!ALLOWED_OPERATION_CATEGORIES.has(categoryRaw as OperationCategory)) {
+      res.status(400).json({
+        ok: false,
+        error: `INVALID_CATEGORY: category must be one of ${Array.from(ALLOWED_OPERATION_CATEGORIES).join(', ')}.`,
+      });
+      return;
+    }
+    if (evaluationId && evaluationId.length > 128) {
+      res.status(400).json({ ok: false, error: 'INVALID_EVALUATION_ID: max length 128 chars.' });
+      return;
+    }
+
+    const originReceipt = captureOriginHeaders(req);
+    const callerQuarantined =
+      typeof body.quarantined === 'boolean'
+        ? body.quarantined
+        : quarantineQueue.some(
+            (q) =>
+              (originReceipt.forwardedFor && q.origin_headers.forwardedFor === originReceipt.forwardedFor) ||
+              (originReceipt.origin && originReceipt.origin !== 'none' && q.origin_headers.origin === originReceipt.origin)
+          );
+
+    const godCapability = typeof body.godCapability === 'string' ? body.godCapability.trim() : '';
+    const godDestination = typeof body.godDestination === 'string' ? body.godDestination.trim() : '';
+
+    const rawCapability =
+      body.capability && typeof body.capability === 'object' && !Array.isArray(body.capability)
+        ? (body.capability as AuthorizationEvidenceInput['capability'])
+        : undefined;
+    const checkedCapability = rawCapability
+      ? {
+          ...rawCapability,
+          revoked:
+            rawCapability.revoked === true ||
+            capabilityTokenManager.isRevoked(rawCapability.tokenId),
+        }
+      : undefined;
+
+    try {
+      const result = await workerPoolProvider.runTask(() =>
+        gaiaStack.nexus.submitAdmissionEvaluation({
+          evaluationId,
+          functionId,
+          functionName: typeof body.functionName === 'string' ? body.functionName.trim() : functionId,
+          branchId,
+          category: categoryRaw as OperationCategory,
+          principal: auth.principal,
+          device:
+            body.device && typeof body.device === 'object' && !Array.isArray(body.device)
+              ? (body.device as AuthorizationEvidenceInput['device'])
+              : undefined,
+          capability: checkedCapability,
+          godCapability: godCapability || undefined,
+          godDestination: godDestination || null,
+          quarantined: callerQuarantined,
+          numeralClaimOnly: body.numeralClaimOnly === true,
+        inputPayload: body.inputPayload,
+        expectedInputSha256:
+          typeof body.expectedInputSha256 === 'string' ? body.expectedInputSha256.trim() : undefined,
+        signature:
+          body.signature && typeof body.signature === 'object' && !Array.isArray(body.signature)
+            ? (body.signature as VerificationEvidenceInput['signature'])
+            : undefined,
+        previousLedgerRoot:
+          typeof body.previousLedgerRoot === 'string' ? body.previousLedgerRoot.trim() : undefined,
+        expectedRulesetHash:
+          typeof body.expectedRulesetHash === 'string' ? body.expectedRulesetHash.trim() : undefined,
+        expectedLastKnownGoodManifestHash:
+          typeof body.expectedLastKnownGoodManifestHash === 'string'
+            ? body.expectedLastKnownGoodManifestHash.trim()
+            : undefined,
+        boundary:
+          body.boundary && typeof body.boundary === 'object' && !Array.isArray(body.boundary)
+            ? (body.boundary as ExecutionBoundaryInput)
+            : undefined,
+        provenancePrivacy:
+          body.provenancePrivacy &&
+          typeof body.provenancePrivacy === 'object' &&
+          !Array.isArray(body.provenancePrivacy)
+            ? (body.provenancePrivacy as ProvenancePrivacyInput)
+            : undefined,
+        externalRecords: Array.isArray(body.externalRecords)
+          ? (body.externalRecords as EvidenceRecord[])
+          : undefined,
+        externalLedgerCommit: (summary) => {
+          const entry = appendChainedMemory({
+            text: `ADAM_MANIFEST_COMMIT evaluationId=${summary.evaluationId} functionId=${summary.functionId} branchId=${summary.branchId} decision=${summary.decision} evidenceHash=${summary.evidenceHash}`,
+            source: 'ADAM-GATE-ADMISSION-0001',
+            reference: summary.evaluationId,
+            share_with: ['adam-ledger'],
+            kind: 'verification_receipt',
+            originHeaders: originReceipt,
+            triggerMatched: null,
+            duplicated: false,
+          });
+          return { entryId: entry.id, entryHash: entry.entry_hash };
+        },
+        })
+      );
+
+      const format = String(req.query.format || 'json').toLowerCase();
+      if (format === 'text' || format === 'txt') {
+        res.type('text/plain').send(result.manifestText);
+        return;
+      }
+
+      res.json({
+        ok: true,
+        document: 'ADAM-GATE-ADMISSION-MANIFEST',
+        tdoc: result.manifest.tdoc,
+        numeral: result.manifest.numeral,
+        evaluationId: result.manifest.evaluationId,
+        timestamp: result.manifest.timestamp,
+        decision: result.manifest.decision,
+        gateOpen: result.manifest.decision === 'ADMIT',
+        admittedExpiresAt: result.persisted.admittedExpiresAt,
+        predicateResults: result.manifest.predicateResults,
+        evidenceHash: result.manifest.evidenceHash,
+        packetSha256: result.manifest.evidenceHash,
+        evidencePacketSha256: result.evidencePacket.packetSha256,
+        animaRecordHash: result.persisted.animaRecordHash,
+        ledgerCommitment: result.manifest.ledgerCommitment,
+        manifest: result.manifest,
+        manifestJson: result.manifest,
+        evidencePacket: result.evidencePacket,
+        manifestText: result.manifestText,
+      });
+    } catch (err) {
+      if (err instanceof DuplicateEvaluationIdError) {
+        res.status(409).json({
+          ok: false,
+          error: 'DUPLICATE_EVALUATION_ID',
+          detail: err.message,
+        });
+        return;
+      }
+      res.status(500).json({
+        ok: false,
+        error: 'ADAM_MANIFEST_EVALUATION_FAILED',
+        detail: err instanceof Error ? err.message : 'Unexpected evaluation error',
+      });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Phase 2 & 3 Authenticated Operator Evidence Provider & Acceptance Receipt APIs
+  // ---------------------------------------------------------------------------
+
+  app.get('/v1/creed/devices', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    res.json({
+      ok: true,
+      configured: managedDeviceProvider.configured,
+      devices: managedDeviceProvider.listDevices(),
+    });
+  });
+
+  app.post('/v1/creed/devices/enroll', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    try {
+      const device = managedDeviceProvider.enrollDevice({
+        deviceId: String(body.deviceId || ''),
+        dhcpStaticLease: String(body.dhcpStaticLease || ''),
+        tailscaleDeviceKey: String(body.tailscaleDeviceKey || ''),
+        tags: Array.isArray(body.tags) ? body.tags.map(String) : [],
+        enrolledBy: auth.principal.subject || 'authenticated-operator',
+        attestationPublicKeyPem:
+          typeof body.attestationPublicKeyPem === 'string' ? body.attestationPublicKeyPem : null,
+        attestationPublicKeyFingerprint:
+          typeof body.attestationPublicKeyFingerprint === 'string'
+            ? body.attestationPublicKeyFingerprint
+            : null,
+      });
+      res.json({ ok: true, device, configured: managedDeviceProvider.configured });
+    } catch (err) {
+      res.status(400).json({ ok: false, error: err instanceof Error ? err.message : 'INVALID_DEVICE_ENROLLMENT' });
+    }
+  });
+
+  app.post('/v1/creed/devices/:deviceId/revoke', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const updated = managedDeviceProvider.revokeDevice(
+      String(req.params.deviceId || ''),
+      auth.principal.subject || 'authenticated-operator'
+    );
+    if (!updated) {
+      res.status(404).json({ ok: false, error: 'DEVICE_NOT_FOUND' });
+      return;
+    }
+    res.json({ ok: true, device: updated });
+  });
+
+  app.get('/v1/creed/capabilities', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    res.json({ ok: true, capabilities: capabilityTokenManager.listTokens() });
+  });
+
+  app.post('/v1/creed/capabilities/issue', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    try {
+      const issued = capabilityTokenManager.issueToken({
+        subject: auth.principal.subject || 'authenticated-operator',
+        functionId: String(body.functionId || ''),
+        branchId: String(body.branchId || ''),
+        ttlMs: typeof body.ttlMs === 'number' ? body.ttlMs : undefined,
+      });
+      res.json({ ok: true, ...issued });
+    } catch (err) {
+      res.status(400).json({ ok: false, error: err instanceof Error ? err.message : 'CAPABILITY_ISSUE_FAILED' });
+    }
+  });
+
+  app.post('/v1/creed/capabilities/:tokenId/revoke', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const tokenId = String(req.params.tokenId || '').trim();
+    if (!tokenId) {
+      res.status(400).json({ ok: false, error: 'INVALID_TOKEN_ID' });
+      return;
+    }
+    capabilityTokenManager.revokeToken(tokenId);
+    res.json({ ok: true, tokenId, revoked: true });
+  });
+
+  app.post('/v1/creed/sign-payload', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    if (body.payload === undefined) {
+      res.status(400).json({ ok: false, error: 'MISSING_PAYLOAD' });
+      return;
+    }
+    const signature = crystallineAdmissionEngine.signingService.signCanonical(body.payload);
+    res.json({
+      ok: true,
+      signedBy: auth.principal.subject,
+      signature,
+    });
+  });
+
+  app.get('/v1/creed/boundary-policy', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    res.json({
+      ok: true,
+      configured: managedBoundaryPolicyProvider.configured,
+      policy: managedBoundaryPolicyProvider.getPolicy(),
+      runtimeObservation: observeRuntimeHostBoundary({
+        listeningHost: HOST,
+        listeningPort: PORT,
+        localOriginEnforced: true,
+      }),
+    });
+  });
+
+  app.post('/v1/creed/boundary-policy', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    try {
+      const policy = managedBoundaryPolicyProvider.setPolicy({
+        trustedHostsAllowlist: Array.isArray(body.trustedHostsAllowlist) ? body.trustedHostsAllowlist.map(String) : [],
+        networkZone: String(body.networkZone || ''),
+        vlan: String(body.vlan || ''),
+        permittedDestinations: Array.isArray(body.permittedDestinations) ? body.permittedDestinations.map(String) : [],
+        crossZoneRestricted: Boolean(body.crossZoneRestricted),
+        publicExposureRestricted: Boolean(body.publicExposureRestricted),
+        updatedBy: auth.principal.subject || 'authenticated-operator',
+        notes: typeof body.notes === 'string' ? body.notes : undefined,
+      });
+      res.json({ ok: true, policy });
+    } catch (err) {
+      res.status(400).json({ ok: false, error: err instanceof Error ? err.message : 'INVALID_BOUNDARY_POLICY' });
+    }
+  });
+
+  app.get('/v1/creed/side-channel/status', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const active = boundedSideChannelProvider.getAttestation();
+    const last = boundedSideChannelProvider.getLastExecution();
+    res.json({
+      ok: true,
+      active: active !== null,
+      attestation: active,
+      lastExecution: last,
+    });
+  });
+
+  app.post('/v1/creed/side-channel/run', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const execution = await workerPoolProvider.runTask(() => boundedSideChannelProvider.runBoundedSuite());
+    res.json({ ok: true, execution });
+  });
+
+  const buildAcceptanceReceiptPayload = (
+    persisted: ReturnType<typeof gaiaStack.anima.getLatest>,
+    exportedBy: string | null
+  ) => {
+    const ledgerIntegrity = adamManifestRegistry.verifyLedgerIntegrity();
+    const animaChain = gaiaStack.anima.verifyChain();
+    const rawReceipt = {
+      schema: 'gaia.adam-acceptance-receipt/v1',
+      tdoc: 'adam-gate-admission-0001',
+      originReference: '137451921129154222',
+      exportedAt: new Date().toISOString(),
+      exportedBy,
+      evaluationId: persisted!.evaluationId,
+      timestamp: persisted!.timestamp,
+      functionId: persisted!.functionId,
+      branchId: persisted!.branchId,
+      category: persisted!.category,
+      decision: persisted!.decision,
+      gateOpen: persisted!.gateOpen,
+      admittedExpiresAt: persisted!.admittedExpiresAt,
+      predicateResults: persisted!.predicateResults,
+      evidenceHash: persisted!.evidenceHash,
+      evidencePacketSha256: persisted!.evidencePacketSha256,
+      animaRecordHash: persisted!.animaRecordHash,
+      ledgerCommitment: persisted!.manifest.ledgerCommitment,
+      ledgerVerification: {
+        allChainsValid:
+          ledgerIntegrity.tdocChain.valid &&
+          ledgerIntegrity.anchorChain.valid &&
+          animaChain.valid,
+        tdocChain: ledgerIntegrity.tdocChain,
+        anchorChain: ledgerIntegrity.anchorChain,
+        animaChain,
+        historicalBaselineAudit: gaiaStack.anima.getHistoricalBaselineAudit(),
+      },
+      providers: gaiaStack.bridge.listProviderDescriptors(),
+      workerPoolStats: workerPoolProvider.getStats(),
+      manifest: persisted!.manifest,
+      evidencePacket: persisted!.evidencePacket,
+    };
+    const scan = scanAndRedactSecrets(rawReceipt);
+    return {
+      ...(scan.sanitized as Record<string, unknown>),
+      redactionConfirmed: scan.violations.length === 0,
+      redactionViolationsCount: scan.violations.length,
+    };
+  };
+
+  app.get('/v1/creed/acceptance-receipt', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const latest = gaiaStack.anima.getLatest();
+    if (!latest) {
+      res.status(404).json({ ok: false, error: 'NO_PERSISTED_EVALUATION' });
+      return;
+    }
+    const receipt = buildAcceptanceReceiptPayload(latest, auth.principal.subject);
+    res.json({ ok: true, receipt });
+  });
+
+  app.get('/v1/creed/acceptance-receipt/:evaluationId', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const evalId = String(req.params.evaluationId || '').trim();
+    const persisted = gaiaStack.anima.getByEvaluationId(evalId);
+    if (!persisted) {
+      res.status(404).json({ ok: false, error: 'EVALUATION_NOT_FOUND', evaluationId: evalId });
+      return;
+    }
+    const receipt = buildAcceptanceReceiptPayload(persisted, auth.principal.subject);
+    res.json({ ok: true, receipt });
+  });
+
+  // =========================================================================
+  // ADAM_ENGINE_v1 — Canonical Governance, Evidence, Ledger, Traversal & Nodes
+  // Spec: ADAM CANONICAL DOCUMENTATION v1.0 · Canonical Origin: NEXUS://0.0.0
+  // =========================================================================
+
+  const sendAdamUnauthorized = (res: Response, status: number, err: string) => {
+    res.status(status).json({
+      ok: false,
+      status: 'BLOCKED',
+      event_id: null,
+      receipt_id: null,
+      evidence_level: 'L0',
+      policy: 'DENY',
+      result: null,
+      errors: [err],
+      warnings: [],
+    });
+  };
+
+  const VALID_VOICES = new Set<CanonicalEntityVoice>(['GOD', 'ADAM', 'NEXUS', 'GAIA', 'EVE', 'ARCHITECT']);
+  const VALID_EVIDENCE_LEVELS = new Set<EvidenceLevel>(['L0', 'L1', 'L2', 'L3', 'L4', 'L5']);
+  const VALID_EVE_VERDICTS = new Set<EveVerdict>(['PASS', 'FAIL', 'UNVERIFIED', 'CONFLICT', 'INSUFFICIENT_EVIDENCE']);
+  const VALID_RISK_LEVELS = new Set<RiskLevel>(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+  const VALID_POLICY_DECISIONS = new Set<PolicyDecision>(['ALLOW', 'DENY', 'QUARANTINE', 'REQUIRE_APPROVAL']);
+
+  // Read-only governance status (Section 26)
+  app.get('/api/v1/adam/status', (_req: Request, res: Response) => {
+    const snapshot = adamEngineV1.getGovernanceSnapshot();
+    res.json({
+      ok: true,
+      status: 'COMPLETE',
+      event_id: null,
+      receipt_id: null,
+      evidence_level: snapshot.ledger.valid ? 'L2' : 'L0',
+      policy: 'ALLOW',
+      result: snapshot,
+      errors: snapshot.ledger.valid ? [] : [snapshot.ledger.reason],
+      warnings: [],
+    });
+  });
+
+  // Read-only 720-slot Hamiltonian registry + live watch tick (Section 4.2, 25, 26)
+  app.get('/api/v1/adam/nodes', (req: Request, res: Response) => {
+    const rawDir = typeof req.query.direction === 'string' ? req.query.direction.toUpperCase() : undefined;
+    const rawClass = typeof req.query.class === 'string' ? req.query.class.toUpperCase() : undefined;
+    const direction: WatchDirection | undefined =
+      rawDir === 'FWD' || rawDir === 'REV' ? rawDir : undefined;
+    const slotClass: SlotRealityClass | undefined =
+      rawClass === 'LOGICAL' || rawClass === 'VIRTUAL' || rawClass === 'PHYSICAL'
+        ? rawClass
+        : undefined;
+    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 60;
+    const offset = typeof req.query.offset === 'string' ? Number(req.query.offset) : 0;
+
+    const listing = adamEngineV1.listNodeSlots({
+      direction,
+      slotClass,
+      limit: Number.isFinite(limit) ? limit : 60,
+      offset: Number.isFinite(offset) ? offset : 0,
+    });
+    const watch_tick = adamEngineV1.getWatchTick(direction ?? 'FWD');
+    res.json({
+      ok: true,
+      status: 'COMPLETE',
+      event_id: null,
+      receipt_id: null,
+      evidence_level: listing.counts.PHYSICAL > 0 ? 'L4' : 'L0',
+      policy: 'ALLOW',
+      result: {
+        ...listing,
+        watch_tick,
+      },
+      errors: [],
+      warnings:
+        listing.counts.PHYSICAL === 0
+          ? ['No physical hardware nodes have been attested; all unattested slots remain LOGICAL/L0.']
+          : [],
+    });
+  });
+
+  // Read-only ledger entries & chain integrity (Section 18, 26)
+  app.get('/api/v1/adam/ledger', (req: Request, res: Response) => {
+    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 25;
+    const verification = adamEngineV1.verifyLedgerChain();
+    const entries = adamEngineV1.listRecentLedgerEntries(Number.isFinite(limit) ? limit : 25);
+    res.json({
+      ok: verification.valid,
+      status: verification.valid ? 'COMPLETE' : 'FAILED',
+      event_id: entries[0]?.identity.event_id ?? null,
+      receipt_id: entries[0]?.identity.receipt_id ?? null,
+      evidence_level: verification.valid ? 'L3' : 'L0',
+      policy: verification.valid ? 'ALLOW' : 'DENY',
+      result: {
+        verification,
+        entries,
+      },
+      errors: verification.valid ? [] : [verification.reason],
+      warnings: [],
+    });
+  });
+
+  // Read-only lookup by event_id or receipt_id (Section 26)
+  app.get('/api/v1/adam/ledger/:id', (req: Request, res: Response) => {
+    const id = String(req.params.id || '').trim();
+    const entry = id ? adamEngineV1.getLedgerEntry(id) : null;
+    if (!entry) {
+      res.status(404).json({
+        ok: false,
+        status: 'FAILED',
+        event_id: null,
+        receipt_id: null,
+        evidence_level: 'L0',
+        policy: 'DENY',
+        result: null,
+        errors: [`LEDGER_ENTRY_NOT_FOUND: '${id}'`],
+        warnings: [],
+      });
+      return;
+    }
+    res.json({
+      ok: true,
+      status: 'COMPLETE',
+      event_id: entry.identity.event_id,
+      receipt_id: entry.identity.receipt_id,
+      evidence_level: entry.evidence.evidence_level,
+      policy: entry.risk.policy_decision,
+      result: entry,
+      errors: [],
+      warnings: [],
+    });
+  });
+
+  // Read-only remedies list
+  app.get('/api/v1/adam/remedies', (_req: Request, res: Response) => {
+    const remedies = adamEngineV1.listRemedies();
+    res.json({
+      ok: true,
+      status: 'COMPLETE',
+      event_id: null,
+      receipt_id: remedies[0]?.receipt_id ?? null,
+      evidence_level: 'L2',
+      policy: 'ALLOW',
+      result: { total: remedies.length, remedies },
+      errors: [],
+      warnings: [],
+    });
+  });
+
+  // Authenticated canonical event append (Section 12, 26)
+  app.post('/api/v1/adam/events', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      sendAdamUnauthorized(res, auth.status, auth.error);
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const moduleName = String(body.module || '').trim();
+    const actionName = String(body.action || '').trim();
+    if (!moduleName || !actionName) {
+      res.status(400).json({
+        ok: false,
+        status: 'FAILED',
+        event_id: null,
+        receipt_id: null,
+        evidence_level: 'L0',
+        policy: 'DENY',
+        result: null,
+        errors: ['MISSING_MODULE_OR_ACTION'],
+        warnings: [],
+      });
+      return;
+    }
+    const rawActorType = String(body.actor_type || 'ARCHITECT').toUpperCase();
+    const actorType = VALID_VOICES.has(rawActorType as CanonicalEntityVoice)
+      ? (rawActorType as CanonicalEntityVoice)
+      : 'ARCHITECT';
+    const rawEvLevel = String(body.evidence_level || 'L2').toUpperCase();
+    const evidenceLevel = VALID_EVIDENCE_LEVELS.has(rawEvLevel as EvidenceLevel)
+      ? (rawEvLevel as EvidenceLevel)
+      : 'L2';
+    const rawVerdict = String(body.verification_status || 'UNVERIFIED').toUpperCase();
+    const verificationStatus = VALID_EVE_VERDICTS.has(rawVerdict as EveVerdict)
+      ? (rawVerdict as EveVerdict)
+      : 'UNVERIFIED';
+    const rawRisk = String(body.risk || 'LOW').toUpperCase();
+    const risk = VALID_RISK_LEVELS.has(rawRisk as RiskLevel) ? (rawRisk as RiskLevel) : 'LOW';
+    const rawPolicy = String(body.policy_decision || 'ALLOW').toUpperCase();
+    const policyDecision = VALID_POLICY_DECISIONS.has(rawPolicy as PolicyDecision)
+      ? (rawPolicy as PolicyDecision)
+      : 'ALLOW';
+
+    const env = adamEngineV1.appendCanonicalEvent({
+      actor_id: auth.principal.subject || 'authenticated-operator',
+      actor_type: actorType,
+      module: moduleName,
+      action: actionName,
+      stage: (typeof body.stage === 'string' && body.stage.trim()
+        ? body.stage.trim().toUpperCase()
+        : 'LEDGER_COMMIT') as EvidencePipelineStage,
+      capability: typeof body.capability === 'string' ? body.capability : 'adam.event.append',
+      authorization_id: `auth:${auth.principal.authMethod}:${auth.principal.subject || 'operator'}`,
+      source_artifact_id: typeof body.source_artifact_id === 'string' ? body.source_artifact_id : null,
+      source_uri: typeof body.source_uri === 'string' ? body.source_uri : null,
+      payload:
+        body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)
+          ? (body.payload as Record<string, unknown>)
+          : { summary: String(body.summary || 'Canonical operator event') },
+      evidence_level: evidenceLevel,
+      evidence_refs: Array.isArray(body.evidence_refs) ? body.evidence_refs.map(String) : [],
+      verification_status: verificationStatus,
+      verifier: typeof body.verifier === 'string' && body.verifier.trim() ? body.verifier.trim() : 'ADAM-SERVER-API',
+      risk,
+      risk_reason:
+        typeof body.risk_reason === 'string' && body.risk_reason.trim()
+          ? body.risk_reason.trim()
+          : 'Authenticated operator canonical event.',
+      policy_decision: policyDecision,
+    });
+    res.json({
+      ok: true,
+      status: 'COMPLETE',
+      event_id: env.identity.event_id,
+      receipt_id: env.identity.receipt_id,
+      evidence_level: env.evidence.evidence_level,
+      policy: env.risk.policy_decision,
+      result: env,
+      errors: [],
+      warnings:
+        env.privacy.redaction_violations_count > 0
+          ? [`Redacted ${env.privacy.redaction_violations_count} secret violation(s) prior to commit.`]
+          : [],
+    });
+  });
+
+  // Authenticated artifact ingestion (Section 9, 19, 26)
+  app.post('/api/v1/adam/artifacts/ingest', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      sendAdamUnauthorized(res, auth.status, auth.error);
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const filename = String(body.filename || '').trim();
+    const sourceLocator = String(body.source_locator || '').trim();
+    if (!filename || !sourceLocator || body.content === undefined) {
+      res.status(400).json({
+        ok: false,
+        status: 'FAILED',
+        event_id: null,
+        receipt_id: null,
+        evidence_level: 'L0',
+        policy: 'DENY',
+        result: null,
+        errors: ['MISSING_FILENAME_LOCATOR_OR_CONTENT'],
+        warnings: [],
+      });
+      return;
+    }
+    const resp = adamEngineV1.ingestArtifact({
+      filename,
+      source_locator: sourceLocator,
+      content: body.content,
+      actor_id: auth.principal.subject || 'authenticated-operator',
+      authorization_id: `auth:${auth.principal.authMethod}:${auth.principal.subject || 'operator'}`,
+      representation_class:
+        body.representation_class === 'MEASURED' ||
+        body.representation_class === 'VISUALIZATION' ||
+        body.representation_class === 'SIMULATION'
+          ? (body.representation_class as RepresentationClass)
+          : 'MEASURED',
+      ip_status: typeof body.ip_status === 'string' ? (body.ip_status as IpStatus) : undefined,
+      formation_mode: typeof body.formation_mode === 'string' ? (body.formation_mode as FormationMode) : undefined,
+      declared_attribution: typeof body.declared_attribution === 'string' ? body.declared_attribution : null,
+      verified_rights_holder: typeof body.verified_rights_holder === 'string' ? body.verified_rights_holder : null,
+    });
+    res.status(resp.ok ? 200 : 400).json(resp);
+  });
+
+  // Authenticated independent EVE verification (Section 1.3, 26)
+  app.post('/api/v1/adam/verify', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      sendAdamUnauthorized(res, auth.status, auth.error);
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const rawClaimed = typeof body.claimed_verdict === 'string' ? body.claimed_verdict.toUpperCase() : undefined;
+    const claimedVerdict =
+      rawClaimed && VALID_EVE_VERDICTS.has(rawClaimed as EveVerdict)
+        ? (rawClaimed as EveVerdict)
+        : undefined;
+
+    const resp = adamEngineV1.runEveVerification({
+      target_event_id: typeof body.target_event_id === 'string' ? body.target_event_id : null,
+      target_artifact_id: typeof body.target_artifact_id === 'string' ? body.target_artifact_id : null,
+      claimed_verdict: claimedVerdict,
+      discrepancies: Array.isArray(body.discrepancies) ? body.discrepancies.map(String) : [],
+      negative_evidence: Array.isArray(body.negative_evidence) ? body.negative_evidence.map(String) : [],
+      dissent_note: typeof body.dissent_note === 'string' ? body.dissent_note : null,
+      source_evidence_refs: Array.isArray(body.source_evidence_refs) ? body.source_evidence_refs.map(String) : [],
+      retest_requested: Boolean(body.retest_requested),
+      actor_id: auth.principal.subject || 'authenticated-operator',
+      authorization_id: `auth:${auth.principal.authMethod}:${auth.principal.subject || 'operator'}`,
+    });
+    res.json(resp);
+  });
+
+  // Authenticated remedy card registration (Section 9.1, 26)
+  app.post('/api/v1/adam/remedies', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      sendAdamUnauthorized(res, auth.status, auth.error);
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const resp = adamEngineV1.recordRemedyCard({
+      defect: String(body.defect || ''),
+      evidence: Array.isArray(body.evidence) ? body.evidence.map(String) : [],
+      proposed_action: String(body.proposed_action || ''),
+      required_authorization: String(body.required_authorization || 'ARCHITECT_APPROVAL'),
+      expected_observable_result: String(body.expected_observable_result || ''),
+      rollback: String(body.rollback || ''),
+      verification_command: String(body.verification_command || ''),
+      actor_id: auth.principal.subject || 'authenticated-operator',
+      authorization_id: `auth:${auth.principal.authMethod}:${auth.principal.subject || 'operator'}`,
+    });
+    res.status(resp.ok ? 200 : 400).json(resp);
+  });
+
+  // Authenticated Singularity Gate traversal check (Section 2, 26)
+  app.post('/api/v1/adam/traverse', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      sendAdamUnauthorized(res, auth.status, auth.error);
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const src = String(body.source || '').toUpperCase() as CanonicalEntityVoice;
+    const dst = String(body.destination || '').toUpperCase() as CanonicalEntityVoice;
+    if (!VALID_VOICES.has(src) || !VALID_VOICES.has(dst)) {
+      res.status(400).json({
+        ok: false,
+        status: 'FAILED',
+        event_id: null,
+        receipt_id: null,
+        evidence_level: 'L0',
+        policy: 'DENY',
+        result: null,
+        errors: ['INVALID_ENTITY_VOICE: source and destination must be GOD, ADAM, NEXUS, GAIA, EVE, or ARCHITECT.'],
+        warnings: [],
+      });
+      return;
+    }
+    const resp = adamEngineV1.evaluateTraversal({
+      source: src,
+      destination: dst,
+      capability: String(body.capability || ''),
+      authorization_id:
+        typeof body.authorization_id === 'string' && body.authorization_id.trim()
+          ? body.authorization_id.trim()
+          : `auth:${auth.principal.authMethod}:${auth.principal.subject || 'operator'}`,
+      actor_id: auth.principal.subject || 'authenticated-operator',
+      payload:
+        body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)
+          ? (body.payload as Record<string, unknown>)
+          : {},
+      payload_sha256: typeof body.payload_sha256 === 'string' ? body.payload_sha256 : undefined,
+      evidence_refs: Array.isArray(body.evidence_refs) ? body.evidence_refs.map(String) : [],
+      approval_id: typeof body.approval_id === 'string' ? body.approval_id : null,
+    });
+    res.status(resp.ok ? 200 : 403).json(resp);
+  });
+
+  // Authenticated Hamiltonian node slot attestation (Section 4.2, 25, 26)
+  app.post('/api/v1/adam/nodes/:id/attest', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      sendAdamUnauthorized(res, auth.status, auth.error);
+      return;
+    }
+    const slotId = decodeURIComponent(String(req.params.id || '')).trim();
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const targetClass = String(body.target_class || 'PHYSICAL').toUpperCase();
+    if (targetClass !== 'VIRTUAL' && targetClass !== 'PHYSICAL') {
+      res.status(400).json({
+        ok: false,
+        status: 'FAILED',
+        event_id: null,
+        receipt_id: null,
+        evidence_level: 'L0',
+        policy: 'DENY',
+        result: null,
+        errors: ['INVALID_TARGET_CLASS: Must be VIRTUAL or PHYSICAL.'],
+        warnings: [],
+      });
+      return;
+    }
+    const healthRaw = String(body.health_state || 'HEALTHY').toUpperCase();
+    const healthState =
+      healthRaw === 'DEGRADED' || healthRaw === 'OFFLINE' ? healthRaw : 'HEALTHY';
+
+    const resp = adamEngineV1.attestNodeSlot({
+      slot: slotId,
+      target_class: targetClass,
+      device_id: String(body.device_id || ''),
+      hardware_id: String(body.hardware_id || ''),
+      os_fingerprint: String(body.os_fingerprint || ''),
+      attestation_verified: body.attestation_verified === true,
+      public_key_pem: String(body.public_key_pem || ''),
+      capability_lease: String(body.capability_lease || ''),
+      health_state: healthState,
+      actor_id: auth.principal.subject || 'authenticated-operator',
+      authorization_id: `auth:${auth.principal.authMethod}:${auth.principal.subject || 'operator'}`,
+    });
+    res.status(resp.ok ? 200 : 400).json(resp);
+  });
+
+  // Authenticated L5 Production Promotion Gate (Section 11, 26)
+  app.post('/api/v1/adam/promote', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      sendAdamUnauthorized(res, auth.status, auth.error);
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const p = (body.predicates && typeof body.predicates === 'object' ? body.predicates : {}) as Record<string, unknown>;
+    const resp = adamEngineV1.evaluateProductionPromotion({
+      artifact_id: String(body.artifact_id || ''),
+      actor_id: auth.principal.subject || 'authenticated-operator',
+      authorization_id: `auth:${auth.principal.authMethod}:${auth.principal.subject || 'operator'}`,
+      receipt_id: String(body.receipt_id || ''),
+      offline_required: Boolean(body.offline_required),
+      is_mock_or_simulation: Boolean(body.is_mock_or_simulation),
+      predicates: {
+        SOURCE_VALID: p.SOURCE_VALID === true,
+        HASH_VALID: p.HASH_VALID === true,
+        PROVENANCE_VALID: p.PROVENANCE_VALID === true,
+        DEPENDENCIES_RESOLVED: p.DEPENDENCIES_RESOLVED === true,
+        EXECUTION_VALID: p.EXECUTION_VALID === true,
+        SECURITY_VALID: p.SECURITY_VALID === true,
+        AUTHORIZATION_VALID: p.AUTHORIZATION_VALID === true,
+        REPRODUCIBLE: p.REPRODUCIBLE === true,
+        LEDGER_COMMITTED: p.LEDGER_COMMITTED === true,
+        OFFLINE_VALID: p.OFFLINE_VALID === true,
+      },
+    });
+    res.status(resp.ok ? 200 : 403).json(resp);
+  });
+
+  // Authenticated Sovereign Pandora GitHub Bootstrap Planner (Section 7, 26)
+  app.post('/api/v1/adam/github/bootstrap', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      sendAdamUnauthorized(res, auth.status, auth.error);
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const authModeRaw = String(body.github_auth_mode || 'GITHUB_APP').toUpperCase();
+    const github_auth_mode =
+      authModeRaw === 'PAT' || authModeRaw === 'NONE' ? authModeRaw : 'GITHUB_APP';
+
+    const resp = adamEngineV1.planSovereignPandoraBootstrap({
+      account_id: String(body.account_id || ''),
+      repo_name: String(body.repo_name || ''),
+      github_auth_mode,
+      github_installation_id:
+        typeof body.github_installation_id === 'string' ? body.github_installation_id : null,
+      custom_domain: typeof body.custom_domain === 'string' ? body.custom_domain : null,
+      include_workflows: Boolean(body.include_workflows),
+      workflow_approved_by:
+        typeof body.workflow_approved_by === 'string' ? body.workflow_approved_by : null,
+      public_world_files:
+        body.public_world_files && typeof body.public_world_files === 'object'
+          ? (body.public_world_files as Record<string, string>)
+          : undefined,
+      actor_id: auth.principal.subject || 'authenticated-operator',
+      authorization_id: `auth:${auth.principal.authMethod}:${auth.principal.subject || 'operator'}`,
+    });
+    res.status(resp.ok ? 200 : 400).json(resp);
+  });
+
+  // =========================================================================
+  // GitHub OAuth 2.0 (AI Studio Iframe-Safe), Persistent Multi-User Accounts,
+  // Google HTTPS Verification & xterm.js / Cordova CLI HTTP Bridge
+  // =========================================================================
+
+  const GITHUB_AUTHORIZE_URL = 'https://github.com/login/oauth/authorize';
+  const GITHUB_TOKEN_URL = 'https://github.com/login/oauth/access_token';
+  const GITHUB_OAUTH_SCOPE = 'read:user user:email';
+
+  const GITHUB_SESSION_COOKIE_OPTS = {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none' as const,
+    path: '/',
+  };
+  const GITHUB_STATE_COOKIE_OPTS = {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none' as const,
+    path: '/auth/callback',
+  };
+
+  app.get('/api/auth/github/url', (_req: Request, res: Response) => {
+    const clientId = process.env['GITHUB_CLIENT_ID']?.trim();
+    if (!clientId) {
+      res.status(200).json({
+        ok: false,
+        configured: false,
+        url: null,
+        error: 'GITHUB_CLIENT_ID is not configured in Settings > Secrets. Use direct gh auth login below.',
+        redirectUri: getGithubRedirectUri('/auth/callback'),
+      });
+      return;
+    }
+    const { state, nonce } = createOAuthState();
+    res.cookie(GITHUB_STATE_COOKIE_NAME, nonce, {
+      ...GITHUB_STATE_COOKIE_OPTS,
+      maxAge: 10 * 60 * 1000,
+    });
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: getGithubRedirectUri('/auth/callback'),
+      response_type: 'code',
+      scope: GITHUB_OAUTH_SCOPE,
+      state,
+    });
+    res.json({ ok: true, url: `${GITHUB_AUTHORIZE_URL}?${params.toString()}` });
+  });
+
+  app.get(['/auth/callback', '/auth/callback/'], async (req: Request, res: Response) => {
+    const error = typeof req.query['error'] === 'string' ? req.query['error'] : undefined;
+    const code = typeof req.query['code'] === 'string' ? req.query['code'] : undefined;
+    const state = typeof req.query['state'] === 'string' ? req.query['state'] : undefined;
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const stateNonce = cookies[GITHUB_STATE_COOKIE_NAME];
+
+    res.clearCookie(GITHUB_STATE_COOKIE_NAME, GITHUB_STATE_COOKIE_OPTS);
+
+    if (error || !code || !consumeOAuthState(state, stateNonce)) {
+      res.status(400).type('html').send(renderOAuthCallbackHtml(false, error || 'Invalid OAuth state'));
+      return;
+    }
+
+    try {
+      const tokenResp = await fetch(GITHUB_TOKEN_URL, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          client_id: process.env['GITHUB_CLIENT_ID'] || '',
+          client_secret: process.env['GITHUB_CLIENT_SECRET'] || '',
+          code,
+          redirect_uri: getGithubRedirectUri('/auth/callback'),
+        }),
+      });
+      const tokenData = (await tokenResp.json()) as { access_token?: string; error?: string };
+      if (!tokenResp.ok || !tokenData.access_token) {
+        throw new Error(tokenData.error || 'GitHub token exchange failed');
+      }
+
+      const userResp = await fetch('https://api.github.com/user', {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${tokenData.access_token}`,
+          'User-Agent': 'GAIA-NEXUS-XTerm-Router/1.0',
+        },
+      });
+      if (!userResp.ok) {
+        throw new Error(`GitHub user verification failed (HTTP ${userResp.status})`);
+      }
+      const userJson = (await userResp.json()) as {
+        id?: number;
+        login?: string;
+        name?: string;
+        email?: string | null;
+        avatar_url?: string | null;
+        html_url?: string;
+      };
+      const profile: GithubUserProfile = {
+        id: Number(userJson.id || 0),
+        login: String(userJson.login || 'github-user'),
+        name: String(userJson.name || userJson.login || 'GitHub User'),
+        email: typeof userJson.email === 'string' ? userJson.email : null,
+        avatarUrl: typeof userJson.avatar_url === 'string' ? userJson.avatar_url : null,
+        htmlUrl: String(userJson.html_url || `https://github.com/${userJson.login || ''}`),
+      };
+
+      persistentAccountRegistry.recordVerifiedAccount({
+        name: profile.name,
+        email: profile.email,
+        githubLogin: profile.login,
+        provider: 'GITHUB_OAUTH',
+        avatarUrl: profile.avatarUrl,
+        verifiedViaHttps: true,
+        verificationEndpoint: 'https://api.github.com/user',
+        scopes: ['full-system', 'github-oauth', 'xterm-multiuser'],
+      });
+
+      const sessionId = crypto.randomBytes(32).toString('hex');
+      saveGithubSession(sessionId, tokenData.access_token, profile);
+      res.cookie(GITHUB_SESSION_COOKIE_NAME, sessionId, {
+        ...GITHUB_SESSION_COOKIE_OPTS,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
+      res.type('html').send(renderOAuthCallbackHtml(true));
+    } catch (err) {
+      console.error('GitHub OAuth callback error:', err);
+      res.status(500).type('html').send(renderOAuthCallbackHtml(false, 'GitHub token exchange failed'));
+    }
+  });
+
+  app.get('/api/auth/github/status', (req: Request, res: Response) => {
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const session = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    res.json({
+      ok: true,
+      connected: Boolean(session),
+      configured: Boolean(process.env['GITHUB_CLIENT_ID']?.trim() && process.env['GITHUB_CLIENT_SECRET']?.trim()),
+      redirectUri: getGithubRedirectUri('/auth/callback'),
+      profile: session ? session.profile : null,
+    });
+  });
+
+  app.post('/api/auth/github/logout', (req: Request, res: Response) => {
+    if (!isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ ok: false, error: 'Forbidden origin' });
+      return;
+    }
+    const cookies = parseCookieHeader(req.headers.cookie);
+    deleteGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    res.clearCookie(GITHUB_SESSION_COOKIE_NAME, GITHUB_SESSION_COOKIE_OPTS);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/auth/github/cli-login', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req) && !isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_AUTH_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const token = String(body.token || '').trim();
+    const verified = await verifyGithubPersonalAccessToken(token);
+    if (!verified.ok || !verified.profile) {
+      res.status(verified.httpStatus === 0 ? 502 : verified.httpStatus === 400 ? 400 : 401).json({
+        ok: false,
+        error: verified.error || 'GitHub HTTPS token verification failed.',
+      });
+      return;
+    }
+
+    const sessionId = crypto.randomBytes(32).toString('hex');
+    saveGithubSession(sessionId, token, verified.profile);
+    res.cookie(GITHUB_SESSION_COOKIE_NAME, sessionId, GITHUB_SESSION_COOKIE_OPTS);
+
+    const account = persistentAccountRegistry.recordVerifiedAccount({
+      name: verified.profile.name || verified.profile.login,
+      email: verified.profile.email,
+      githubLogin: verified.profile.login,
+      provider: 'GITHUB_OAUTH',
+      avatarUrl: verified.profile.avatarUrl,
+      verifiedViaHttps: true,
+      verificationEndpoint: 'https://api.github.com/user',
+      scopes: Array.from(new Set(['full-system', 'gh-cli', 'xterm-multiuser', ...verified.scopes])),
+    });
+    setActivePersistentAccount(account.accountId);
+
+    const exp = Date.now() + 24 * 60 * 60 * 1000;
+    const payload: AiSessionTokenPayload = {
+      sub: account.name,
+      email: verified.profile.email ?? undefined,
+      authMethod: 'GITHUB_OAUTH',
+      role: 'operator',
+      iat: Date.now(),
+      exp,
+    };
+
+    res.json({
+      ok: true,
+      token: signAiSessionToken(payload),
+      subject: payload.sub,
+      email: verified.profile.email ?? null,
+      githubLogin: verified.profile.login,
+      authMethod: 'GITHUB_OAUTH',
+      expiresAt: exp,
+      httpsVerified: true,
+      profile: verified.profile,
+      account,
+    });
+  });
+
+  app.get('/api/accounts/persistent', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    if (!auth.ok && !ghSess) {
+      res.status(401).json({ ok: false, error: 'AUTHENTICATION_REQUIRED' });
+      return;
+    }
+    res.json({
+      ok: true,
+      activeAccountId: getActivePersistentAccountId(),
+      accounts: listMultiAccountInstances(),
+      activeTerminalUsers: xtermMultiUserHub.listAllParticipants(),
+    });
+  });
+
+  app.post('/api/accounts/active', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req) && !isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_AUTH_REJECTED' });
+      return;
+    }
+    const auth = await authenticateCreedPrincipal(req);
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    if (!auth.ok && !ghSess) {
+      res.status(401).json({ ok: false, error: 'AUTHENTICATION_REQUIRED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const identifier = String(body.accountId || body.email || body.identifier || '').trim();
+    const activeAccount = setActivePersistentAccount(identifier);
+    if (!activeAccount) {
+      res.status(404).json({ ok: false, error: 'Persistent account instance not found.' });
+      return;
+    }
+    res.json({
+      ok: true,
+      activeAccountId: activeAccount.accountId,
+      activeAccount,
+      accounts: listMultiAccountInstances(),
+    });
+  });
+
+  app.get('/api/runtime/toolchain', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    if (!auth.ok && !ghSess) {
+      res.status(401).json({ ok: false, error: 'AUTHENTICATION_REQUIRED' });
+      return;
+    }
+    const packets = await inspectAllToolchainPackets();
+    res.json({
+      ok: true,
+      packets,
+      checkedAt: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/runtime/packets/:id/source', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    if (!auth.ok && !ghSess) {
+      res.status(401).json({ ok: false, error: 'AUTHENTICATION_REQUIRED' });
+      return;
+    }
+    const packetId = String(req.params.id || '').trim().toLowerCase();
+    const result = getToolchainPacketSource(packetId);
+    if (!result.ok) {
+      res.status(404).json(result);
+      return;
+    }
+    res.json(result);
+  });
+
+  app.post('/api/accounts/google/verify', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_AUTH_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const accessToken = String(body.accessToken || '').trim();
+    if (accessToken.length < 16 || accessToken.length > 4096) {
+      res.status(400).json({ ok: false, error: 'Valid Google OAuth accessToken is required.' });
+      return;
+    }
+    const verified = await verifyGoogleHttpsEndpoints(accessToken);
+    if (!verified.ok || !verified.email) {
+      res.status(verified.httpStatus === 0 ? 502 : 401).json({
+        ok: false,
+        error: verified.error || 'Google HTTPS token verification failed.',
+      });
+      return;
+    }
+    const account = persistentAccountRegistry.recordVerifiedAccount({
+      name: verified.name || verified.email,
+      email: verified.email,
+      provider: 'GOOGLE_OAUTH',
+      avatarUrl: verified.avatarUrl ?? null,
+      verifiedViaHttps: true,
+      verificationEndpoint: verified.endpoint,
+      scopes: ['full-system', 'google-workspace', 'xterm-multiuser'],
+    });
+    bindGoogleAccessTokenInMemory(account, accessToken);
+    const exp = Date.now() + 12 * 60 * 60 * 1000;
+    const payload: AiSessionTokenPayload = {
+      sub: account.name,
+      email: verified.email,
+      authMethod: 'GOOGLE_OAUTH',
+      role: 'operator',
+      iat: Date.now(),
+      exp,
+    };
+    res.json({
+      ok: true,
+      token: signAiSessionToken(payload),
+      subject: payload.sub,
+      email: verified.email,
+      authMethod: 'GOOGLE_OAUTH',
+      expiresAt: exp,
+      httpsVerified: true,
+      verificationEndpoint: verified.endpoint,
+      account,
+    });
+  });
+
+  // ==================== NON-PAID-API-KEY GEMINI AI INSTANCES HUB ====================
+  const requireFreeAiSession = async (req: Request, res: Response): Promise<boolean> => {
+    const auth = await authenticateCreedPrincipal(req);
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    if (!auth.ok && !ghSess) {
+      res.status(401).json({
+        ok: false,
+        code: 'AUTHENTICATION_REQUIRED',
+        error: 'Sign in with Google Workspace, Operator JSON credentials, or GitHub before invoking AI endpoints.',
+      });
+      return false;
+    }
+    return true;
+  };
+
+  app.get('/api/ai/free-instances', (_req: Request, res: Response) => {
+    res.json({
+      ok: true,
+      paidModelsExcluded: true,
+      apiKeyConfigured: Boolean(getFreeTierGeminiApiKey()),
+      totalInstances: FREE_TIER_AI_INSTANCES.length,
+      instances: FREE_TIER_AI_INSTANCES,
+    });
+  });
+
+  app.get('/api/ai/free/voices', async (req: Request, res: Response) => {
+    if (!(await requireFreeAiSession(req, res))) return;
+    try {
+      const voices = await listLiveVoices();
+      res.json({ ok: true, voices });
+    } catch (err: any) {
+      const status = typeof err?.statusCode === 'number' ? err.statusCode : 502;
+      res.status(status).json({ ok: false, error: err?.message || 'Unable to list Live API voices.' });
+    }
+  });
+
+  app.post('/api/ai/free/interact', async (req: Request, res: Response) => {
+    if (!(await requireFreeAiSession(req, res))) return;
+    try {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const result = await runFreeTextInteraction({
+        model: typeof body.model === 'string' ? body.model : 'gemini-helium',
+        prompt: typeof body.prompt === 'string' ? body.prompt : '',
+        systemInstruction: typeof body.systemInstruction === 'string' ? body.systemInstruction : undefined,
+        thinkingLevel: typeof body.thinkingLevel === 'string' ? body.thinkingLevel : undefined,
+        useGoogleSearch: Boolean(body.useGoogleSearch),
+        useUrlContext: Boolean(body.useUrlContext),
+        responseSchema:
+          body.responseSchema && typeof body.responseSchema === 'object'
+            ? (body.responseSchema as Record<string, unknown>)
+            : undefined,
+        previousInteractionId:
+          typeof body.previousInteractionId === 'string' ? body.previousInteractionId : undefined,
+        store: Boolean(body.store),
+        inlineMedia: Array.isArray(body.inlineMedia) ? (body.inlineMedia as any) : undefined,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err: any) {
+      const status = typeof err?.statusCode === 'number' ? err.statusCode : 502;
+      res.status(status).json({ ok: false, error: err?.message || 'Free-tier interaction failed.' });
+    }
+  });
+
+  app.post('/api/ai/free/embed', async (req: Request, res: Response) => {
+    if (!(await requireFreeAiSession(req, res))) return;
+    try {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const result = await runFreeEmbedding({
+        text: typeof body.text === 'string' ? body.text : undefined,
+        texts: Array.isArray(body.texts) ? body.texts.filter((x): x is string => typeof x === 'string') : undefined,
+        inlineData:
+          body.inlineData && typeof body.inlineData === 'object'
+            ? (body.inlineData as { data: string; mimeType: string })
+            : undefined,
+        outputDimensionality:
+          typeof body.outputDimensionality === 'number' ? body.outputDimensionality : undefined,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err: any) {
+      const status = typeof err?.statusCode === 'number' ? err.statusCode : 502;
+      res.status(status).json({ ok: false, error: err?.message || 'Embedding generation failed.' });
+    }
+  });
+
+  app.post('/api/ai/free/decision', async (req: Request, res: Response) => {
+    if (!(await requireFreeAiSession(req, res))) return;
+    try {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const result = await runFreeDecision({
+        model: typeof body.model === 'string' ? body.model : 'gemini-decision-2',
+        text: typeof body.text === 'string' ? body.text : '',
+        questions: Array.isArray(body.questions) ? (body.questions as FreeDecisionQuestion[]) : [],
+      });
+      res.json({ ok: true, ...result });
+    } catch (err: any) {
+      const status = typeof err?.statusCode === 'number' ? err.statusCode : 502;
+      res.status(status).json({ ok: false, error: err?.message || 'Decision evaluation failed.' });
+    }
+  });
+
+  app.post('/api/ai/free/transcribe', async (req: Request, res: Response) => {
+    if (!(await requireFreeAiSession(req, res))) return;
+    try {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const result = await runFreeTranscribe({
+        audioBase64: typeof body.audioBase64 === 'string' ? body.audioBase64 : '',
+        mimeType: typeof body.mimeType === 'string' ? body.mimeType : '',
+        prompt: typeof body.prompt === 'string' ? body.prompt : undefined,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err: any) {
+      const status = typeof err?.statusCode === 'number' ? err.statusCode : 502;
+      res.status(status).json({ ok: false, error: err?.message || 'Audio transcription failed.' });
+    }
+  });
+
+  app.post('/api/ai/free/tts', async (req: Request, res: Response) => {
+    if (!(await requireFreeAiSession(req, res))) return;
+    try {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const result = await runFreeTts({
+        model: typeof body.model === 'string' ? body.model : 'gemini-3.8-flash-lite-tts',
+        text: typeof body.text === 'string' ? body.text : '',
+        voice: typeof body.voice === 'string' ? body.voice : undefined,
+        voicePrompt: typeof body.voicePrompt === 'string' ? body.voicePrompt : undefined,
+        speakers: Array.isArray(body.speakers) ? (body.speakers as FreeTtsSpeaker[]) : undefined,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err: any) {
+      const status = typeof err?.statusCode === 'number' ? err.statusCode : 502;
+      res.status(status).json({ ok: false, error: err?.message || 'Speech synthesis failed.' });
+    }
+  });
+
+  app.post('/api/xterm/exec', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    if (!auth.ok && !ghSess) {
+      res.status(401).json({ ok: false, error: 'AUTHENTICATION_REQUIRED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const stdinLine = String(body.stdin || body.command || '').trim();
+    const principal: XtermPrincipal = auth.ok
+      ? {
+          userId: auth.principal.subject,
+          subject: auth.principal.subject,
+          email: null,
+          provider: auth.principal.authMethod,
+          githubAccessToken: ghSess?.accessToken ?? null,
+        }
+      : {
+          userId: ghSess!.profile.login,
+          subject: ghSess!.profile.name,
+          email: ghSess!.profile.email,
+          provider: 'GITHUB_OAUTH',
+          githubAccessToken: ghSess!.accessToken,
+        };
+    const execResult = await dispatchXtermCommand(stdinLine, principal, {
+      cordova: xtermMultiUserHub.cordova,
+      accounts: persistentAccountRegistry,
+      listParticipants: () => xtermMultiUserHub.listAllParticipants(),
+    });
+    res.json({ ok: execResult.ok, result: execResult });
+  });
+
+  app.post('/api/auth/github/verify-https', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    if (!auth.ok && !ghSess) {
+      res.status(401).json({ ok: false, error: 'AUTHENTICATION_REQUIRED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const handle = typeof body.handle === 'string' ? body.handle.trim() : undefined;
+    const verification = await verifyGithubHttpsConnection({
+      accessToken: ghSess?.accessToken ?? null,
+      handle,
+    });
+    res.json({ ok: verification.ok, verification });
+  });
+
+  // CRYPTIC Crystalline Admission Authority API Endpoints
+  app.get('/v1/crystalline/state', (_req: Request, res: Response) => {
+    res.json({
+      ok: true,
+      ...crystallineAdmissionEngine.getSnapshot(),
+      policyHash: crystallineAdmissionEngine.getPolicyHash(),
+      adamManifestAnchors: crystallineAdmissionEngine.verifyAdamManifestAnchorChain(),
+    });
+  });
+
+  app.get('/v1/crystalline/proof/:admissionId', (req: Request, res: Response) => {
+    const admissionId = String(req.params.admissionId || '').trim();
+    const result = crystallineAdmissionEngine.getMerkleProofForAdmission(admissionId);
+    if (!result.ok || !result.proof) {
+      res.status(404).json({ ok: false, error: result.error || 'PROOF_NOT_FOUND' });
+      return;
+    }
+    res.json({ ok: true, proof: result.proof });
+  });
+
+  app.get('/v1/crystalline/python', (_req: Request, res: Response) => {
+    res.type('text/x-python').send(crystallineAdmissionEngine.generatePythonReference());
+  });
+
+  app.post('/v1/crystalline/pipeline', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const project = String(body.project || 'Azazeleous/CRYPTIC').trim().slice(0, 128);
+    const version = String(body.version || '1.0.0').trim().slice(0, 64);
+    const requestedCapabilities = Array.isArray(body.requestedCapabilities)
+      ? body.requestedCapabilities.map((c) => String(c))
+      : ['schema.validate', 'ledger.append', 'build.reproducible'];
+    const candidateId = `CAND-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    const sourceCommit = crypto
+      .createHash('sha256')
+      .update(`${project}:${version}:${candidateId}`)
+      .digest('hex')
+      .slice(0, 40);
+    const depsVerified = body.depsVerified !== false;
+    const testsPassed = body.testsPassed !== false;
+
+    const candidate = crystallineAdmissionEngine.createSignedCandidate({
+      candidateId,
+      project,
+      version,
+      sourceCommit,
+      parentLineageId: null,
+      requestedCapabilities,
+      dependencies: [
+        {
+          name: 'node-crypto-ed25519',
+          version: '1.0.0',
+          digest: crypto.createHash('sha256').update('node-crypto-ed25519@1.0.0').digest('hex'),
+          verified: depsVerified,
+        },
+      ],
+      testEvidence: {
+        suite: 'crystalline-admission-suite',
+        total: 7,
+        passed: testsPassed ? 7 : 6,
+        failed: testsPassed ? 0 : 1,
+        reportDigest: crypto.createHash('sha256').update(`${candidateId}:${testsPassed}`).digest('hex'),
+      },
+      submittedBy: auth.principal.subject,
+      sign: body.signArtifact !== false,
+      tamperSignature: body.tamperSignature === true,
+    });
+
+    const report = crystallineAdmissionEngine.runFullLifecycle(candidate, {
+      simulateBuildDrift: body.simulateBuildDrift === true,
+    });
+
+    res.json({
+      ok: true,
+      report,
+      snapshot: crystallineAdmissionEngine.getSnapshot(),
+    });
+  });
+
+  app.post('/v1/crystalline/verify-suite', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const suite = crystallineAdmissionEngine.runSelfVerificationSuite();
+    res.json({
+      ok: true,
+      suite,
+      snapshot: crystallineAdmissionEngine.getSnapshot(),
+    });
+  });
+
+  app.post('/v1/crystalline/keys/rotate', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const rotation = crystallineAdmissionEngine.signingService.rotateKey();
+    res.json({
+      ok: true,
+      rotation,
+      snapshot: crystallineAdmissionEngine.getSnapshot(),
+    });
+  });
+
+  app.post('/v1/crystalline/registry/revoke', async (req: Request, res: Response) => {
+    const auth = await authenticateCreedPrincipal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ ok: false, error: auth.error });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const admissionId = String(body.admissionId || '').trim();
+    const reason = String(body.reason || 'Operator revocation').trim().slice(0, 256);
+    if (!admissionId) {
+      res.status(400).json({ ok: false, error: 'ADMISSION_ID_REQUIRED' });
+      return;
+    }
+    const revocation = crystallineAdmissionEngine.revokeAdmission(admissionId, reason);
+    if (!revocation.ok) {
+      res.status(404).json({ ok: false, error: revocation.error || 'REVOCATION_FAILED' });
+      return;
+    }
+    res.json({
+      ok: true,
+      revocation,
+      snapshot: crystallineAdmissionEngine.getSnapshot(),
     });
   });
 
@@ -1652,31 +3712,75 @@ async function startServer() {
     }
   });
 
-  // server.ts — HAMK-100 Osmosis Unified 256d Kernel Bridge
+  // server.ts — HAMK-100 Osmosis Unified 256d Kernel Bridge (Express 5 safe named wildcard, strict local origin)
   const HAMK100_BASE = process.env.HAMK100_URL || 'http://127.0.0.1:8785';
+  const HAMK100_ORIGIN = new URL(HAMK100_BASE).origin;
 
-  app.all('/api/hamk100*', async (req, res) => {
-    const subpath = req.path.replace(/^\/api\/hamk100/, '') || '/status';
+  const hamk100ProxyHandler = async (req: Request, res: Response) => {
+    const rawSubpath = req.path.replace(/^\/api\/hamk100/, '');
+    const subpath = !rawSubpath || rawSubpath === '/' ? '/status' : rawSubpath;
+
+    // Prevent path traversal, scheme injection, or open-proxy redirects
+    if (
+      !subpath.startsWith('/') ||
+      subpath.includes('..') ||
+      subpath.includes('\\') ||
+      subpath.includes('@') ||
+      subpath.startsWith('//') ||
+      /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(subpath)
+    ) {
+      res.status(400).json({ ok: false, error: 'INVALID_HAMK100_SUBPATH', subpath });
+      return;
+    }
+
+    const qIdx = req.originalUrl.indexOf('?');
+    const queryString = qIdx >= 0 ? req.originalUrl.slice(qIdx) : '';
+    let targetUrl: URL;
     try {
-      const upstream = await fetch(`${HAMK100_BASE}${subpath}`, {
+      targetUrl = new URL(`${subpath}${queryString}`, HAMK100_BASE);
+    } catch {
+      res.status(400).json({ ok: false, error: 'INVALID_HAMK100_URL' });
+      return;
+    }
+    if (targetUrl.origin !== HAMK100_ORIGIN) {
+      res.status(400).json({ ok: false, error: 'HAMK100_ORIGIN_MISMATCH' });
+      return;
+    }
+
+    const forwardHeaders: Record<string, string> = {
+      'Content-Type': typeof req.headers['content-type'] === 'string' ? req.headers['content-type'] : 'application/json',
+      Accept: typeof req.headers.accept === 'string' ? req.headers.accept : 'application/json',
+    };
+    if (typeof req.headers['x-request-id'] === 'string') {
+      forwardHeaders['X-Request-Id'] = req.headers['x-request-id'];
+    }
+
+    const hasBody = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase());
+    try {
+      const upstream = await fetch(targetUrl.toString(), {
         method: req.method,
-        headers: { 'Content-Type': 'application/json' },
-        body: ['POST', 'PUT', 'PATCH'].includes(req.method) ? JSON.stringify(req.body ?? {}) : undefined,
+        headers: forwardHeaders,
+        body: hasBody ? JSON.stringify(req.body ?? {}) : undefined,
         signal: AbortSignal.timeout(2500),
       });
       const text = await upstream.text();
-      res.status(upstream.status).type('application/json').send(text);
+      const contentType = upstream.headers.get('content-type') || 'application/json';
+      res.status(upstream.status).type(contentType).send(text);
     } catch {
-      // Offline/Sandbox fallback so the UI never receives non-JSON or 502 errors
+      // Offline/Sandbox fallback when local Python HAMK-100 daemon on 127.0.0.1:8785 is not running
       res.status(200).json({
         status: 'HAMK100_FALLBACK_IN_MEMORY',
-        endpoint: subpath,
+        endpoint: `${subpath}${queryString}`,
+        method: req.method,
         algorithms_count: 24,
         lattice_states: 873,
         note: 'Start Python daemon with: AMK_PORT=8785 python3 hamk100_osmosis_kernel.py --serve',
       });
     }
-  });
+  };
+
+  app.all('/api/hamk100', hamk100ProxyHandler);
+  app.all('/api/hamk100/*splat', hamk100ProxyHandler);
 
   // Real Mining Pool Stratum Protocol & PoW Blockchain Backend Endpoints
   let currentStratumDifficulty = 8;
@@ -6611,7 +8715,7 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
     const distDir = path.resolve(process.cwd(), 'dist');
     if (fs.existsSync(distDir)) {
       app.use(express.static(distDir));
-      app.get('*', (_req: Request, res: Response) => {
+      app.get('/{*splat}', (_req: Request, res: Response) => {
         res.sendFile(path.join(distDir, 'index.html'));
       });
     }
@@ -6624,6 +8728,7 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
   const stratumWss = new WebSocketServer({ noServer: true });
   const liveAudioWss = new WebSocketServer({ noServer: true });
   const adbTcpWss = new WebSocketServer({ noServer: true });
+  const xtermWss = new WebSocketServer({ noServer: true });
 
   httpServer.on('upgrade', (request, socket, head) => {
     const reqUrl = request.url || '/';
@@ -6636,6 +8741,10 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
       adbTcpWss.handleUpgrade(request, socket, head, (ws) => {
         adbTcpWss.emit('connection', ws, request);
       });
+    } else if (pathname === '/ws/xterm' || reqUrl.startsWith('/ws/xterm')) {
+      xtermWss.handleUpgrade(request, socket, head, (ws) => {
+        xtermWss.emit('connection', ws, request);
+      });
     } else {
       stratumWss.handleUpgrade(request, socket, head, (ws) => {
         stratumWss.emit('connection', ws, request);
@@ -6643,22 +8752,143 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
     }
   });
 
+  // Multi-User xterm.js Stdin/Stdout WebSocket Router (/ws/xterm)
+  xtermWss.on('connection', (ws, req) => {
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    let clientId: string | null = null;
+
+    const sendFrame = (payload: Record<string, unknown>) => {
+      if (ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.send(JSON.stringify(payload));
+        } catch {
+          // ignore closed socket
+        }
+      }
+    };
+
+    const bindPrincipal = (principal: XtermPrincipal, roomId = '#global-core') => {
+      if (clientId) {
+        xtermMultiUserHub.removeClient(clientId);
+      }
+      const registered = xtermMultiUserHub.registerClient(ws, principal, roomId);
+      clientId = registered.clientId;
+      sendFrame({
+        type: 'ready',
+        clientId: registered.clientId,
+        roomId: registered.roomId,
+        user: {
+          subject: principal.subject,
+          email: principal.email,
+          provider: principal.provider,
+        },
+        participants: xtermMultiUserHub.listRoomParticipants(registered.roomId),
+        accounts: persistentAccountRegistry.listAccounts(),
+      });
+    };
+
+    // Auto-authenticate if a valid GitHub OAuth HttpOnly cookie is present on upgrade
+    if (ghSess) {
+      bindPrincipal({
+        userId: ghSess.profile.login,
+        subject: ghSess.profile.name || ghSess.profile.login,
+        email: ghSess.profile.email,
+        provider: 'GITHUB_OAUTH',
+        githubAccessToken: ghSess.accessToken,
+      });
+    } else {
+      sendFrame({
+        type: 'auth_required',
+        message: 'Send { type: "auth", token: "<bearer>" } to authorize full-system xterm.js stdin/stdout.',
+      });
+    }
+
+    ws.on('message', async (raw) => {
+      let msg: Record<string, unknown>;
+      try {
+        msg = JSON.parse(raw.toString('utf8')) as Record<string, unknown>;
+      } catch {
+        sendFrame({ type: 'error', error: 'Invalid JSON WebSocket frame.' });
+        return;
+      }
+
+      const msgType = String(msg.type || '');
+      if (msgType === 'auth') {
+        const bearer = String(msg.token || '').trim();
+        const room = typeof msg.roomId === 'string' ? msg.roomId : '#global-core';
+        const verified = verifyAiSessionToken(bearer);
+        if (!verified.ok) {
+          sendFrame({ type: 'auth_error', error: verified.error || 'Unauthorized Bearer token.' });
+          return;
+        }
+        bindPrincipal(
+          {
+            userId: verified.payload.email || verified.payload.sub,
+            subject: verified.payload.sub,
+            email: verified.payload.email ?? null,
+            provider: verified.payload.authMethod,
+            githubAccessToken: ghSess?.accessToken ?? null,
+          },
+          room
+        );
+        return;
+      }
+
+      if (!clientId) {
+        sendFrame({ type: 'auth_error', error: 'Authentication required before sending stdin.' });
+        return;
+      }
+
+      if (msgType === 'join') {
+        const nextRoom = typeof msg.roomId === 'string' ? msg.roomId : '#global-core';
+        const participants = xtermMultiUserHub.switchRoom(clientId, nextRoom);
+        sendFrame({
+          type: 'room_switched',
+          roomId: xtermMultiUserHub.normalizeRoomId(nextRoom),
+          participants,
+        });
+        return;
+      }
+
+      if (msgType === 'stdin') {
+        const line = String(msg.data ?? '').slice(0, 4096);
+        await xtermMultiUserHub.handleStdinLine(clientId, line);
+      }
+    });
+
+    ws.on('close', () => {
+      if (clientId) {
+        xtermMultiUserHub.removeClient(clientId);
+        clientId = null;
+      }
+    });
+  });
+
   liveAudioWss.on('connection', async (clientWs, req) => {
     const urlObj = new URL(req.url || '/ai/live', `http://${req.headers.host || '127.0.0.1'}`);
-    const requestedModel = urlObj.searchParams.get('model') === 'extended'
-      ? 'gemini-3.8-live-extended-thinking'
-      : 'gemini-3.8-live';
+    const modeParam = (urlObj.searchParams.get('mode') || '').trim().toLowerCase();
+    const targetLang = (urlObj.searchParams.get('targetLang') || 'es').trim();
+    const requestedModel =
+      modeParam === 'translate'
+        ? 'gemini-4-live-translate'
+        : modeParam === 'transcribe'
+          ? 'gemini-3.5-transcribe-live'
+          : 'gemini-4-live';
     const voiceRaw = urlObj.searchParams.get('voice') || 'Zephyr';
     const allowedVoices = new Set(['Puck', 'Charon', 'Kore', 'Fenrir', 'Zephyr']);
     const voiceName = allowedVoices.has(voiceRaw) ? voiceRaw : 'Zephyr';
-    const thinkRaw = (urlObj.searchParams.get('thinkingLevel') || 'MEDIUM').toUpperCase();
+    const thinkRaw = (urlObj.searchParams.get('thinkingLevel') || 'MINIMAL').toUpperCase();
     const alexaMode = urlObj.searchParams.get('alexaMode') !== '0';
 
-    const thinkingEnum = thinkRaw === 'HIGH'
-      ? ThinkingLevel.HIGH
-      : thinkRaw === 'LOW'
-        ? ThinkingLevel.LOW
-        : ThinkingLevel.MEDIUM;
+    const thinkingEnum =
+      thinkRaw === 'HIGH'
+        ? ThinkingLevel.HIGH
+        : thinkRaw === 'MEDIUM'
+          ? ThinkingLevel.MEDIUM
+          : thinkRaw === 'LOW'
+            ? ThinkingLevel.LOW
+            : ThinkingLevel.MINIMAL;
 
     const topVibes = vibeEngrams
       .slice(0, 4)
@@ -6702,28 +8932,51 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
 
     const startGeminiLiveBridge = async () => {
       try {
-        const ai = getGeminiClient();
-        const nonBlockingTools = buildAutonomousFunctionDeclarations(true);
-        liveSession = await ai.live.connect({
-          model: requestedModel,
-          config: {
+        const { liveAi } = getFreeTierClients();
+        let liveConfig: Record<string, unknown>;
+        if (requestedModel === 'gemini-4-live-translate') {
+          // Strict Live Translate rules: audio-only, NO tools, NO thinkingConfig
+          liveConfig = {
             responseModalities: [Modality.AUDIO],
             speechConfig: {
               voiceConfig: { prebuiltVoiceConfig: { voiceName } },
             },
-            ...(requestedModel === 'gemini-3.8-live-extended-thinking'
-              ? { thinkingConfig: { thinkingLevel: thinkingEnum } }
-              : {}),
+            translationConfig: {
+              targetLanguage: targetLang,
+            },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+          };
+        } else if (requestedModel === 'gemini-3.5-transcribe-live') {
+          liveConfig = {
+            responseModalities: [Modality.TEXT],
+            inputAudioTranscription: {},
+          };
+        } else {
+          const nonBlockingTools = buildAutonomousFunctionDeclarations(true);
+          liveConfig = {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: {
+              voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+            },
+            thinkingConfig: { thinkingLevel: thinkingEnum },
             inputAudioTranscription: {},
             outputAudioTranscription: {},
             tools: [{ functionDeclarations: nonBlockingTools }],
             systemInstruction,
-          },
+          };
+        }
+
+        liveSession = await liveAi.live.connect({
+          model: requestedModel,
+          config: liveConfig as any,
           callbacks: {
             onopen: () => {
               safeSend({
                 type: 'session_ready',
                 model: requestedModel,
+                mode: modeParam || 'live',
+                targetLang: requestedModel === 'gemini-4-live-translate' ? targetLang : undefined,
                 voiceName,
                 thinkingLevel: thinkRaw,
                 alexaMode,
@@ -6751,6 +9004,9 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
               for (const part of content?.modelTurn?.parts ?? []) {
                 if (part.inlineData?.data) {
                   safeSend({ type: 'audio', data: part.inlineData.data });
+                }
+                if (typeof part.text === 'string' && part.text.trim()) {
+                  safeSend({ type: 'live_text', text: part.text });
                 }
               }
               for (const call of message.toolCall?.functionCalls ?? []) {
@@ -6854,15 +9110,25 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
           return;
         }
         if (!liveSession) return;
+        const isAudioOnlyLive =
+          requestedModel === 'gemini-4-live-translate' || requestedModel === 'gemini-3.5-transcribe-live';
         if (msg.type === 'audio' && msg.data) {
           liveSession.sendRealtimeInput({
             audio: { data: msg.data, mimeType: 'audio/pcm;rate=16000' },
           });
         } else if (msg.type === 'video' && msg.data) {
+          if (isAudioOnlyLive) {
+            safeSend({ type: 'error', error: `${requestedModel} only accepts audio PCM input (no video).` });
+            return;
+          }
           liveSession.sendRealtimeInput({
             video: { data: msg.data, mimeType: 'image/jpeg' },
           });
         } else if (msg.type === 'text' && msg.text) {
+          if (isAudioOnlyLive) {
+            safeSend({ type: 'error', error: `${requestedModel} only accepts audio PCM input (no text).` });
+            return;
+          }
           liveSession.sendRealtimeInput({ text: msg.text });
         } else if (msg.type === 'tool_ack' && msg.id) {
           const resolver = pendingToolAcks.get(msg.id);

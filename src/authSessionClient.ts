@@ -6,7 +6,8 @@
 export interface GaiaAuthState {
   authenticated: boolean;
   subject: string | null;
-  authMethod: 'PASSCODE' | 'GOOGLE_OAUTH' | 'OPERATOR_PREVIEW' | null;
+  email?: string | null;
+  authMethod: 'PASSCODE' | 'JSON_CREDENTIALS' | 'GOOGLE_OAUTH' | 'GITHUB_OAUTH' | 'OPERATOR_PREVIEW' | null;
   expiresAt: number | null;
   passcodeRequired: boolean;
   lastError: string | null;
@@ -110,6 +111,52 @@ class GaiaAuthSessionManager {
     return this.getState();
   }
 
+  public async authenticateJsonCredentials(name: string, email: string, passcode: string): Promise<GaiaAuthState> {
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    if (!cleanName || !cleanEmail || !passcode) {
+      this.state.lastError = 'All three lines (Name, Email, Passcode) are required.';
+      this.emit();
+      throw new Error(this.state.lastError);
+    }
+    const res = await fetch('/v1/auth/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'json_credentials',
+        name: cleanName,
+        email: cleanEmail,
+        passcode,
+      }),
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      token?: string;
+      subject?: string;
+      email?: string;
+      authMethod?: GaiaAuthState['authMethod'];
+      expiresAt?: number;
+      error?: string;
+    };
+    if (!res.ok || !data.ok || !data.token) {
+      this.state.lastError = data.error || `Sign-in rejected (HTTP ${res.status})`;
+      this.emit();
+      throw new Error(this.state.lastError);
+    }
+    this.token = data.token;
+    this.state = {
+      ...this.state,
+      authenticated: true,
+      subject: data.subject || cleanName,
+      email: data.email || cleanEmail,
+      authMethod: data.authMethod || 'JSON_CREDENTIALS',
+      expiresAt: data.expiresAt || Date.now() + 24 * 3600 * 1000,
+      lastError: null,
+    };
+    this.emit();
+    return this.getState();
+  }
+
   public async authenticateWithGoogleToken(accessToken: string): Promise<GaiaAuthState> {
     const res = await fetch('/v1/auth/session', {
       method: 'POST',
@@ -120,6 +167,7 @@ class GaiaAuthSessionManager {
       ok?: boolean;
       token?: string;
       subject?: string;
+      email?: string | null;
       authMethod?: GaiaAuthState['authMethod'];
       expiresAt?: number;
       error?: string;
@@ -134,8 +182,128 @@ class GaiaAuthSessionManager {
       ...this.state,
       authenticated: true,
       subject: data.subject || 'Google User',
+      email: data.email ?? null,
       authMethod: 'GOOGLE_OAUTH',
       expiresAt: data.expiresAt || Date.now() + 12 * 3600 * 1000,
+      lastError: null,
+    };
+    this.emit();
+    return this.getState();
+  }
+
+  public async verifyAndSaveGoogleAccount(accessToken: string): Promise<{
+    state: GaiaAuthState;
+    account?: unknown;
+    httpsVerification?: unknown;
+  }> {
+    const res = await fetch('/api/accounts/google/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken }),
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      token?: string;
+      subject?: string;
+      email?: string | null;
+      expiresAt?: number;
+      account?: unknown;
+      httpsVerification?: unknown;
+      error?: string;
+    };
+    if (!res.ok || !data.ok || !data.token) {
+      this.state.lastError = data.error || `Google HTTPS verification failed (HTTP ${res.status})`;
+      this.emit();
+      throw new Error(this.state.lastError);
+    }
+    this.token = data.token;
+    this.state = {
+      ...this.state,
+      authenticated: true,
+      subject: data.subject || 'Google User',
+      email: data.email ?? null,
+      authMethod: 'GOOGLE_OAUTH',
+      expiresAt: data.expiresAt || Date.now() + 24 * 3600 * 1000,
+      lastError: null,
+    };
+    this.emit();
+    return {
+      state: this.getState(),
+      account: data.account,
+      httpsVerification: data.httpsVerification,
+    };
+  }
+
+  public async authenticateWithGithubSession(): Promise<GaiaAuthState> {
+    const res = await fetch('/v1/auth/session', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'github_session' }),
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      token?: string;
+      subject?: string;
+      email?: string | null;
+      authMethod?: GaiaAuthState['authMethod'];
+      expiresAt?: number;
+      error?: string;
+    };
+    if (!res.ok || !data.ok || !data.token) {
+      this.state.lastError = data.error || `GitHub session exchange failed (HTTP ${res.status})`;
+      this.emit();
+      throw new Error(this.state.lastError);
+    }
+    this.token = data.token;
+    this.state = {
+      ...this.state,
+      authenticated: true,
+      subject: data.subject || 'GitHub Operator',
+      email: data.email ?? null,
+      authMethod: 'GITHUB_OAUTH',
+      expiresAt: data.expiresAt || Date.now() + 24 * 3600 * 1000,
+      lastError: null,
+    };
+    this.emit();
+    return this.getState();
+  }
+
+  public async authenticateWithGithubCliToken(githubToken: string): Promise<GaiaAuthState> {
+    const clean = githubToken.trim();
+    if (clean.length < 16) {
+      this.state.lastError = 'Enter a valid GitHub access token (16+ characters).';
+      this.emit();
+      throw new Error(this.state.lastError);
+    }
+    const res = await fetch('/api/auth/github/cli-login', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: clean }),
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      token?: string;
+      subject?: string;
+      email?: string | null;
+      githubLogin?: string;
+      expiresAt?: number;
+      error?: string;
+    };
+    if (!res.ok || !data.ok || !data.token) {
+      this.state.lastError = data.error || `GitHub HTTPS login failed (HTTP ${res.status})`;
+      this.emit();
+      throw new Error(this.state.lastError);
+    }
+    this.token = data.token;
+    this.state = {
+      ...this.state,
+      authenticated: true,
+      subject: data.subject || (data.githubLogin ? `@${data.githubLogin}` : 'GitHub Operator'),
+      email: data.email ?? null,
+      authMethod: 'GITHUB_OAUTH',
+      expiresAt: data.expiresAt || Date.now() + 24 * 60 * 60 * 1000,
       lastError: null,
     };
     this.emit();
@@ -148,6 +316,7 @@ class GaiaAuthSessionManager {
       ...this.state,
       authenticated: false,
       subject: null,
+      email: null,
       authMethod: null,
       expiresAt: null,
       lastError: reason,

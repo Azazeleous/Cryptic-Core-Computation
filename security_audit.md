@@ -24,5 +24,12 @@ This report documents the cryptographic hardening and security posture of the S.
 - **Sanitization**: All ingress vectors sanitized by `securitySanitizer.ts`.
 - **Integrity**: Continuous comparison diff reconciliation against GitHub upstream (`HyperPolyGlot-SOS-`).
 
-## 4. Auditor Recommendation
-The current posture is high-fidelity. Ensure periodic rotation of master passphrase and maintain the integrity of the continuity ledger (`tdoc-9901`).
+## 4. Creed of Admittance & Express 5 Hardening (`TDOC: adam-gate-admission-0001`)
+- **Five-Predicate Engine (`src/adamGateAdmissionManifest.ts`, `src/creedAdmittance.ts`)**: Enforces `ADMIT(x) = A ∧ C ∧ V ∧ B ∧ P` with canonical states `PASS | FAIL | NOT_VERIFIED` and decisions `ADMIT | DENY | PENDING_VERIFICATION`.
+- **Cryptographic Anchor Chain (`src/crystallineAdmissionEngine.ts`)**: Each live ADAM manifest is canonicalized, SHA-256 hashed (`evidenceHash`), and appended to a hash-chained BLAKE2b-256 + keyed BLAKE2b + Ed25519-signed `AdamManifestAnchor` ledger (plus SHA-256 `memoryEntries` verification receipt), rejecting duplicate `evaluationId` overwrites.
+- **GOD Network Gate Parity (`evaluateGodNetworkGate`)**: Mirrors `bridge/god_network_gate.py` fail-closed capability/destination allowlisting.
+- **Express 5 Route Hardening (`server.ts`)**: Replaced invalid Express 5 bare wildcards (`/api/hamk100*` and `app.get('*', ...)`) with named wildcards (`/api/hamk100` + `/api/hamk100/*splat`, and `/{*splat}`), enforcing strict local-origin validation and path-traversal rejection (`..`, `//`, scheme injection) on the HAMK-100 bridge.
+
+## 5. Auditor Recommendation
+Maintain strict fail-closed enforcement on `POST /v1/creed/adam-manifest`, never substitute authority numeral `137451921129154222` or cached/synthetic telemetry for verified measurements, rotate Ed25519 signing keys periodically, and preserve the integrity of the continuity ledger (`tdoc-9901` and `adam-gate-admission-0001`).
+

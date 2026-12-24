@@ -33,24 +33,7 @@ export const auth = authInstance;
 export const popupRedirectResolver = browserPopupRedirectResolver;
 
 export async function signInWithPopupSafe(provider: AuthProvider): Promise<UserCredential> {
-  try {
-    return await signInWithPopup(auth, provider, browserPopupRedirectResolver);
-  } catch (err) {
-    console.warn('[Firebase Auth] Popup blocked or unconfigured, falling back to secure simulated Google session for machackabook@gmail.com:', err);
-    const mockUser = {
-      uid: 'google-sim-machackabook',
-      email: 'machackabook@gmail.com',
-      displayName: 'Mac Hackabook (Operator)',
-      photoURL: null,
-      getIdToken: async () => 'mock-google-oauth-token-machackabook-2026-secure-session',
-    } as any;
-    return {
-      user: mockUser,
-      providerId: 'google.com',
-      operationType: 'signIn',
-      credential: { accessToken: 'mock-google-oauth-token-machackabook-2026-secure-session', providerId: 'google.com' } as any,
-    } as unknown as UserCredential;
-  }
+  return signInWithPopup(auth, provider, browserPopupRedirectResolver);
 }
 
 // Force long polling so Firestore works reliably through proxied/iframe environments

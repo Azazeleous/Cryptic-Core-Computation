@@ -11,8 +11,8 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  ResponsiveContainer,
 } from 'recharts';
+import { SafeResponsiveChart } from './components/SafeResponsiveChart';
 import { PolymorphicAudioSpectrum4DRing } from './components/PolymorphicAudioSpectrum4DRing.tsx';
 import { SolDocumentCorpusPanel } from './components/SolDocumentCorpusPanel.tsx';
 
@@ -121,8 +121,7 @@ export function MiningRechartsWidget() {
   }
 
   return (
-    <div className="w-full h-32">
-      <ResponsiveContainer width="100%" height="100%">
+    <SafeResponsiveChart className="w-full h-32" minHeight={128}>
         <AreaChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id="hashRateGrad" x1="0" y1="0" x2="0" y2="1">
@@ -135,8 +134,7 @@ export function MiningRechartsWidget() {
           <Tooltip contentStyle={{ backgroundColor: '#020617', borderColor: '#38bdf8', borderRadius: '6px', fontSize: '10px', color: '#e2e8f0' }} />
           <Area type="monotone" dataKey="hashRate" stroke="#38bdf8" strokeWidth={1.5} fillOpacity={1} fill="url(#hashRateGrad)" />
         </AreaChart>
-      </ResponsiveContainer>
-    </div>
+    </SafeResponsiveChart>
   );
 }
 
@@ -227,16 +225,14 @@ export function StakeRewardLineChartWidget() {
   }
 
   return (
-    <div className="w-full h-28">
-      <ResponsiveContainer width="100%" height="100%">
+    <SafeResponsiveChart className="w-full h-28" minHeight={112}>
         <LineChart data={data} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
           <XAxis dataKey="blockNum" stroke="#64748b" tick={{ fontSize: 7.5, fill: '#94a3b8' }} interval="preserveStartEnd" />
           <YAxis stroke="#64748b" tick={{ fontSize: 7.5, fill: '#94a3b8' }} />
           <Tooltip contentStyle={{ backgroundColor: '#020617', borderColor: '#f59e0b', borderRadius: '6px', fontSize: '9.5px', color: '#e2e8f0' }} />
           <Line type="monotone" dataKey="reward" stroke="#f59e0b" strokeWidth={1.5} dot={false} />
         </LineChart>
-      </ResponsiveContainer>
-    </div>
+    </SafeResponsiveChart>
   );
 }
 
@@ -318,8 +314,7 @@ export function StakeSourceBreakdownWidget() {
         <span className="text-slate-400 tabular-nums">{total.toFixed(4)} τ TOTAL</span>
       </div>
       <div className="flex items-center gap-2">
-        <div className="w-20 h-20 shrink-0">
-          <ResponsiveContainer width="100%" height="100%">
+        <SafeResponsiveChart className="w-20 h-20 shrink-0" minHeight={80}>
             <PieChart>
               <Pie
                 data={slices}
@@ -345,8 +340,7 @@ export function StakeSourceBreakdownWidget() {
                 formatter={(val: unknown) => [`${Number(val).toFixed(4)} τ`, 'Reward']}
               />
             </PieChart>
-          </ResponsiveContainer>
-        </div>
+        </SafeResponsiveChart>
         <table className="flex-1 text-[8.5px] tabular-nums border-collapse">
           <thead>
             <tr className="text-slate-500 border-b border-slate-800/80 text-left">

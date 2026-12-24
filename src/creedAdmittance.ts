@@ -21,7 +21,20 @@ export type PredicateKey =
   | 'boundary'
   | 'provenancePrivacy';
 
-export type PredicateState = 'PASS' | 'INCOMPLETE' | 'FAIL';
+export type PredicateState = 'PASS' | 'INCOMPLETE' | 'NOT_VERIFIED' | 'FAIL';
+
+export type CanonicalPredicateStatus = 'PASS' | 'FAIL' | 'NOT_VERIFIED';
+
+export type AdamAdmissionDecision = 'ADMIT' | 'DENY' | 'PENDING_VERIFICATION';
+
+export class DuplicateEvaluationIdError extends Error {
+  public readonly evaluationId: string;
+  constructor(evaluationId: string) {
+    super(`Duplicate evaluationId '${evaluationId}' rejected: existing admission evidence is immutable and cannot be overwritten.`);
+    this.name = 'DuplicateEvaluationIdError';
+    this.evaluationId = evaluationId;
+  }
+}
 
 export type OperationCategory =
   | 'GOVERNANCE'
@@ -71,6 +84,7 @@ export interface AdmittanceEvaluation {
   provenancePrivacy: boolean; // P
   predicates: Record<PredicateKey, PredicateCheck>;
   overallVerdict: Verdict;
+  decision: AdamAdmissionDecision;
   admitted: boolean;
   confidenceScore: number;
   blockedReason: string | null;
@@ -86,6 +100,7 @@ export interface FunctionAdmissionResult {
   category: OperationCategory;
   required: boolean;
   verdict: Verdict;
+  decision: AdamAdmissionDecision;
   admitted: boolean;
   evaluation: AdmittanceEvaluation;
   timestamp: string;
@@ -116,6 +131,7 @@ export interface BranchVerdictNode {
 }
 
 export interface OperationEvaluationSpec {
+  evaluationId?: string;
   functionId: string;
   functionName?: string;
   branchId: string;
@@ -200,6 +216,19 @@ export function aggregateBranchVerdicts(childVerdicts: Verdict[]): Verdict {
   return strictestVerdict(childVerdicts);
 }
 
+export function toCanonicalPredicateStatus(state: PredicateState): CanonicalPredicateStatus {
+  if (state === 'PASS') return 'PASS';
+  if (state === 'FAIL') return 'FAIL';
+  return 'NOT_VERIFIED';
+}
+
+export function computeAdmissionDecision(statuses: CanonicalPredicateStatus[]): AdamAdmissionDecision {
+  if (statuses.length !== 5) return 'DENY';
+  if (statuses.some((s) => s === 'FAIL')) return 'DENY';
+  if (statuses.some((s) => s === 'NOT_VERIFIED')) return 'PENDING_VERIFICATION';
+  return statuses.every((s) => s === 'PASS') ? 'ADMIT' : 'DENY';
+}
+
 function normalizePredicate(
   key: PredicateKey,
   input: PredicateInput,
@@ -210,9 +239,9 @@ function normalizePredicate(
     const state: PredicateState = input
       ? 'PASS'
       : missingMeansIncomplete
-        ? 'INCOMPLETE'
+        ? 'NOT_VERIFIED'
         : 'FAIL';
-    const verdict: Verdict = state === 'PASS' ? 'GREEN' : state === 'INCOMPLETE' ? 'YELLOW' : 'RED';
+    const verdict: Verdict = state === 'PASS' ? 'GREEN' : state === 'FAIL' ? 'RED' : 'YELLOW';
     return {
       key,
       symbol: meta.symbol,
@@ -222,14 +251,18 @@ function normalizePredicate(
       satisfied: state === 'PASS',
       reason: state === 'PASS'
         ? `${meta.label} satisfied`
-        : state === 'INCOMPLETE'
-          ? `${meta.label} evidence incomplete`
-          : `${meta.label} check failed`,
+        : state === 'FAIL'
+          ? `${meta.label} check failed`
+          : `${meta.label} evidence incomplete or not verified`,
     };
   }
 
   const verdict: Verdict =
-    input.state === 'PASS' ? 'GREEN' : input.state === 'INCOMPLETE' ? 'YELLOW' : 'RED';
+    input.state === 'PASS'
+      ? 'GREEN'
+      : input.state === 'FAIL'
+        ? 'RED'
+        : 'YELLOW';
   return {
     key,
     symbol: meta.symbol,
@@ -246,6 +279,7 @@ export class CreedAdmittanceService {
   private branches = new Map<string, BranchVerdictNode>();
   private functions = new Map<string, RegisteredFunctionSpec>();
   private evaluationHistory: FunctionAdmissionResult[] = [];
+  private evaluationsById = new Map<string, FunctionAdmissionResult>();
   private faultInjection: CreedFaultInjection | null = null;
   private listeners = new Set<() => void>();
   private seq = 0;
@@ -429,8 +463,16 @@ export class CreedAdmittanceService {
       pBnd.verdict,
       pProv.verdict,
     ];
+    const canonicalStatuses: CanonicalPredicateStatus[] = [
+      toCanonicalPredicateStatus(pAuth.state),
+      toCanonicalPredicateStatus(pCap.state),
+      toCanonicalPredicateStatus(pVer.state),
+      toCanonicalPredicateStatus(pBnd.state),
+      toCanonicalPredicateStatus(pProv.state),
+    ];
     const overallVerdict = strictestVerdict(allPredicateVerdicts);
-    const admitted = overallVerdict === 'GREEN';
+    const decision = computeAdmissionDecision(canonicalStatuses);
+    const admitted = overallVerdict === 'GREEN' && decision === 'ADMIT';
 
     const failedOrIncomplete = Object.values(predicates).filter((p) => !p.satisfied);
     const blockedReason = admitted
@@ -438,8 +480,18 @@ export class CreedAdmittanceService {
       : failedOrIncomplete.map((p) => `[${p.symbol}:${p.verdict}] ${p.reason}`).join(' | ');
 
     const ts = new Date().toISOString();
-    this.seq++;
-    const evaluationId = `ADM-${String(this.seq).padStart(6, '0')}`;
+    let evaluationId: string;
+    if (spec.evaluationId !== undefined && String(spec.evaluationId).trim().length > 0) {
+      evaluationId = String(spec.evaluationId).trim();
+      if (this.evaluationsById.has(evaluationId)) {
+        throw new DuplicateEvaluationIdError(evaluationId);
+      }
+    } else {
+      do {
+        this.seq++;
+        evaluationId = `ADM-${String(this.seq).padStart(6, '0')}`;
+      } while (this.evaluationsById.has(evaluationId));
+    }
 
     const stepTrace: string[] = [
       `[OPERATION] ${fnSpec.functionId} (${fnSpec.category}) @ ${fnSpec.branchId}`,
@@ -448,7 +500,7 @@ export class CreedAdmittanceService {
       `[V:VERIFICATION] ${pVer.verdict} (${pVer.state}) — ${pVer.reason}`,
       `[B:BOUNDARY] ${pBnd.verdict} (${pBnd.state}) — ${pBnd.reason}`,
       `[P:PROVENANCE/PRIVACY] ${pProv.verdict} (${pProv.state}) — ${pProv.reason}`,
-      `[VERDICT] ${overallVerdict} (admitted=${admitted})`,
+      `[VERDICT] ${overallVerdict} (decision=${decision}, admitted=${admitted})`,
     ];
 
     const evaluation: AdmittanceEvaluation = {
@@ -463,6 +515,7 @@ export class CreedAdmittanceService {
       provenancePrivacy: pProv.satisfied,
       predicates,
       overallVerdict,
+      decision,
       admitted,
       confidenceScore: overallVerdict === 'GREEN' ? 1.0 : overallVerdict === 'YELLOW' ? 0.5 : 0.0,
       blockedReason,
@@ -478,10 +531,13 @@ export class CreedAdmittanceService {
       category: fnSpec.category,
       required: fnSpec.required,
       verdict: overallVerdict,
+      decision,
       admitted,
       evaluation,
       timestamp: ts,
     };
+
+    this.evaluationsById.set(evaluationId, result);
 
     fnSpec.verdict = overallVerdict;
     fnSpec.evaluationCount++;
@@ -661,6 +717,14 @@ export class CreedAdmittanceService {
 
   public getEvaluationLog(limit = 50): FunctionAdmissionResult[] {
     return this.evaluationHistory.slice(0, limit);
+  }
+
+  public getEvaluationById(evaluationId: string): FunctionAdmissionResult | null {
+    return this.evaluationsById.get(evaluationId) ?? null;
+  }
+
+  public hasEvaluationId(evaluationId: string): boolean {
+    return this.evaluationsById.has(evaluationId);
   }
 
   public subscribe(listener: () => void): () => void {
