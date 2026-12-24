@@ -36,24 +36,25 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
       - run: npm ci
       - run: npm run test:carrytrace
       - run: npm run test:sha256-round-reversal
+      - run: node --check scripts/verify_coin_chain.mjs
       - run: npm run lint
       - run: npm run build
 
   live-coin-chain:
     name: Live Bitcoin Core chain sidecar
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     if: ${{ vars.BITCOIN_CHAIN_PROBE_ENABLED == 'true' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
       - name: Verify live chain
         env:
           BITCOIN_RPC_URL: ${{ secrets.BITCOIN_RPC_URL }}
@@ -62,14 +63,21 @@ jobs:
         run: node scripts/verify_coin_chain.mjs
 
   chain-probe-configuration:
-    name: Require explicit live-chain probe configuration for baseline lock
+    name: Require explicit live-chain probe and credentials for baseline lock
     runs-on: ubuntu-latest
     steps:
-      - name: Check probe is enabled
+      - name: Check probe and RPC credentials are configured
         env:
           ENABLED: ${{ vars.BITCOIN_CHAIN_PROBE_ENABLED }}
+          RPC_URL: ${{ secrets.BITCOIN_RPC_URL }}
+          RPC_USER: ${{ secrets.BITCOIN_RPC_USER }}
+          RPC_PASSWORD: ${{ secrets.BITCOIN_RPC_PASSWORD }}
         run: |
           if [ "$ENABLED" != "true" ]; then
-            echo "::error::Live Bitcoin Core chain probe is not configured; baseline remains YELLOW."
+            echo "::error::Live Bitcoin Core chain probe is not enabled; baseline remains YELLOW."
+            exit 1
+          fi
+          if [ -z "$RPC_URL" ] || [ -z "$RPC_USER" ] || [ -z "$RPC_PASSWORD" ]; then
+            echo "::error::Bitcoin Core RPC URL/user/password secrets are incomplete; baseline remains YELLOW."
             exit 1
           fi
