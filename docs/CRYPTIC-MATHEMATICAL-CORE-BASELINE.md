@@ -21,8 +21,10 @@ A failed gate is DENY. Missing evidence is HOLD/YELLOW, never a pass. The centra
 
 | Capability | Existing source | Integration boundary |
 |---|---|---|
-| 32-bit affine-XOR inverse | `src/carrytraceInverse.ts` | Auxiliary metadata/provenance transforms; not a replacement for Bitcoin hashing |
+| 32-bit affine-XOR inverse | `src/carrytraceInverse.ts` | Auxiliary metadata/provenance transform; never replaces Bitcoin hashing |
 | Four-gate admission | `admitAffineXorInverse` | Produces explicit B/P/D/V receipt |
+| Bitcoin header CARRYTRACE | `admitBitcoinHeaderCarrytrace` | Runs five canonical known-answer samples plus all 20 sequential 32-bit header words; word 19 is the original nonce field |
+| Share admission hook | `src/powWorkerManager.ts::submitVerifiedShare` | SHA-256d and target verification → 20-word CARRYTRACE → POST; failed CARRYTRACE never submits |
 | SHA-256 round-state inverse | `src/sha256RoundReversal.ts` | One round only, when W[t] and K[t] are known |
 | Hamiltonian registry/core | `src/hamiltonianCore.ts` | Registry and discrete lattice state |
 | Symplectic prototype | `src/services/symplecticEngine.ts` | Research prototype; not yet a proven symplectic integrator for source-code strings |
@@ -36,11 +38,25 @@ A failed gate is DENY. Missing evidence is HOLD/YELLOW, never a pass. The centra
 2. SHA-256 round-state inversion is valid only for a single compression round with the exact message word, constant and next working state. It is not a digest-to-header inverse.
 3. Coprime stride modulo `m` traverses all residues iff `gcd(stride,m)=1`; it schedules candidates but does not remove the need to hash each Bitcoin candidate.
 4. The existing residue anchor `97152` is composite. It is valid as a modulus for a residue ring, not as a prime-field modulus. Any `F_p` service must validate primality of `p`.
-5. Fibonacci values at n=5520 are roughly 1,154 decimal digits. The ratio error is roughly (1.33640053984947\times10^{-2307} (2500-digit Decimal evaluation; the supplied 4.41\times10^{-2309} estimate is inconsistent with F_5521/F_5520)); computing that error without underflow requires arbitrary precision. Cassini's identity is exact in integer arithmetic. Do not use binary floating point for the claimed error.
+5. Fibonacci values at n=5520 contain 1,154 decimal digits. A 2,600-digit Decimal evaluation of the exact reciprocal expression gives an error beginning approximately 1.33640053984947×10^-2307 for F_5521/F_5520. The previously quoted 4.41×10^-2309 estimate does not match this ratio and must not be used as its verified value. Cassini's identity is exact in integer arithmetic. Do not use binary floating point for the claimed error.
 6. The exact reciprocal form is
    `epsilon_n = 1 / (F_n * (F_n*phi + F_(n-1)))`.
    Since phi is irrational, a decimal approximation still requires a declared precision and rounding mode. The asymptotic bound is approximately `1/(sqrt(5)*F_n^2)`.
 7. A reported picosecond value is not a picosecond-accurate clock measurement. Wall-clock sources, monotonic timer resolution, synchronization error, timestamp precision and measured uncertainty must be reported separately. Python datetime is not a picosecond clock. Bitcoin header nTime is seconds-resolution metadata.
+
+## CARRYTRACE share-admission procedure
+
+For a winning Bitcoin share, the required order is:
+
+1. Reconstruct the exact 80-byte header from the retained 76-byte prefix and the returned uint32 nonce.
+2. Independently recompute SHA-256d and enforce the supplied target.
+3. Split the winning 80-byte header into 20 sequential 32-bit words. Read/write each four-byte word in a fixed byte-preserving framing order; index 19 is the nonce field's original four bytes.
+4. Apply the fixed CARRYTRACE forward transform and its inverse to each word in order, retaining the original word bytes.
+5. Run the five canonical known-answer samples: `0`, `1`, `104729`, `0x7FFFFFFF`, and `0xFFFFFFFF`.
+6. Evaluate B/P/D/V. B requires odd `a=104729`; P requires exact `a=104729`, `b=0xA5A5A5A5`, `k=0x6A09E667`; D requires the canonical inverse operation order; V requires all five known-answer samples and all 20 header words to round-trip, with byte-exact reconstruction of the complete 80-byte header.
+7. Only after all four predicates pass may `submitVerifiedShare()` submit the share. A failed or missing predicate rejects the submission.
+
+This is a reversible audit transform over header words. It is not an inverse of SHA-256d, does not improve hash probability, and does not alter Bitcoin consensus bytes or target semantics.
 
 ## Live coin-chain sidecar
 
@@ -52,7 +68,7 @@ A failed gate is DENY. Missing evidence is HOLD/YELLOW, never a pass. The centra
 - previous-header linkage;
 - increasing cumulative chainwork.
 
-It requires a live node endpoint and credentials supplied through environment variables. Credentials are never written to the repository or printed. A local fixture, a mining receipt, or a successful SHA-256d check is not a live chain probe. Without RPC access, status is `NOT_VERIFIED`, not PASS.
+It checks mainnet genesis identity, initial-block-download and headers/blocks synchronization, indexed active tip, tip and parent linkage, well-formed and increasing chainwork, a unique active chain tip, and Bitcoin Core `verifychain(4, 0)` local block-index/undo-data consistency. It requires a live node endpoint and credentials supplied through GitHub Actions secrets (`BITCOIN_RPC_URL`, `BITCOIN_RPC_USER`, `BITCOIN_RPC_PASSWORD`) plus `BITCOIN_CHAIN_PROBE_ENABLED=true`. Credentials are never written to the repository or printed. A local fixture, a mining receipt, or a successful SHA-256d check is not a live chain probe. Without RPC access, status is `NOT_VERIFIED`, not PASS.
 
 ## Baseline lock policy
 
