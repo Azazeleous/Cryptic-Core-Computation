@@ -409,10 +409,23 @@ export function verifyBitcoinPowShare(
     };
   }
 
+  const targetWasProvided = typeof targetHex === 'string' && targetHex.trim().length > 0;
   const cleanTarget =
-    typeof targetHex === 'string' && /^[0-9a-f]{64}$/i.test(targetHex.trim().replace(/^0x/, ''))
-      ? targetHex.trim().toLowerCase().replace(/^0x/, '')
+    targetWasProvided && /^[0-9a-f]{64}$/i.test(targetHex!.trim().replace(/^0x/, ''))
+      ? targetHex!.trim().toLowerCase().replace(/^0x/, '')
       : null;
+  if (targetWasProvided && !cleanTarget) {
+    return {
+      valid: false,
+      reason: 'INVALID_TARGET_HEX',
+      nonce: result.nonce >>> 0,
+      headerPrefix: prefix76,
+      headerHex: recomputed.headerHex,
+      blockHash: recomputed.hash,
+      zeroBits: recomputed.zeroBits,
+      algorithm: 'bitcoin-sha256d',
+    };
+  }
   if (cleanTarget && BigInt('0x' + recomputed.hash) > BigInt('0x' + cleanTarget)) {
     return {
       valid: false,
