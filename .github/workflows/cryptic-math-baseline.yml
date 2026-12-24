@@ -38,6 +38,15 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+      # Temporary lockfile repair bridge: regenerate with the declared Node/npm
+      # toolchain, upload the exact result, then run clean-install against it.
+      - name: Regenerate npm lockfile metadata
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-package-lock
+          path: package-lock.json
+          retention-days: 1
       - run: npm ci
       - run: npm run test:carrytrace
       - run: npm run test:sha256-round-reversal
