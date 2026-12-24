@@ -913,6 +913,7 @@ export class PowWorkerManager {
         zeroBits: verification.zeroBits,
         algorithm: 'bitcoin-sha256d',
         poolId: targetPoolId,
+        targetHex: options.targetHex ?? null,
         carrytraceAdmission,
       }),
     });
