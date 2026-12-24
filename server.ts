@@ -3997,10 +3997,19 @@ async function startServer() {
       pool.accumulatedPoolBonusTau = Number((pool.accumulatedPoolBonusTau + poolBonusTau).toFixed(6));
     }
 
-    const zkVrfProof = sha256Hex(`${recomputedHash || providedHash}|${pool.id}|VRF_${validShare ? 'PASS' : 'FAIL'}`);
     const shareTimestamp = new Date().toISOString();
+    const shareReceiptDigest = sha256Hex(JSON.stringify({
+      schema: 'CRYPTIC.SHARE_RECEIPT.v1',
+      poolId: pool.id,
+      blockHash: recomputedHash || providedHash,
+      headerHex: proof.resolvedHeaderHex,
+      accepted: validShare,
+      carrytraceDecision: carrytraceAdmission?.decision ?? 'NOT_VERIFIED',
+      carrytraceGates: carrytraceAdmission?.gates ?? null,
+      observedAt: shareTimestamp,
+    }));
     pool.lastShareAt = shareTimestamp;
-    pool.lastProof = zkVrfProof;
+    pool.lastProof = shareReceiptDigest;
 
     return {
       poolId: pool.id,
@@ -4029,7 +4038,8 @@ async function startServer() {
       poolSharesSubmitted: pool.sharesSubmitted,
       poolSharesAccepted: pool.sharesAccepted,
       acceptanceRate: Number(((stratumSharesAccepted / Math.max(1, stratumSharesSubmitted)) * 100).toFixed(2)),
-      zkVrfProof,
+      shareReceiptDigest,
+      proofType: 'SHA256_RECEIPT_DIGEST_NOT_ZK_VRF',
     };
   }
 
