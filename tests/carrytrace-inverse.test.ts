@@ -6,6 +6,9 @@ import {
   applyAffineXor32,
   invertAffineXor32,
   modularInverse32,
+  admitBitcoinHeaderCarrytrace,
+  BITCOIN_CARRYTRACE_PARAMS,
+  BITCOIN_CARRYTRACE_KNOWN_ANSWER_SAMPLES,
 } from '../src/carrytraceInverse.ts';
 
 const params = { a: 0x9e3779b1, b: 0x85ebca6b, k: 0xc2b2ae35 };
@@ -83,3 +86,48 @@ test('invalid uint32 inputs are rejected', () => {
   assert.throws(() => applyAffineXor32(-1, params), RangeError);
   assert.throws(() => invertAffineXor32(0x1_0000_0000, params), RangeError);
 });
+
+const BITCOIN_GENESIS_HEADER =
+  '01000000' +
+  '00'.repeat(32) +
+  '3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a' +
+  '29ab5f49' +
+  'ffff001d' +
+  '1dac2b7c';
+
+test('canonical CARRYTRACE vector is bijective for all required uint32 samples', () => {
+  assert.equal(BITCOIN_CARRYTRACE_PARAMS.a, 104729);
+  assert.equal(BITCOIN_CARRYTRACE_PARAMS.b, 0xa5a5a5a5);
+  assert.equal(BITCOIN_CARRYTRACE_PARAMS.k, 0x6a09e667);
+  assert.deepEqual(BITCOIN_CARRYTRACE_KNOWN_ANSWER_SAMPLES, [
+    0, 1, 104729, 0x7fffffff, 0xffffffff,
+  ]);
+  const inverse = modularInverse32(BITCOIN_CARRYTRACE_PARAMS.a);
+  assert.equal(Math.imul(BITCOIN_CARRYTRACE_PARAMS.a, inverse) >>> 0, 1);
+  for (const value of BITCOIN_CARRYTRACE_KNOWN_ANSWER_SAMPLES) {
+    const encoded = applyAffineXor32(value, BITCOIN_CARRYTRACE_PARAMS);
+    assert.equal(invertAffineXor32(encoded, BITCOIN_CARRYTRACE_PARAMS), value);
+  }
+});
+
+test('20 sequential Bitcoin header words pass B/P/D/V and restore all 80 bytes', () => {
+  const receipt = admitBitcoinHeaderCarrytrace(BITCOIN_GENESIS_HEADER);
+  assert.equal(receipt.decision, 'ADMIT');
+  assert.deepEqual(receipt.gates, { B: true, P: true, D: true, V: true });
+  assert.equal(receipt.wordCount, 20);
+  assert.equal(receipt.nonceWordIndex, 19);
+  assert.deepEqual(receipt.processedWordIndices, Array.from({ length: 20 }, (_, i) => i));
+  assert.equal(receipt.verification.passedWords, 20);
+  assert.equal(receipt.verification.failedWords, 0);
+  assert.equal(receipt.verification.passedKnownAnswerSamples, 5);
+  assert.equal(receipt.verification.failedKnownAnswerSamples, 0);
+  assert.equal(receipt.verification.headerBytesMatch, true);
+  assert.equal(receipt.reconstructedHeaderHex, BITCOIN_GENESIS_HEADER);
+});
+
+test('Bitcoin header CARRYTRACE rejects malformed or truncated headers', () => {
+  const receipt = admitBitcoinHeaderCarrytrace(BITCOIN_GENESIS_HEADER.slice(2));
+  assert.equal(receipt.decision, 'DENY');
+  assert.deepEqual(receipt.gates, { B: false, P: false, D: false, V: false });
+});
+
