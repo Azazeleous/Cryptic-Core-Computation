@@ -15,7 +15,8 @@
     "mcp:browser": "node server/index.js",
     "check": "node --check server/index.js",
     "test:adam": "node --import tsx --test tests/adam-evidence-bridge.test.ts",
-    "test:carrytrace": "node --import tsx --test tests/carrytrace-inverse.test.ts"
+    "test:carrytrace": "node --import tsx --test tests/carrytrace-inverse.test.ts",
+    "test:sha256-round-reversal": "node --import tsx --test tests/sha256-round-reversal.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.10.0",
