@@ -3968,6 +3968,22 @@ async function startServer() {
       rejectReason = `INSUFFICIENT_ZERO_BITS (${actualZeroBits} < ${requiredBits})`;
     }
 
+    // Every path into this evaluator (HTTP, WebSocket Stratum, and internal
+    // worker paths) must pass the same inverse credence after SHA-256d,
+    // target, nonce and difficulty checks. Legacy UTF-8 pseudo-headers have no
+    // canonical 80-byte header and therefore cannot be admitted.
+    let carrytraceAdmission: ReturnType<typeof admitBitcoinHeaderCarrytrace> | null = null;
+    if (rejectReason === null) {
+      if (!proof.resolvedHeaderHex) {
+        rejectReason = 'CANONICAL_80_BYTE_BITCOIN_HEADER_REQUIRED';
+      } else {
+        carrytraceAdmission = admitBitcoinHeaderCarrytrace(proof.resolvedHeaderHex);
+        if (!carrytraceAdmission.admitted) {
+          rejectReason = 'CARRYTRACE_ADMISSION_FAILED';
+        }
+      }
+    }
+
     const validShare = rejectReason === null;
 
     stratumSharesSubmitted++;
@@ -4004,6 +4020,7 @@ async function startServer() {
       blockHash: recomputedHash,
       targetHex: hasValidTarget ? requestedTarget : null,
       meetsTarget: hasValidTarget ? meetsTarget : null,
+      carrytraceAdmission,
       timestamp: shareTimestamp,
       reward: validShare ? `${poolBonusTau.toFixed(4)} τ` : '0.0000 τ',
       poolBonusTau,
@@ -4060,21 +4077,8 @@ async function startServer() {
       return;
     }
 
-    // The server independently repeats the 20-word inverse admission. The
-    // worker-supplied receipt is evidence only and is never trusted as a verdict.
-    const carrytraceAdmission = admitBitcoinHeaderCarrytrace(powVerification.headerHex || '');
-    if (!carrytraceAdmission.admitted) {
-      res.status(400).json({
-        ok: false,
-        method: 'mining.submit',
-        accepted: false,
-        reason: 'CARRYTRACE_ADMISSION_FAILED',
-        verification: powVerification,
-        carrytraceAdmission,
-      });
-      return;
-    }
-
+    // evaluateStratumShare independently repeats SHA-256d, target and
+    // CARRYTRACE checks. This keeps HTTP and WebSocket submission paths aligned.
     const evalResult = evaluateStratumShare({
       nonce: powVerification.nonce,
       headerPrefix: powVerification.headerPrefix,
@@ -4088,7 +4092,6 @@ async function startServer() {
       ok: evalResult.validShare,
       method: 'mining.submit',
       verification: powVerification,
-      carrytraceAdmission,
       ...evalResult,
     });
   });
