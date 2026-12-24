@@ -81,6 +81,8 @@ function isUint(value) {
 }
 
 export async function verifyCoinChain() {
+  // Run the full local database consistency probe before taking a stable tip snapshot.
+  const localVerifyChain = await rpc('verifychain', [4, 0], 900000) === true;
   const info = await rpc('getblockchaininfo');
   const checks = {
     mainnet: info?.chain === 'main',
@@ -90,6 +92,7 @@ export async function verifyCoinChain() {
     fully_synced: isUint(info?.blocks) && isUint(info?.headers) &&
       info.initialblockdownload === false && info.blocks === info.headers,
     best_hash_well_formed: HASH_RE.test(String(info?.bestblockhash || '')),
+    full_local_verifychain: localVerifyChain,
   };
 
   if (!checks.block_count_well_formed || !checks.best_hash_well_formed) {
@@ -128,7 +131,6 @@ export async function verifyCoinChain() {
       checks.parent_chainwork_well_formed &&
       BigInt('0x' + tip.chainwork) > BigInt('0x' + parent.chainwork);
   } else {
-    parent = null;
     checks.parent_link = tip?.height === 0;
     checks.parent_chainwork_well_formed = tip?.height === 0;
     checks.chainwork_increases = tip?.height === 0;
@@ -143,10 +145,54 @@ export async function verifyCoinChain() {
     activeTips[0].hash === info.bestblockhash &&
     activeTips[0].height === tip.height;
 
-  // Full local block-index / undo-data consistency check. This is still the
-  // node's own validation report, not a substitute for a separately operated
-  // node or external consensus review.
-  checks.full_local_verifychain = await rpc('verifychain', [4, 0], 900000) === true;
+  const template = await rpc('getblocktemplate', [{ rules: ['segwit'] }], 30000);
+  const afterTemplateInfo = await rpc('getblockchaininfo');
+  const txs = Array.isArray(template?.transactions) ? template.transactions : [];
+  const txsWellFormed = txs.every((tx) =>
+    HASH_RE.test(String(tx?.txid || '')) &&
+    HASH_RE.test(String(tx?.hash || '')) &&
+    /^[0-9a-f]+$/i.test(String(tx?.data || '')) &&
+    isUint(tx?.fee),
+  );
+  const fees = txs.reduce((sum, tx) => sum + BigInt(isUint(tx?.fee) ? tx.fee : 0), 0n);
+  const halvings = Math.floor(Number(template?.height) / 210000);
+  const subsidy = halvings >= 64 ? 0n : (50n * 100000000n) >> BigInt(halvings);
+  const expectedCoinbaseValue = subsidy + fees;
+  const coinbaseValueValid = isUint(template?.coinbasevalue) &&
+    BigInt(template.coinbasevalue) === expectedCoinbaseValue;
+  const targetHex = String(template?.target || '').toLowerCase();
+  const bitsHex = String(template?.bits || '').toLowerCase();
+  const compact = /^[0-9a-f]{8}$/.test(bitsHex) ? Number.parseInt(bitsHex, 16) >>> 0 : 0;
+  const exponent = compact >>> 24;
+  const mantissa = compact & 0x007fffff;
+  const negative = (compact & 0x00800000) !== 0;
+  let compactTarget = 0n;
+  if (!negative && mantissa > 0 && exponent > 0) {
+    compactTarget = BigInt(mantissa);
+    compactTarget = exponent <= 3
+      ? compactTarget >> BigInt(8 * (3 - exponent))
+      : compactTarget << BigInt(8 * (exponent - 3));
+  }
+  const compactTargetHex = compactTarget > 0n && compactTarget < (1n << 256n)
+    ? compactTarget.toString(16).padStart(64, '0')
+    : '';
+  checks.mining_template_height_follows_tip = isUint(template?.height) &&
+    template.height === info.blocks;
+  checks.mining_template_parent_matches_tip = template?.previousblockhash === afterTemplateInfo?.bestblockhash;
+  checks.mining_template_tip_stable = afterTemplateInfo?.bestblockhash === info.bestblockhash &&
+    afterTemplateInfo?.blocks === info.blocks;
+  checks.mining_template_bits_well_formed = /^[0-9a-f]{8}$/.test(bitsHex);
+  checks.mining_template_target_well_formed = HASH_RE.test(targetHex);
+  checks.mining_template_target_matches_compact_bits = Boolean(compactTargetHex) &&
+    targetHex === compactTargetHex;
+  checks.mining_template_coinbase_value_valid = coinbaseValueValid;
+  checks.mining_template_transactions_well_formed = txsWellFormed;
+  checks.mining_template_segwit_rule_present = Array.isArray(template?.rules) &&
+    template.rules.includes('segwit');
+  checks.mining_template_time_window_valid = isUint(template?.curtime) &&
+    isUint(template?.mintime) && template.curtime >= template.mintime;
+  checks.mining_template_longpoll_available = typeof template?.longpollid === 'string' &&
+    template.longpollid.length > 0;
 
   const passed = Object.values(checks).every(Boolean);
   return {
@@ -158,13 +204,23 @@ export async function verifyCoinChain() {
     genesis_block_hash: genesisHash,
     chainwork: tip.chainwork,
     previous_block_hash: tip.previousblockhash ?? null,
-    local_verifychain: checks.full_local_verifychain,
+    local_verifychain: localVerifyChain,
+    mining_template: {
+      height: template?.height ?? null,
+      previousblockhash: template?.previousblockhash ?? null,
+      bits: template?.bits ?? null,
+      target: template?.target ?? null,
+      coinbasevalue: template?.coinbasevalue ?? null,
+      transaction_count: txs.length,
+      witness_commitment_present: typeof template?.default_witness_commitment === 'string',
+      curtime: template?.curtime ?? null,
+      mintime: template?.mintime ?? null,
+    },
     checks,
     observed_at: new Date().toISOString(),
     evidence_source: 'live Bitcoin Core JSON-RPC',
   };
 }
-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const result = await verifyCoinChain();
