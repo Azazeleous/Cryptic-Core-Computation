@@ -1,3 +1,4 @@
+import { verifyBitcoinPowShare } from '../src/powWorkerManager.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -129,5 +130,45 @@ test('Bitcoin header CARRYTRACE rejects malformed or truncated headers', () => {
   const receipt = admitBitcoinHeaderCarrytrace(BITCOIN_GENESIS_HEADER.slice(2));
   assert.equal(receipt.decision, 'DENY');
   assert.deepEqual(receipt.gates, { B: false, P: false, D: false, V: false });
+});
+
+test('known Bitcoin genesis proof passes SHA-256d target verification then CARRYTRACE admission', () => {
+  const genesisHash = '000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f';
+  const diffOneTarget = '00000000ffff0000000000000000000000000000000000000000000000000000';
+  const prefix76 = BITCOIN_GENESIS_HEADER.slice(0, 152);
+  const proof = verifyBitcoinPowShare({
+    solved: true,
+    nonce: 2083236893,
+    hash: genesisHash,
+    headerHex: BITCOIN_GENESIS_HEADER,
+    headerTemplate: prefix76,
+    zeroBits: 32,
+    algorithm: 'bitcoin-sha256d',
+  }, 1, diffOneTarget);
+
+  assert.equal(proof.valid, true);
+  assert.equal(proof.blockHash, genesisHash);
+  const admission = admitBitcoinHeaderCarrytrace(proof.headerHex || '');
+  assert.equal(admission.decision, 'ADMIT');
+  assert.deepEqual(admission.gates, { B: true, P: true, D: true, V: true });
+});
+
+test('Bitcoin share verifier rejects malformed and unsatisfied targets', () => {
+  const genesisHash = '000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f';
+  const prefix76 = BITCOIN_GENESIS_HEADER.slice(0, 152);
+  const input = {
+    solved: true,
+    nonce: 2083236893,
+    hash: genesisHash,
+    headerHex: BITCOIN_GENESIS_HEADER,
+    headerTemplate: prefix76,
+    zeroBits: 32,
+    algorithm: 'bitcoin-sha256d' as const,
+  };
+  assert.equal(verifyBitcoinPowShare(input, 1, 'not-a-target').reason, 'INVALID_TARGET_HEX');
+  assert.equal(
+    verifyBitcoinPowShare(input, 1, '0000000000000000000000000000000000000000000000000000000000000001').reason,
+    'HASH_ABOVE_TARGET',
+  );
 });
 
