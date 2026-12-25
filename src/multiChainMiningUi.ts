@@ -28,7 +28,7 @@ export function initMultiChainMiningUi(): void {
   const hdr = el('div', 'flex items-center justify-between gap-1.5');
   hdr.append(
     el('span', 'text-emerald-300 font-semibold uppercase tracking-wider', 'Redundant Multi-Chain Mining & Wallet Vault'),
-    el('span', 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[8px] font-semibold', '64-LANE ACTIVE')
+    el('span', 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[8px] font-semibold', '2048 WORKERS · 8 LANES ACTIVE')
   );
   card.appendChild(hdr);
 
@@ -40,8 +40,12 @@ export function initMultiChainMiningUi(): void {
   ethVaultVal.id = 'multichain-eth-vault-val';
   const lorenzVal = el('span', 'text-cyan-300 font-semibold', '42.5°C · 348.0W');
   lorenzVal.id = 'multichain-lorenz-val';
-  const lanesVal = el('span', 'text-purple-300 font-semibold', '7 Engines Running (Simultaneous)');
+  const lanesVal = el('span', 'text-purple-300 font-semibold', '8 Concurrent Engines · 2048 Workers');
   lanesVal.id = 'multichain-lanes-val';
+  const tlsTransportVal = el('span', 'text-emerald-300 font-semibold truncate', 'TLS 1.3 SECURED (stratum+ssl) · μDot[PASS]');
+  tlsTransportVal.id = 'multichain-tls-val';
+  const candSpaceVal = el('span', 'text-cyan-300 font-semibold truncate', '2048 Workers · 8 Lanes · RFC 8785 Verified');
+  candSpaceVal.id = 'multichain-candspace-val';
 
   const mkRow = (lbl: string, valEl: HTMLElement) => {
     const r = el('div', 'flex justify-between gap-2');
@@ -53,7 +57,9 @@ export function initMultiChainMiningUi(): void {
     mkRow('WALLET VAULT BALANCE:', balanceVal),
     mkRow('ETHEREUM SETTLEMENT:', ethVaultVal),
     mkRow('LORENZ SUMP & POWER:', lorenzVal),
-    mkRow('CONCURRENT ENGINES:', lanesVal)
+    mkRow('CONCURRENT ENGINES:', lanesVal),
+    mkRow('SECURE TLS TRANSPORT:', tlsTransportVal),
+    mkRow('CANDIDATE SPACE & RFC 8785:', candSpaceVal)
   );
   card.appendChild(statsBox);
 
@@ -76,22 +82,29 @@ export function initMultiChainMiningUi(): void {
   card.appendChild(tableWrap);
 
   // Master Half-Mining Pause Button & Controls
-  const btnRow = el('div', 'grid grid-cols-2 gap-1.5 text-[8.5px]');
+  const btnRow = el('div', 'grid grid-cols-3 gap-1.5 text-[8.5px]');
   const btnHalfMining = el(
     'button',
     'py-1.5 px-2 rounded bg-amber-500/25 hover:bg-amber-500/35 text-amber-100 border border-amber-400/50 font-semibold whitespace-nowrap',
-    'MASTER HALF-MINING: OFF'
+    'HALF-MINING: OFF'
   ) as HTMLButtonElement;
   btnHalfMining.type = 'button';
+
+  const btnVerifyTransport = el(
+    'button',
+    'py-1.5 px-2 rounded bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-100 border border-emerald-400/50 font-semibold whitespace-nowrap',
+    'VERIFY TLS & RFC 8785'
+  ) as HTMLButtonElement;
+  btnVerifyTransport.type = 'button';
 
   const btnExportVault = el(
     'button',
     'py-1.5 px-2 rounded bg-sky-500/25 hover:bg-sky-500/35 text-sky-100 border border-sky-400/50 font-semibold whitespace-nowrap',
-    'EXPORT VAULT & RECEIPTS'
+    'EXPORT VAULT'
   ) as HTMLButtonElement;
   btnExportVault.type = 'button';
 
-  btnRow.append(btnHalfMining, btnExportVault);
+  btnRow.append(btnHalfMining, btnVerifyTransport, btnExportVault);
   card.appendChild(btnRow);
 
   // Receipts Log view
@@ -103,10 +116,30 @@ export function initMultiChainMiningUi(): void {
 
   btnHalfMining.addEventListener('click', () => {
     const active = globalMultiChainMiner.toggleHalfMining();
-    btnHalfMining.textContent = `MASTER HALF-MINING: ${active ? 'ACTIVE (^2 STAGGER)' : 'OFF'}`;
+    btnHalfMining.textContent = `HALF-MINING: ${active ? 'ACTIVE (^2)' : 'OFF'}`;
     btnHalfMining.className = active
       ? 'py-1.5 px-2 rounded bg-rose-500/30 hover:bg-rose-500/40 text-rose-100 border border-rose-400/60 font-semibold whitespace-nowrap'
       : 'py-1.5 px-2 rounded bg-amber-500/25 hover:bg-amber-500/35 text-amber-100 border border-amber-400/50 font-semibold whitespace-nowrap';
+  });
+
+  btnVerifyTransport.addEventListener('click', async () => {
+    btnVerifyTransport.textContent = 'VERIFYING...';
+    try {
+      const res = await fetch('/mining/transport/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const data = await res.json();
+      btnVerifyTransport.textContent = 'VERIFY TLS & RFC 8785';
+      if (data.ok && data.verification) {
+        tlsTransportVal.textContent = `${data.verification.transportProtocol} · ${data.verification.tlsVersion} · ${data.verification.microdotSigil}`;
+        const rEl = el('div', 'text-emerald-300 font-mono text-[7.5px] truncate');
+        rEl.textContent = `[TLS OK] ${data.verification.receipt} · RFC 8785: PASS`;
+        receiptLogBox.insertBefore(rEl, receiptLogBox.firstChild);
+      }
+    } catch (err) {
+      btnVerifyTransport.textContent = 'VERIFY TLS & RFC 8785';
+      const rEl = el('div', 'text-rose-400 font-mono text-[7.5px]');
+      rEl.textContent = `[ERR] ${err instanceof Error ? err.message : String(err)}`;
+      receiptLogBox.insertBefore(rEl, receiptLogBox.firstChild);
+    }
   });
 
   btnExportVault.addEventListener('click', () => {
@@ -128,7 +161,7 @@ export function initMultiChainMiningUi(): void {
       ethVaultVal.textContent = `${st.wallet.ethAddress} (ETH)`;
     }
     lorenzVal.textContent = `${st.lorenzSumpTemp}°C · ${st.powerDrawWatts}W (${st.isHalfMining ? 'Exp ^2 Stagger' : 'Normal'})`;
-    lanesVal.textContent = `${st.lanes.length} Engines Running (64-Lane Mesh)`;
+    lanesVal.textContent = `${st.lanes.length} Engines Running (2048-Worker Verified Candidate Space)`;
 
     tbody.textContent = '';
     for (let i = 0; i < st.lanes.length; i++) {

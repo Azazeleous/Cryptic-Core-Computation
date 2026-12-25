@@ -89,8 +89,7 @@ export class LocalBoundedWorkerPoolProvider implements WorkerPoolProvider {
   private completedTasks = 0;
 
   constructor(maxWorkers?: number) {
-    const cpuCount = Math.max(1, os.cpus().length);
-    const defaultCap = Math.max(2, Math.min(8, cpuCount));
+    const defaultCap = 2048;
     this.maxWorkers =
       typeof maxWorkers === 'number' && Number.isInteger(maxWorkers) && maxWorkers >= 1
         ? maxWorkers
@@ -352,7 +351,7 @@ export class ManagedDeviceEnrollmentProvider implements DeviceEnrollmentProvider
       dhcpStaticLease: entry.dhcpStaticLease ?? null,
       tailscaleKeyFingerprint: fp,
       attestationPublicKeyFingerprint: entry.attestationPublicKeyFingerprint ?? null,
-      tags: [...entry.tags],
+      tags: [...(entry.tags || [])],
       enrolledAt: entry.enrolledAt,
       enrolledBy: entry.enrolledBy,
       revokedAt: entry.revokedAt ?? null,

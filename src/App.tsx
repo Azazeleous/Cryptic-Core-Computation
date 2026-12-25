@@ -15,6 +15,7 @@ import {
 import { SafeResponsiveChart } from './components/SafeResponsiveChart';
 import { PolymorphicAudioSpectrum4DRing } from './components/PolymorphicAudioSpectrum4DRing.tsx';
 import { SolDocumentCorpusPanel } from './components/SolDocumentCorpusPanel.tsx';
+import { FreeTierAiHubModal } from './components/FreeTierAiHubModal.tsx';
 
 interface HashRateSample {
   timeLabel: string;
@@ -369,6 +370,7 @@ export function StakeSourceBreakdownWidget() {
 
 export default function App() {
   const [solCorpusOpen, setSolCorpusOpen] = useState(false);
+  const [aiHubOpen, setAiHubOpen] = useState(false);
   const [solDocCount, setSolDocCount] = useState<number | null>(null);
 
   useEffect(() => {
@@ -386,9 +388,12 @@ export default function App() {
     }
 
     const onOpenSol = () => setSolCorpusOpen(true);
+    const onOpenAi = () => setAiHubOpen(true);
     window.addEventListener('gaia-open-sol-corpus', onOpenSol);
+    window.addEventListener('gaia-open-ai-hub', onOpenAi);
     return () => {
       window.removeEventListener('gaia-open-sol-corpus', onOpenSol);
+      window.removeEventListener('gaia-open-ai-hub', onOpenAi);
     };
   }, []);
 
@@ -397,11 +402,16 @@ export default function App() {
       <PolymorphicAudioSpectrum4DRing
         onOpenSolCorpus={() => setSolCorpusOpen(true)}
         solDocumentCount={solDocCount}
+        onOpenAiHub={() => setAiHubOpen(true)}
       />
       <SolDocumentCorpusPanel
         open={solCorpusOpen}
         onClose={() => setSolCorpusOpen(false)}
         onCorpusCountLoaded={setSolDocCount}
+      />
+      <FreeTierAiHubModal
+        open={aiHubOpen}
+        onClose={() => setAiHubOpen(false)}
       />
     </>
   );

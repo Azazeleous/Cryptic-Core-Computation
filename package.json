@@ -16,7 +16,8 @@
     "check": "node --check server/index.js",
     "test:adam": "node --import tsx --test tests/adam-evidence-bridge.test.ts",
     "test:carrytrace": "node --import tsx --test tests/carrytrace-inverse.test.ts",
-    "test:sha256-round-reversal": "node --import tsx --test tests/sha256-round-reversal.test.ts"
+    "test:sha256-round-reversal": "node --import tsx --test tests/sha256-round-reversal.test.ts",
+    "test:azazel": "node --import tsx --test tests/azazel-remembral-kernel.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.10.0",

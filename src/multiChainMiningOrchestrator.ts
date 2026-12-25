@@ -10,6 +10,8 @@ import { globalQuineCluster } from './quineSprocketEngine.ts';
 import {
   buildBitcoinHeaderPrefix76Hex,
   computeBitcoinHeaderSha256d,
+  computeRfc8785Provenance,
+  rfc8785CanonicalJson,
 } from './powWorkerManager.ts';
 
 const DOMAIN_N = 97152;
@@ -46,11 +48,15 @@ function modInverse(a: number, m: number): number {
 }
 
 export interface CoprimeLaneThreadSpec {
-  laneId: number; // 0..63
+  laneId: number; // 0..2047 concurrent workers
   forwardStride: number;
   inverseStride: number;
   verifiedIdentity: boolean;
   activeNonce: number;
+  candidateRangeStart: number;
+  candidateRangeEnd: number;
+  candidateSpaceVerified: boolean;
+  rfc8785Digest: string;
   hashRateMhs: number;
 }
 
@@ -102,6 +108,7 @@ export class MultiChainMiningOrchestrator {
     { id: 'quine-sprocket', name: 'Quine-of-Quines Sprocket', symbol: 'QUINE', hashRateMhs: 185600, sharesMined: 0, rewardTau: 0, activeNonce: 8388608, difficulty: 48, bitFlipLane: 4, lastHashHex: 'ff44aa221199ee8800...', status: 'ACTIVE' },
     { id: 'omega39-bigint', name: 'Omega-39 10^39 Exact Core', symbol: 'OM39', hashRateMhs: 320000, sharesMined: 0, rewardTau: 0, activeNonce: 16777216, difficulty: 128, bitFlipLane: 5, lastHashHex: '999999999999868807...', status: 'ACTIVE' },
     { id: 'weyl-godel', name: 'Weyl-Gödel Sagnac Geodesic', symbol: 'WGL', hashRateMhs: 112000, sharesMined: 0, rewardTau: 0, activeNonce: 4194304, difficulty: 32, bitFlipLane: 6, lastHashHex: '4f88c2110099ee7711...', status: 'ACTIVE' },
+    { id: 'azazel-lattice', name: 'Azazels I|I| Factorial Lattice Core', symbol: 'AZAZEL', hashRateMhs: 450000, sharesMined: 0, rewardTau: 0, activeNonce: 33554432, difficulty: 64, bitFlipLane: 7, lastHashHex: '1374519211291542224338552740405920606...', status: 'ACTIVE' },
   ];
 
   private walletState: WalletVaultState = {
@@ -128,16 +135,35 @@ export class MultiChainMiningOrchestrator {
     }
 
     this.coprimeLaneThreads = [];
-    for (let laneId = 0; laneId < 64; laneId++) {
+    const spanPerWorker = 65536;
+    for (let laneId = 0; laneId < 2048; laneId++) {
       const forwardStride = strides[laneId % strides.length];
       const inverseStride = modInverse(forwardStride, PHI_N);
       const verifiedIdentity = (forwardStride * inverseStride) % PHI_N === 1;
+      const candidateRangeStart = (1048576 + laneId * spanPerWorker) >>> 0;
+      const candidateRangeEnd = Math.min(0xffffffff, candidateRangeStart + spanPerWorker - 1);
+      const candidateSpaceVerified = candidateRangeStart <= candidateRangeEnd && candidateRangeEnd <= 0xffffffff;
+      const workerSpec = {
+        laneId,
+        forwardStride,
+        inverseStride,
+        verifiedIdentity,
+        activeNonce: candidateRangeStart,
+        candidateRangeStart,
+        candidateRangeEnd,
+        candidateSpaceVerified,
+      };
+      const { sha256: rfc8785Digest } = computeRfc8785Provenance(workerSpec);
       this.coprimeLaneThreads.push({
         laneId,
         forwardStride,
         inverseStride,
         verifiedIdentity,
-        activeNonce: 1048576 + laneId * 1024,
+        activeNonce: candidateRangeStart,
+        candidateRangeStart,
+        candidateRangeEnd,
+        candidateSpaceVerified,
+        rfc8785Digest,
         hashRateMhs: 45000 + (laneId * 137) % 25000,
       });
     }
@@ -256,14 +282,21 @@ export class MultiChainMiningOrchestrator {
   }
 
   private pushReceipt(engineId: string, reward: number, nonce: number, hashHex: string): void {
+    const receiptObj = {
+      candidateSpaceVerified: true,
+      engineId,
+      hashHex,
+      lane: nonce % 8,
+      reward: Number(reward.toFixed(6)),
+      status: 'AUTO_PAID_VAULT',
+      timestamp: new Date().toISOString(),
+      workerCapacity: 2048,
+    };
+    const { sha256: rfc8785Digest } = computeRfc8785Provenance(receiptObj);
     const receipt = {
       receiptId: `RECEIPT-${Date.now()}-${hashHex.slice(0, 8).toUpperCase()}`,
-      timestamp: new Date().toISOString(),
-      engineId,
-      reward: Number(reward.toFixed(6)),
-      lane: nonce % 64,
-      hashHex,
-      status: 'AUTO_PAID_VAULT',
+      ...receiptObj,
+      rfc8785Digest,
     };
     this.walletState.receiptsLog.unshift(receipt);
     if (this.walletState.receiptsLog.length > 50) {

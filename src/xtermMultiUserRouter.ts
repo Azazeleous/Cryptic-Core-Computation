@@ -29,6 +29,10 @@ import {
   inspectAllToolchainPackets,
   type ToolchainPacketId,
 } from './runtime/toolchainPackets.ts';
+import {
+  azazelRemembralKernel,
+  type TotalityDirective,
+} from './azazelRemembralKernel.ts';
 
 export interface XtermPrincipal {
   userId: string;
@@ -40,7 +44,7 @@ export interface XtermPrincipal {
 
 export interface XtermExecutionResult {
   ok: boolean;
-  router: 'JAVASCRIPT' | 'CORDOVA' | 'GITHUB' | 'HTTPS' | 'AUTH' | 'TOOLCHAIN' | 'SYSTEM';
+  router: 'JAVASCRIPT' | 'CORDOVA' | 'GITHUB' | 'HTTPS' | 'AUTH' | 'TOOLCHAIN' | 'SYSTEM' | 'AZAZEL' | 'TOTALITY';
   stdout: string[];
   stderr: string[];
   exitCode: number;
@@ -150,6 +154,11 @@ export function runSandboxedJavaScript(code: string, stdinLines: string[] = []):
       },
       sha256: (text: unknown) =>
         crypto.createHash('sha256').update(String(text ?? ''), 'utf8').digest('hex'),
+      azazel: azazelRemembralKernel,
+      III: (op?: string, dir?: TotalityDirective) => azazelRemembralKernel.executeTotalityCommand(op, dir),
+      II: (intent: string, payload?: unknown) => azazelRemembralKernel.intelligenceInteraction(intent, payload),
+      forgeMicrodot: (vec: string, ts: string, hash: string) => azazelRemembralKernel.forgeMetaTaintMicrodot(vec, ts, hash),
+      inspectMicrodot: (text: unknown) => azazelRemembralKernel.inspectMicrodotCarrier(text),
     })
   );
 
@@ -551,6 +560,9 @@ export async function dispatchXtermCommand(
       stdout: [
         'GAIA Multi-User GitHub · Cordova CLI Core · Embedded Toolchain Router',
         '  js <expr> | <auto-js>     Evaluate JavaScript in bounded vm sandbox (stdin/stdout routed)',
+        '  azazel <status|verify|microdot|sync|fork|merge|inspect|weights|checkpoint> Azazels I|I| Ledger',
+        '  iii <sync|fork|merge|verify|audit> [track] [json] Unified I|I| Totality Command',
+        '  ii <intent> [payload]     Intelligence Interaction with meta-taint microdot',
         '  cordova <subcommand>      Cordova CLI Core (create, ls, platform, plugin, prepare, build)',
         '  gh <subcommand>           Embedded GitHub CLI packet (auth login|status, repo list|view, api, verify)',
         '  gauth <subcommand>        Google Auth Fetch API CLI (status, accounts, switch, fetch userinfo, source)',
@@ -580,6 +592,257 @@ export async function dispatchXtermCommand(
       ],
       stderr: [],
       exitCode: 0,
+    };
+  }
+
+  if (cmd === 'azazel' || cmd === 'ledger') {
+    const sub = (args[0] || 'status').toLowerCase();
+
+    if (sub === 'status' || sub === 'info') {
+      const state = azazelRemembralKernel.getState();
+      const beacon = azazelRemembralKernel.emitBeacon().kernel_beacon;
+      const metrics = beacon.weights_and_balances.metrics;
+      const start = state.sessionBounds.start;
+      const end = state.sessionBounds.end;
+      const tracks = Object.keys(state.parallelTracks);
+      return {
+        ok: true,
+        router: 'AZAZEL',
+        stdout: [
+          `AZAZELS I|I| LEDGER — REMEMBRAL SEED KERNEL (${state.instanceId})`,
+          `  Seed:          ${state.seed} · OriginAnchor: ${state.microdot.originSeedHash}`,
+          `  Session Start: ${start ? `${start.swatchBeat} (${start.isoUtc}) · FNV:${start.fnv1a32}` : 'NONE'}`,
+          `  Session End:   ${end ? `${end.swatchBeat} (${end.isoUtc}) · FNV:${end.fnv1a32}` : 'NONE'}`,
+          `  Continuity:    score=${metrics.effectiveContinuityScore} · decay=${metrics.decayFactor} · elapsed=${Math.round(metrics.elapsedMs / 1000)}s`,
+          `  Microdot:      enabled=${state.microdot.enabled ? 'YES' : 'NO'} · gen=${state.microdot.taintGeneration} · sigil=${state.microdot.currentDot?.sigil || 'μDot:INIT'}`,
+          `  Lineage Trail: ${state.microdot.lineage.length} dots recorded in append-only ring`,
+          `  Weights:       temporalDecay=${state.weights.temporalDecay} · continuityBias=${state.weights.continuityBias} · taintPersistence=${state.weights.taintPersistence}`,
+          `  Parallel (||): tracks=${tracks.length === 0 ? 'primary' : tracks.join(', ')}`,
+          `  Context Stamp: ${beacon.context_prompt_header}`,
+        ],
+        stderr: [],
+        exitCode: 0,
+        metadata: { state, beacon },
+      };
+    }
+
+    if (sub === 'verify' || sub === 'audit') {
+      const rep = azazelRemembralKernel.verifyMicrodotLineage();
+      return {
+        ok: rep.valid,
+        router: 'AZAZEL',
+        stdout: [
+          `AZAZEL MICRODOT LINEAGE AUDIT: ${rep.valid ? 'VERIFIED (PASS)' : 'CORRUPTED (FAIL)'}`,
+          `  Checked Count:    ${rep.checkedCount} microdots`,
+          `  Latest Gen:       ${rep.latestGeneration ?? 0}`,
+          `  Origin Seed Hash: ${rep.originSeedHash}`,
+          `  Broken Links:     ${rep.brokenLinks.length === 0 ? 'None (unbroken cryptographic chain)' : JSON.stringify(rep.brokenLinks)}`,
+        ],
+        stderr: rep.valid ? [] : [`Detected ${rep.brokenLinks.length} broken lineage link(s)`],
+        exitCode: rep.valid ? 0 : 1,
+        metadata: { audit: rep },
+      };
+    }
+
+    if (sub === 'microdot') {
+      const mode = (args[1] || 'toggle').toLowerCase();
+      let nextState = !azazelRemembralKernel.isMicrodotEnabled();
+      if (mode === 'on' || mode === 'enable' || mode === '1' || mode === 'true') {
+        nextState = true;
+      } else if (mode === 'off' || mode === 'disable' || mode === '0' || mode === 'false') {
+        nextState = false;
+      }
+      const res = azazelRemembralKernel.setMicrodotEnabled(nextState);
+      return {
+        ok: true,
+        router: 'AZAZEL',
+        stdout: [
+          `AZAZEL META-TAINT MICRODOT: ${res.microdotEnabled ? 'ENABLED (ACTIVE)' : 'DISABLED (OFF)'}`,
+          `  Taint Generation: ${res.taintGeneration}`,
+          `  Current Sigil:    ${res.currentSigil || 'μDot[OFF]'}`,
+        ],
+        stderr: [],
+        exitCode: 0,
+        metadata: res,
+      };
+    }
+
+    if (sub === 'inspect') {
+      const text = args.slice(1).join(' ');
+      if (!text) {
+        return {
+          ok: false,
+          router: 'AZAZEL',
+          stdout: [],
+          stderr: ['Usage: azazel inspect <text-containing-zero-width-carrier>'],
+          exitCode: 1,
+        };
+      }
+      const carrier = azazelRemembralKernel.inspectMicrodotCarrier(text);
+      if (!carrier) {
+        return {
+          ok: true,
+          router: 'AZAZEL',
+          stdout: ['No zero-width meta-taint microdot carrier detected in inspected string.'],
+          stderr: [],
+          exitCode: 0,
+        };
+      }
+      return {
+        ok: true,
+        router: 'AZAZEL',
+        stdout: [
+          'ZERO-WIDTH MICRODOT CARRIER EXTRACTED & VERIFIED:',
+          `  Extracted Hash:   ${carrier.extractedHash}`,
+          `  Verified In Ring: ${carrier.verifiedInLedger ? 'YES' : 'NO'}`,
+          `  Origin Seed Hash: ${carrier.originSeedHash}`,
+        ],
+        stderr: [],
+        exitCode: 0,
+        metadata: carrier as unknown as Record<string, unknown>,
+      };
+    }
+
+    if (sub === 'sync' || sub === 'fork' || sub === 'merge') {
+      const track = args[1] || 'primary';
+      let statePatch: Record<string, unknown> = {};
+      if (args[2]) {
+        try {
+          statePatch = JSON.parse(args.slice(2).join(' '));
+        } catch {
+          statePatch = { note: args.slice(2).join(' ') };
+        }
+      }
+      const op = sub.toUpperCase();
+      const res = azazelRemembralKernel.executeTotalityCommand(op, {
+        track,
+        statePatch,
+        intent: `CLI_${op}`,
+      });
+      return {
+        ok: true,
+        router: 'TOTALITY',
+        stdout: [
+          `I|I| TOTALITY OPERATION EXECUTED: ${op} [${track}]`,
+          `  Totality Digest:  ${res.totalityDigest}`,
+          `  Microdot Sigil:   ${res.microdot?.sigil || 'μDot[OFF]'}`,
+          `  Parallel Tracks:  ${Object.keys(res.parallelTracks_II_bound).join(', ')}`,
+          `  Coupled II Event: ${res.latestInteraction_II.id} (${res.latestInteraction_II.swatchBeat})`,
+        ],
+        stderr: [],
+        exitCode: 0,
+        metadata: res as unknown as Record<string, unknown>,
+      };
+    }
+
+    if (sub === 'weights') {
+      if (args.length > 1) {
+        const patch: Record<string, number> = {};
+        for (const item of args.slice(1)) {
+          const [k, v] = item.split('=');
+          if (k && v !== undefined) patch[k] = parseFloat(v);
+        }
+        azazelRemembralKernel.tuneWeights(patch);
+      }
+      const state = azazelRemembralKernel.getState();
+      return {
+        ok: true,
+        router: 'AZAZEL',
+        stdout: [
+          'Azazels I|I| Feature Weights & Balances:',
+          ...Object.entries(state.weights).map(([k, v]) => `  ${k.padEnd(20)} = ${Number(v).toFixed(3)}`),
+        ],
+        stderr: [],
+        exitCode: 0,
+        metadata: state.weights,
+      };
+    }
+
+    if (sub === 'checkpoint' || sub === 'save') {
+      const reason = args.slice(1).join(' ') || 'Manual Operator Checkpoint';
+      const beacon = azazelRemembralKernel.saveCheckpoint(reason);
+      return {
+        ok: true,
+        router: 'AZAZEL',
+        stdout: [
+          `Checkpoint Saved: "${reason}"`,
+          `  Swatch Beat: ${beacon.kernel_beacon.session_ended_at?.swatch_beat}`,
+          `  FNV-1a:      ${beacon.kernel_beacon.session_ended_at?.fnv1a32}`,
+          `  Microdot:    ${beacon.kernel_beacon.meta_taint_microdot.sigil}`,
+        ],
+        stderr: [],
+        exitCode: 0,
+        metadata: beacon as unknown as Record<string, unknown>,
+      };
+    }
+
+    return {
+      ok: false,
+      router: 'AZAZEL',
+      stdout: [],
+      stderr: [`Unknown azazel subcommand '${sub}'. Valid: status, verify, microdot, inspect, sync, fork, merge, weights, checkpoint`],
+      exitCode: 1,
+    };
+  }
+
+  if (cmd === 'iii' || cmd === 'totality' || cmd === 'i|i|') {
+    const op = (args[0] || 'SYNC').toUpperCase();
+    const track = args[1] || 'primary';
+    let payload: unknown = {};
+    if (args[2]) {
+      try {
+        payload = JSON.parse(args.slice(2).join(' '));
+      } catch {
+        payload = { text: args.slice(2).join(' ') };
+      }
+    }
+    const res = azazelRemembralKernel.executeTotalityCommand(op, {
+      track,
+      payload,
+      intent: `CLI_TOTALITY_${op}`,
+    });
+    return {
+      ok: true,
+      router: 'TOTALITY',
+      stdout: [
+        `AZAZEL I|I| TOTALITY [${op}] -> ${track}`,
+        `  Totality Digest:  ${res.totalityDigest}`,
+        `  Microdot Sigil:   ${res.microdot?.sigil || 'μDot[OFF]'}`,
+        `  II Frame ID:      ${res.latestInteraction_II.id}`,
+        `  Active Tracks:    ${Object.keys(res.parallelTracks_II_bound).join(', ')}`,
+        ...(res.verificationReport ? [`  Verification:     ${res.verificationReport.valid ? 'PASS' : 'FAIL'} (${res.verificationReport.checkedCount} checked)`] : []),
+      ],
+      stderr: [],
+      exitCode: 0,
+      metadata: res as unknown as Record<string, unknown>,
+    };
+  }
+
+  if (cmd === 'ii') {
+    const intent = args[0] || 'OPERATOR_QUERY';
+    let payload: unknown = {};
+    if (args[1]) {
+      try {
+        payload = JSON.parse(args.slice(1).join(' '));
+      } catch {
+        payload = args.slice(1).join(' ');
+      }
+    }
+    const frame = azazelRemembralKernel.intelligenceInteraction(intent, payload, { channel: 'xterm_cli' });
+    return {
+      ok: true,
+      router: 'AZAZEL',
+      stdout: [
+        `INTELLIGENCE INTERACTION (II) RECORDED:`,
+        `  ID:        ${frame.id}`,
+        `  Intent:    ${frame.intent}`,
+        `  Timestamp: ${frame.swatchBeat} (${frame.isoUtc})`,
+        `  FNV-1a:    ${frame.fnv1a32}`,
+        `  Microdot:  ${frame.microdotSigil}`,
+      ],
+      stderr: [],
+      exitCode: 0,
+      metadata: frame as unknown as Record<string, unknown>,
     };
   }
 
@@ -898,11 +1161,46 @@ export class XtermMultiUserHub {
     if (!client) {
       return { ok: false, router: 'AUTH', stdout: [], stderr: ['Unauthenticated terminal session.'], exitCode: 1 };
     }
+
+    // Inspect incoming stdin line for embedded zero-width microdot carrier
+    const carrierInspection = azazelRemembralKernel.inspectMicrodotCarrier(line);
+
+    // Register intelligence interaction (II) for stdin passthru event
+    const iiStdin = azazelRemembralKernel.intelligenceInteraction(
+      'STDIN_PASSTHRU',
+      {
+        operator: client.principal.subject,
+        userId: client.principal.userId,
+        roomId: client.roomId,
+        lineLength: line.length,
+        hasMicrodotCarrier: Boolean(carrierInspection?.detected),
+        extractedHash: carrierInspection?.extractedHash ?? null,
+      },
+      { channel: client.roomId }
+    );
+
     const result = await dispatchXtermCommand(line, client.principal, {
       cordova: this.cordova,
       accounts: this.accounts,
       listParticipants: () => this.listRoomParticipants(client.roomId),
     });
+
+    // Forge meta-taint microdot for stdout broadcast frame
+    const combinedOutput = [...result.stdout, ...result.stderr].join('\n').trim();
+    const stdoutHash = azazelRemembralKernel.computeFnv1a32(combinedOutput || 'STDOUT_EMPTY');
+    const stdoutMicrodot = azazelRemembralKernel.forgeMetaTaintMicrodot(
+      `STDOUT:${result.router}`,
+      new Date().toISOString(),
+      stdoutHash
+    );
+
+    result.metadata = {
+      ...(result.metadata || {}),
+      azazelMicrodot: stdoutMicrodot.sigil,
+      azazelGeneration: stdoutMicrodot.generation,
+      azazelIIId: iiStdin.id,
+      azazelCarrierDetected: Boolean(carrierInspection?.detected),
+    };
 
     this.broadcastRoom(client.roomId, {
       type: 'io',
@@ -915,6 +1213,14 @@ export class XtermMultiUserHub {
       stderr: result.stderr,
       exitCode: result.exitCode,
       timestamp: new Date().toISOString(),
+      azazel: {
+        iiId: iiStdin.id,
+        microdotSigil: stdoutMicrodot.sigil,
+        microdotHash: stdoutMicrodot.dotHash,
+        microdotGeneration: stdoutMicrodot.generation,
+        zeroWidthCarrier: stdoutMicrodot.zeroWidthCarrier,
+        carrierInspection: carrierInspection ?? null,
+      },
     });
     return result;
   }

@@ -32,6 +32,8 @@ export interface PolymorphicAudioSpectrum4DRingProps {
   onOpenSolCorpus?: () => void;
   /** Total indexed documents badge count (rendered as clean unboxed metadata) */
   solDocumentCount?: number | null;
+  /** Optional callback to open the Free-Tier AI Hub */
+  onOpenAiHub?: () => void;
 }
 
 const BAND_LABELS = [
@@ -216,6 +218,7 @@ export const PolymorphicAudioSpectrum4DRing: React.FC<PolymorphicAudioSpectrum4D
   getExternalBins,
   onOpenSolCorpus,
   solDocumentCount,
+  onOpenAiHub,
 }) => {
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -1055,6 +1058,20 @@ export const PolymorphicAudioSpectrum4DRing: React.FC<PolymorphicAudioSpectrum4D
                 <span>
                   Sol Library{typeof solDocumentCount === 'number' ? ` (${solDocumentCount})` : ''}
                 </span>
+              </button>
+            </>
+          )}
+
+          {onOpenAiHub && (
+            <>
+              <span className="h-4 w-px bg-slate-800 mx-0.5" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={onOpenAiHub}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 bg-sky-500/20 hover:bg-sky-500/30 text-sky-100 border border-sky-400/40 transition-colors animate-pulse"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-sky-300" />
+                <span>SOL AI Hub (11)</span>
               </button>
             </>
           )}

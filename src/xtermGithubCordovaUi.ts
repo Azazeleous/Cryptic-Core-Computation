@@ -306,6 +306,8 @@ export function initXtermGithubCordovaUi(): void {
   const quickRow = el('div', 'flex flex-wrap gap-1');
   const quickCommands = [
     { label: 'toolchain', cmd: 'toolchain' },
+    { label: 'azazel status', cmd: 'azazel status' },
+    { label: 'iii verify', cmd: 'iii verify' },
     { label: 'gh auth status', cmd: 'gh auth status' },
     { label: 'gauth status', cmd: 'gauth status' },
     { label: 'node --version', cmd: 'node --version' },
