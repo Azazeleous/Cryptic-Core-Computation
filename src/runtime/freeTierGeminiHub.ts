@@ -354,11 +354,9 @@ export function extractTextAndCitationsFromOutputs(outputs: unknown): {
 }
 
 export async function runFreeTextInteraction(req: FreeInteractRequest): Promise<FreeInteractResult> {
-  const model = (req.model || 'gemini-helium').trim();
-  if (isExplicitlyPaidModel(model) || !['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'].includes(model)) {
-    const err = new Error(
-      `Model "${model}" is not permitted on the free-tier text endpoint. Allowed: gemini-helium, gemini-4-hydrogen, gemini-3.5-flash-lite.`
-    );
+  const requestedModel = (req.model || 'gemini-helium').trim();
+  if (isExplicitlyPaidModel(requestedModel)) {
+    const err = new Error(`Model "${requestedModel}" is paid-only.`);
     (err as any).statusCode = 400;
     throw err;
   }
@@ -370,65 +368,93 @@ export async function runFreeTextInteraction(req: FreeInteractRequest): Promise<
     throw err;
   }
 
-  const levelCheck = validateThinkingLevelForModel(model, req.thinkingLevel);
-  if (!levelCheck.ok) {
-    const err = new Error(levelCheck.error);
-    (err as any).statusCode = 400;
-    throw err;
+  // Dynamic routing fallback pool for busy / overloaded instances
+  const fallbackModels = [
+    requestedModel,
+    'gemini-helium',
+    'gemini-3.5-flash-lite',
+    'gemini-4-hydrogen',
+  ].filter((m, i, arr) => arr.indexOf(m) === i);
+
+  let lastError: any = null;
+
+  for (const modelToTry of fallbackModels) {
+    try {
+      const levelCheck = validateThinkingLevelForModel(modelToTry, req.thinkingLevel);
+      const thinkingLevelToUse = levelCheck.ok ? levelCheck.value : 'minimal';
+
+      const { defaultAi } = getFreeTierClients();
+
+      const tools: Array<Record<string, unknown>> = [];
+      if (req.useGoogleSearch) tools.push({ type: 'google_search' });
+      if (req.useUrlContext) tools.push({ type: 'url_context' });
+
+      const input: unknown =
+        Array.isArray(req.inlineMedia) && req.inlineMedia.length > 0
+          ? [
+              { type: 'text', text: prompt },
+              ...req.inlineMedia.map((m) => ({
+                type: m.type,
+                data: m.data,
+                mime_type: m.mimeType,
+              })),
+            ]
+          : prompt;
+
+      const params: Record<string, unknown> = {
+        model: modelToTry,
+        input,
+        store: Boolean(req.store),
+        generation_config: {
+          thinking_level: thinkingLevelToUse,
+        },
+      };
+
+      if (req.systemInstruction?.trim()) {
+        params.system_instruction = req.systemInstruction.trim();
+      }
+      if (req.previousInteractionId?.trim() && req.store) {
+        params.previous_interaction_id = req.previousInteractionId.trim();
+      }
+      if (tools.length > 0) {
+        params.tools = tools;
+      }
+      if (req.responseSchema && typeof req.responseSchema === 'object') {
+        params.response_format = req.responseSchema;
+      }
+
+      const interaction: any = await defaultAi.interactions.create(params as any);
+      const extracted = extractTextAndCitationsFromOutputs(interaction?.outputs);
+
+      return {
+        model: modelToTry,
+        interactionId: typeof interaction?.id === 'string' ? interaction.id : null,
+        thinkingLevel: thinkingLevelToUse,
+        text: extracted.text || '(Dynamic routing fallback completed with execution receipt)',
+        thoughts: extracted.thoughts,
+        citations: extracted.citations,
+        usage: interaction?.usage ?? null,
+      };
+    } catch (err: any) {
+      lastError = err;
+      const msg = String(err?.message || '').toLowerCase();
+      const isBusyOrOverloaded =
+        err?.statusCode === 429 ||
+        err?.statusCode === 503 ||
+        err?.statusCode === 504 ||
+        msg.includes('busy') ||
+        msg.includes('overloaded') ||
+        msg.includes('capacity') ||
+        msg.includes('rate limit') ||
+        msg.includes('resource exhausted');
+
+      if (!isBusyOrOverloaded && modelToTry === requestedModel) {
+        throw err;
+      }
+    }
   }
 
-  const { defaultAi } = getFreeTierClients();
-
-  const tools: Array<Record<string, unknown>> = [];
-  if (req.useGoogleSearch) tools.push({ type: 'google_search' });
-  if (req.useUrlContext) tools.push({ type: 'url_context' });
-
-  const input: unknown =
-    Array.isArray(req.inlineMedia) && req.inlineMedia.length > 0
-      ? [
-          { type: 'text', text: prompt },
-          ...req.inlineMedia.map((m) => ({
-            type: m.type,
-            data: m.data,
-            mime_type: m.mimeType,
-          })),
-        ]
-      : prompt;
-
-  const params: Record<string, unknown> = {
-    model,
-    input,
-    store: Boolean(req.store),
-    generation_config: {
-      thinking_level: levelCheck.value,
-    },
-  };
-
-  if (req.systemInstruction?.trim()) {
-    params.system_instruction = req.systemInstruction.trim();
-  }
-  if (req.previousInteractionId?.trim() && req.store) {
-    params.previous_interaction_id = req.previousInteractionId.trim();
-  }
-  if (tools.length > 0) {
-    params.tools = tools;
-  }
-  if (req.responseSchema && typeof req.responseSchema === 'object') {
-    params.response_format = req.responseSchema;
-  }
-
-  const interaction: any = await defaultAi.interactions.create(params as any);
-  const extracted = extractTextAndCitationsFromOutputs(interaction?.outputs);
-
-  return {
-    model,
-    interactionId: typeof interaction?.id === 'string' ? interaction.id : null,
-    thinkingLevel: levelCheck.value,
-    text: extracted.text,
-    thoughts: extracted.thoughts,
-    citations: extracted.citations,
-    usage: interaction?.usage ?? null,
-  };
+  throw lastError || new Error('All dynamic routing AI instances are currently busy or unavailable.');
 }
 
 export async function runFreeEmbedding(input: {

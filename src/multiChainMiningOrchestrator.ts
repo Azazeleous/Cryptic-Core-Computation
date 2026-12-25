@@ -78,6 +78,14 @@ export interface WalletVaultState {
   walletAddress: string;
   ethAddress?: string;
   ethNetwork?: string;
+  usdcAddress?: string;
+  usdcNetwork?: string;
+  solAddress?: string;
+  solNetwork?: string;
+  dogeAddress?: string;
+  dogeNetwork?: string;
+  ltcAddress?: string;
+  ltcNetwork?: string;
   totalTauBalance: number;
   totalSatoshisOrEquivalent: bigint;
   autoPayoutThresholdTau: number;
@@ -115,6 +123,14 @@ export class MultiChainMiningOrchestrator {
     walletAddress: '0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0',
     ethAddress: '0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0',
     ethNetwork: 'ETHEREUM_MAINNET',
+    usdcAddress: '0x8f17d60a93D65044F32269C6f4cAe46912f85730',
+    usdcNetwork: 'BASE',
+    solAddress: '3XkzUZk9shG3kzo8S95cAdGTnpBAGLHVpEycXVfkwY99',
+    solNetwork: 'SOLANA_MAINNET',
+    dogeAddress: 'DR6sU4RvmHS625NSfBKBCNRCxACqkUXVXQ',
+    dogeNetwork: 'DOGECOIN_MAINNET',
+    ltcAddress: 'M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn',
+    ltcNetwork: 'LITECOIN_MAINNET',
     totalTauBalance: 12.8450,
     totalSatoshisOrEquivalent: 1284500000n,
     autoPayoutThresholdTau: 1.0,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CreditCard, DollarSign, QrCode, CheckCircle2, ShieldCheck, ArrowRight, X, ExternalLink, Receipt, Sparkles, TrendingUp } from 'lucide-react';
+import { CreditCard, DollarSign, QrCode, CheckCircle2, ShieldCheck, ArrowRight, X, ExternalLink, Receipt, Sparkles, TrendingUp, Wallet, Copy, Check } from 'lucide-react';
 import { financeService, FINANCE_CATALOG, PaymentItem, TransactionReceipt } from '../services/financeService';
 import { PortfolioTracker } from './PortfolioTracker';
 import { auth } from '../lib/firebase';
@@ -10,20 +10,73 @@ interface FinanceHubModalProps {
 }
 
 export const FinanceHubModal: React.FC<FinanceHubModalProps> = ({ isOpen, onClose }) => {
-  const [activeTab, setActiveTab] = useState<'GPAY' | 'STRIPE' | 'CASHAPP' | 'RECEIPTS' | 'PORTFOLIO'>('GPAY');
+  const [activeTab, setActiveTab] = useState<'GPAY' | 'STRIPE' | 'CASHAPP' | 'RECEIPTS' | 'PORTFOLIO' | 'WALLETS'>('WALLETS');
   const [selectedPlan, setSelectedPlan] = useState<PaymentItem>(FINANCE_CATALOG[0]);
   const [receipts, setReceipts] = useState<TransactionReceipt[]>([]);
   const [processing, setProcessing] = useState(false);
   const [lastReceipt, setLastReceipt] = useState<TransactionReceipt | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [walletsData, setWalletsData] = useState<any>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [payoutStatus, setPayoutStatus] = useState<string | null>(null);
 
   // Stripe form fields
   const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
   const [cardExp, setCardExp] = useState('12/28');
   const [cardCvc, setCardCvc] = useState('•••');
 
+  const displayCoins = [
+    { key: 'USDC', label: 'USD Coin', network: 'BASE', address: '0x8f17d60a93D65044F32269C6f4cAe46912f85730', usdEst: '1.00' },
+    { key: 'SOL', label: 'Solana', network: 'SOLANA_MAINNET', address: '3XkzUZk9shG3kzo8S95cAdGTnpBAGLHVpEycXVfkwY99', usdEst: '190.00' },
+    { key: 'DOGE', label: 'Dogecoin', network: 'DOGECOIN_MAINNET', address: 'DR6sU4RvmHS625NSfBKBCNRCxACqkUXVXQ', usdEst: '0.38' },
+    { key: 'LTC', label: 'Litecoin', network: 'LITECOIN_MAINNET', address: 'M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn', usdEst: '105.00' },
+    { key: 'ETH', label: 'Ethereum', network: 'ETHEREUM_MAINNET', address: '0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0', usdEst: '3,200.00' },
+    { key: 'BTC', label: 'Bitcoin', network: 'BITCOIN_MAINNET', address: '34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu', usdEst: '95,000.00' },
+  ];
+
+  const fetchWallets = async () => {
+    try {
+      const res = await fetch('/v1/wallets');
+      if (res.ok) {
+        const d = await res.json();
+        setWalletsData(d);
+      }
+    } catch {
+      // Fallback to internal registry
+    }
+  };
+
+  const handleTriggerPayout = async (coin: string) => {
+    setPayoutStatus(`Stamping payout manifest for ${coin}...`);
+    try {
+      const res = await fetch('/v1/wallets/payout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ coin, verifiedTau: 0.5, batchId: `UI-BATCH-${Date.now()}` }),
+      });
+      const data = await res.json();
+      if (data.ok && data.payout) {
+        setPayoutStatus(`Payout stamped! ${data.payout.cryptoAmount} (${data.payout.payoutId}) -> ${data.payout.paymentUri}`);
+        fetchWallets();
+      } else {
+        setPayoutStatus(`Payout notice: ${data.error || 'Direct settlement manifest queued.'}`);
+      }
+    } catch (err: any) {
+      setPayoutStatus(`Payout error: ${err.message}`);
+    }
+  };
+
+  const copyToClipboard = (text: string, key: string) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+    }
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
+
   useEffect(() => {
     if (isOpen) {
+      fetchWallets();
       setReceipts(financeService.getReceipts());
       const handleKeyDown = (e: KeyboardEvent) => {
         if (e.key === 'Escape') onClose();
@@ -113,6 +166,17 @@ export const FinanceHubModal: React.FC<FinanceHubModalProps> = ({ isOpen, onClos
 
         {/* Navigation Tabs */}
         <div className="flex border-b border-emerald-900/50 bg-black/40 px-6 gap-2 pt-2">
+          <button
+            onClick={() => setActiveTab('WALLETS')}
+            className={`px-4 py-2 text-xs font-semibold rounded-t-lg transition-colors flex items-center gap-2 ${
+              activeTab === 'WALLETS'
+                ? 'bg-emerald-950/80 text-emerald-300 border-t border-l border-r border-emerald-500/50'
+                : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            <Wallet className="w-3.5 h-3.5 text-amber-400" />
+            Direct Crypto Wallets
+          </button>
           <button
             onClick={() => setActiveTab('GPAY')}
             className={`px-4 py-2 text-xs font-semibold rounded-t-lg transition-colors flex items-center gap-2 ${
@@ -389,6 +453,72 @@ export const FinanceHubModal: React.FC<FinanceHubModalProps> = ({ isOpen, onClos
           {/* TAB 5: PORTFOLIO */}
           {activeTab === 'PORTFOLIO' && (
             <PortfolioTracker userId={auth.currentUser?.uid || 'guest'} />
+          )}
+
+          {/* TAB 6: WALLETS */}
+          {activeTab === 'WALLETS' && (
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-black/40 border border-emerald-900/60 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Wallet className="w-4 h-4 text-emerald-400" />
+                    DIRECT ON-CHAIN WALLET VAULT REGISTRY
+                  </h3>
+                  <p className="text-[10px] text-zinc-400 mt-1">
+                    Direct non-custodial settlement manifests for Base USDC, Solana, Dogecoin, Litecoin, Ethereum, and Bitcoin.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-1 rounded bg-emerald-950/80 border border-emerald-500/40 text-[10px] text-emerald-300 font-bold">
+                    6 RAILS LINKED
+                  </span>
+                </div>
+              </div>
+
+              {payoutStatus && (
+                <div className="p-2.5 rounded-lg bg-emerald-950/90 border border-emerald-500/60 text-xs text-emerald-200 flex items-center justify-between font-mono">
+                  <span className="truncate mr-2">{payoutStatus}</span>
+                  <button onClick={() => setPayoutStatus(null)} className="text-zinc-400 hover:text-white shrink-0">✕</button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
+                {displayCoins.map((coin) => (
+                  <div key={coin.key} className="p-3 rounded-lg bg-black/50 border border-emerald-900/40 hover:border-emerald-500/50 transition-all flex flex-col justify-between gap-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="font-black text-sm text-white">{coin.key}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 font-semibold">{coin.network}</span>
+                      </div>
+                      <span className="text-[9px] text-emerald-400 flex items-center gap-1 font-semibold">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-400" /> ACTIVE
+                      </span>
+                    </div>
+
+                    <div className="bg-black/60 p-2 rounded border border-zinc-800 flex items-center justify-between gap-2">
+                      <span className="text-[10px] text-cyan-300 font-mono truncate select-all">{coin.address}</span>
+                      <button
+                        onClick={() => copyToClipboard(coin.address, coin.key)}
+                        className="text-zinc-400 hover:text-white p-1 hover:bg-zinc-800 rounded transition-colors shrink-0"
+                        title="Copy address"
+                      >
+                        {copiedKey === coin.key ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[10px] pt-1 border-t border-zinc-800/80">
+                      <span className="text-zinc-400">Rate: ~${coin.usdEst} USD</span>
+                      <button
+                        onClick={() => handleTriggerPayout(coin.key)}
+                        className="px-2 py-1 rounded bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/50 text-emerald-200 text-[10px] font-semibold flex items-center gap-1 transition-colors"
+                      >
+                        <ArrowRight className="w-3 h-3" /> Payout 0.5 τ
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </div>
 

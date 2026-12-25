@@ -38,6 +38,14 @@ export function initMultiChainMiningUi(): void {
   balanceVal.id = 'multichain-balance-val';
   const ethVaultVal = el('span', 'text-cyan-300 font-mono font-semibold truncate max-w-[200px]', '0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0 (ETH)');
   ethVaultVal.id = 'multichain-eth-vault-val';
+  const usdcBaseVal = el('span', 'text-blue-300 font-mono font-semibold truncate max-w-[200px]', '0x8f17d60a93D65044F32269C6f4cAe46912f85730 (BASE)');
+  usdcBaseVal.id = 'multichain-usdc-vault-val';
+  const solVaultVal = el('span', 'text-purple-300 font-mono font-semibold truncate max-w-[200px]', '3XkzUZk9shG3kzo8S95cAdGTnpBAGLHVpEycXVfkwY99 (SOL)');
+  solVaultVal.id = 'multichain-sol-vault-val';
+  const dogeVaultVal = el('span', 'text-yellow-300 font-mono font-semibold truncate max-w-[200px]', 'DR6sU4RvmHS625NSfBKBCNRCxACqkUXVXQ (DOGE)');
+  dogeVaultVal.id = 'multichain-doge-vault-val';
+  const ltcVaultVal = el('span', 'text-emerald-300 font-mono font-semibold truncate max-w-[200px]', 'M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn (LTC)');
+  ltcVaultVal.id = 'multichain-ltc-vault-val';
   const lorenzVal = el('span', 'text-cyan-300 font-semibold', '42.5°C · 348.0W');
   lorenzVal.id = 'multichain-lorenz-val';
   const lanesVal = el('span', 'text-purple-300 font-semibold', '8 Concurrent Engines · 2048 Workers');
@@ -56,6 +64,10 @@ export function initMultiChainMiningUi(): void {
   statsBox.append(
     mkRow('WALLET VAULT BALANCE:', balanceVal),
     mkRow('ETHEREUM SETTLEMENT:', ethVaultVal),
+    mkRow('USDC (BASE) SETTLEMENT:', usdcBaseVal),
+    mkRow('SOLANA MAINNET VAULT:', solVaultVal),
+    mkRow('DOGECOIN VAULT:', dogeVaultVal),
+    mkRow('LITECOIN MAINNET VAULT:', ltcVaultVal),
     mkRow('LORENZ SUMP & POWER:', lorenzVal),
     mkRow('CONCURRENT ENGINES:', lanesVal),
     mkRow('SECURE TLS TRANSPORT:', tlsTransportVal),
@@ -159,6 +171,18 @@ export function initMultiChainMiningUi(): void {
     balanceVal.textContent = `${st.wallet.totalTauBalance.toFixed(4)} τ`;
     if (st.wallet.ethAddress) {
       ethVaultVal.textContent = `${st.wallet.ethAddress} (ETH)`;
+    }
+    if (st.wallet.usdcAddress) {
+      usdcBaseVal.textContent = `${st.wallet.usdcAddress} (${st.wallet.usdcNetwork || 'BASE'})`;
+    }
+    if (st.wallet.solAddress) {
+      solVaultVal.textContent = `${st.wallet.solAddress} (${st.wallet.solNetwork || 'SOL'})`;
+    }
+    if (st.wallet.dogeAddress) {
+      dogeVaultVal.textContent = `${st.wallet.dogeAddress} (${st.wallet.dogeNetwork || 'DOGE'})`;
+    }
+    if (st.wallet.ltcAddress) {
+      ltcVaultVal.textContent = `${st.wallet.ltcAddress} (${st.wallet.ltcNetwork || 'LTC'})`;
     }
     lorenzVal.textContent = `${st.lorenzSumpTemp}°C · ${st.powerDrawWatts}W (${st.isHalfMining ? 'Exp ^2 Stagger' : 'Normal'})`;
     lanesVal.textContent = `${st.lanes.length} Engines Running (2048-Worker Verified Candidate Space)`;

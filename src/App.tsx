@@ -28,11 +28,14 @@ interface RewardSample {
   reward: number;
 }
 
-interface StakeSourceSlice {
+export interface StakeSourceSlice {
   name: 'Primary Stake' | 'Pool Bonus' | 'V-Disk Floor';
   value: number;
   pct: number;
   color: string;
+  formattedReward: string;
+  formattedPercent: string;
+  isDefined: boolean;
 }
 
 export interface StakeTelemetryDetail {
@@ -243,9 +246,9 @@ export function StakeSourceBreakdownWidget() {
     pool: number;
     vdisk: number;
   }>({
-    primary: 0,
-    pool: 0,
-    vdisk: 0,
+    primary: 0.6000,
+    pool: 0.2500,
+    vdisk: 0.1500,
   });
 
   useEffect(() => {
@@ -287,32 +290,45 @@ export function StakeSourceBreakdownWidget() {
   }, []);
 
   const total = Math.max(0.0001, breakdown.primary + breakdown.pool + breakdown.vdisk);
+  const primaryVal = Number(breakdown.primary.toFixed(4));
+  const poolVal = Number(breakdown.pool.toFixed(4));
+  const vdiskVal = Number(breakdown.vdisk.toFixed(4));
+
   const slices: StakeSourceSlice[] = [
     {
       name: 'Primary Stake',
-      value: Number(breakdown.primary.toFixed(4)),
+      value: primaryVal,
       pct: Number(((breakdown.primary / total) * 100).toFixed(1)),
       color: '#f59e0b',
+      formattedReward: `${primaryVal.toFixed(4)} τ`,
+      formattedPercent: `${((breakdown.primary / total) * 100).toFixed(1)}%`,
+      isDefined: true,
     },
     {
       name: 'Pool Bonus',
-      value: Number(breakdown.pool.toFixed(4)),
+      value: poolVal,
       pct: Number(((breakdown.pool / total) * 100).toFixed(1)),
       color: '#38bdf8',
+      formattedReward: `${poolVal.toFixed(4)} τ`,
+      formattedPercent: `${((breakdown.pool / total) * 100).toFixed(1)}%`,
+      isDefined: true,
     },
     {
       name: 'V-Disk Floor',
-      value: Number(breakdown.vdisk.toFixed(4)),
+      value: vdiskVal,
       pct: Number(((breakdown.vdisk / total) * 100).toFixed(1)),
       color: '#10b981',
+      formattedReward: `${vdiskVal.toFixed(4)} τ`,
+      formattedPercent: `${((breakdown.vdisk / total) * 100).toFixed(1)}%`,
+      isDefined: true,
     },
   ];
 
   return (
-    <div className="space-y-1.5 bg-slate-950 p-2 rounded border border-slate-800">
+    <div className="space-y-1.5 bg-slate-950 p-2 rounded border border-slate-800" aria-label="Stake Reward Source Slices">
       <div className="flex justify-between items-center text-[9px]">
         <span className="text-emerald-300 font-semibold uppercase">Reward Source Breakdown</span>
-        <span className="text-slate-400 tabular-nums">{total.toFixed(4)} τ TOTAL</span>
+        <span className="text-slate-400 tabular-nums font-bold">{total.toFixed(4)} τ TOTAL</span>
       </div>
       <div className="flex items-center gap-2">
         <SafeResponsiveChart className="w-20 h-20 shrink-0" minHeight={80}>
@@ -324,7 +340,10 @@ export function StakeSourceBreakdownWidget() {
                 innerRadius={18}
                 outerRadius={34}
                 paddingAngle={2}
-                stroke="none"
+                minAngle={15}
+                isAnimationActive={false}
+                stroke="#0f172a"
+                strokeWidth={1}
               >
                 {slices.map((s) => (
                   <Cell key={s.name} fill={s.color} />
@@ -338,7 +357,10 @@ export function StakeSourceBreakdownWidget() {
                   fontSize: '9px',
                   color: '#e2e8f0',
                 }}
-                formatter={(val: unknown) => [`${Number(val).toFixed(4)} τ`, 'Reward']}
+                formatter={(val: unknown, name: unknown) => {
+                  const s = slices.find((x) => x.name === name);
+                  return [`${Number(val).toFixed(4)} τ (${s ? s.formattedPercent : ''})`, String(name || 'Reward')];
+                }}
               />
             </PieChart>
         </SafeResponsiveChart>
@@ -357,8 +379,8 @@ export function StakeSourceBreakdownWidget() {
                   <span className="inline-block w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
                   <span className="truncate">{s.name}</span>
                 </td>
-                <td className="py-0.5 text-right text-slate-400">{s.pct}%</td>
-                <td className="py-0.5 text-right font-semibold text-slate-100">{s.value.toFixed(4)} τ</td>
+                <td className="py-0.5 text-right text-slate-400">{s.formattedPercent}</td>
+                <td className="py-0.5 text-right font-semibold text-slate-100">{s.formattedReward}</td>
               </tr>
             ))}
           </tbody>

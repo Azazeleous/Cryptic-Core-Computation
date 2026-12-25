@@ -1,20 +1,5 @@
 [
   {
-    "ticketId": "TKT-BLK-00812",
-    "dedupeKey": "812:00179f2e83bd4e92762fbba2f70958e92c06772028b58c3b5f07bfc0c266ff18:65536",
-    "blockIndex": 812,
-    "nonce": 65536,
-    "headerPrefix": "CORE=6d58749bab6bf3eacd495f1a|SRC-03=5d41402abc4b|PH=89499|NP=90355|V5=162(-1,-1,0,0)|MV=1|BLK=812|1.2.10|U=53227|PREV=00acd1fd0",
-    "blockHash": "c2fd80f3da1c856bc20e09657cbaa1e1c1b1bca748b3cbb792f8e1606320b13e",
-    "zeroBits": 1,
-    "source": "ACTIVE_MINER_MEMORY",
-    "poolId": "POOL-BFT-01",
-    "rewardTau": 0.15,
-    "zkVrfProof": "36e54b8f84fbfb5a2695af8fa474fadfddb57e545ba9457cb58efe24fcf80122",
-    "batchId": "BATCH-MXWT4G9Z-302E",
-    "settledAt": "2026-12-21T05:01:01.421Z"
-  },
-  {
     "ticketId": "TKT-BLK-00813",
     "dedupeKey": "813:007596ee48ffcae49a290bb16d579ea356ec5227a89d9c0fed4d169e3c767c2e:14745600",
     "blockIndex": 813,
@@ -7498,5 +7483,20 @@
     "zkVrfProof": "73b0664c92d2432beb884a4d74c4944a423245cc5625d3334463a3fd3921113f",
     "batchId": "BATCH-MXWUPGOC-8C67",
     "settledAt": "2026-12-21T05:45:21.332Z"
+  },
+  {
+    "ticketId": "TEST-TKT-1",
+    "dedupeKey": "TEST-TKT-1:1:00167627f7bb0cb177ea51752c733dba84cd111034403cade5880aa3ce354bea:3141879",
+    "blockIndex": 1,
+    "nonce": 3141879,
+    "headerPrefix": "000000200c0dc8f827165b8ea2a24eecef6e316f737fdd2c5491cc225fd90b45c5c323ba6b0eb64982cab33ce199d103329753a53e4943fa55a6eef5cc4fe9d133bc963037872e6bffff001d",
+    "blockHash": "00167627f7bb0cb177ea51752c733dba84cd111034403cade5880aa3ce354bea",
+    "zeroBits": 11,
+    "source": "MAINNET_BTC_CORE_SOLO",
+    "poolId": "POOL-BTC-MAINNET-SOLO",
+    "rewardTau": 0.010312,
+    "zkVrfProof": "9088e6474ee6d4cbe7e56146892da39a53569c05a0b4a601a22a88e0da0ebfc3",
+    "batchId": "BATCH-MY34MNAA-33FE",
+    "settledAt": "2026-12-25T15:09:43.147Z"
   }
 ]

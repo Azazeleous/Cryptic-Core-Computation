@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic Guardian Dot Engine · LSB Stego Self-Contained Ready</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #07090E;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 1rem 2rem;
+      background: rgba(11, 14, 23, 0.9);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .brand {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: #06b6d4;
+      letter-spacing: 0.15em;
+      font-size: 0.9rem;
+    }
+    .main-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      position: relative;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #020204;
+    }
+    .sidebar {
+      background: rgba(11, 14, 23, 0.95);
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      overflow-y: auto;
+    }
+    h2 {
+      font-size: 0.85rem;
+      font-family: 'JetBrains Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: #94a3b8;
+    }
+    textarea, input[type="text"] {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      color: #fff;
+      padding: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      resize: vertical;
+    }
+    textarea:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: #06b6d4;
+    }
+    button {
+      background: #06b6d4;
+      color: #07090E;
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    button:hover { background: #22d3ee; transform: translateY(-1px); }
+    .status-box {
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: #22d3ee;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">COSMIC GUARDIAN // DOT_ENGINE_LSB_STEGO_v6</div>
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: #10b981;">● READY</div>
+  </header>
+
+  <div class="main-layout">
+    <canvas id="dotCanvas"></canvas>
+    
+    <aside class="sidebar">
+      <h2>LSB Stego Payload Bridge</h2>
+      <div style="font-size: 0.75rem; color: #94a3b8; line-height: 1.5;">
+        Embed secure JSON or project directives directly into RGB least-significant bits of the live dot lattice.
+      </div>
+
+      <div class="field">
+        <label style="font-size: 0.7rem; font-family: 'JetBrains Mono', monospace; color: #64748b; display: block; margin-bottom: 0.4rem;">PAYLOAD STRING</label>
+        <textarea id="payloadInput" rows="5">{"project":"CosmicGuardian","seed":"AE.CRYSTAL.ROOT","author":"Architect_Azazel","timestamp":2026}</textarea>
+      </div>
+
+      <button id="embedBtn">Embed LSB Payload</button>
+      <button id="extractBtn" style="background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15);">Extract &amp; Verify Payload</button>
+
+      <div class="status-box" id="statusOutput">
+        Status: 12,480 dots initialized in active RGB buffer. Ready for stego mutation.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // --- Public Host API & Dot Engine LSB Stego Core ---
+    window.CG = window.CG || {};
+
+    let DOTS = [];
+    let ATLAS_B64 = "";
+    const LS_KEY = "cosmic_guardian_atlas_stego";
+
+    // Initialize Dot Lattice
+    function initDots(count = 12480) {
+      DOTS = [];
+      const cols = 120;
+      for (let i = 0; i < count; i++) {
+        const x = (i % cols) * 12 + 20;
+        const y = Math.floor(i / cols) * 12 + 20;
+        DOTS.push({
+          x, y,
+          r: Math.floor(Math.sin(i) * 55 + 200),
+          g: Math.floor(Math.cos(i * 0.5) * 55 + 180),
+          b: Math.floor(Math.sin(i * 0.25) * 55 + 220),
+          baseR: 120, baseG: 180, baseB: 220
+        });
+      }
+    }
+
+    async function buildDotPayloadContainer(text) {
+      const encoder = new TextEncoder();
+      const bytes = encoder.encode(text);
+      const lenHeader = new Uint32Array([bytes.length]);
+      const combined = new Uint8Array(4 + bytes.length);
+      combined.set(new Uint8Array(lenHeader.buffer), 0);
+      combined.set(bytes, 4);
+      return combined;
+    }
+
+    function embedLSBIntoDotsRGB(dots, payloadBytes) {
+      let bitIndex = 0;
+      const totalBits = payloadBytes.length * 8;
+      
+      for (let i = 0; i < dots.length && bitIndex < totalBits; i++) {
+        // Embed across R, G, B least-significant bits
+        for (let channel of ['r', 'g', 'b']) {
+          if (bitIndex >= totalBits) break;
+          const bytePos = Math.floor(bitIndex / 8);
+          const bitPos = bitIndex % 8;
+          const bit = (payloadBytes[bytePos] >> (7 - bitPos)) & 1;
+          
+          dots[i][channel] = (dots[i][channel] & ~1) | bit;
+          bitIndex++;
+        }
+      }
+    }
+
+    function extractLSBFromDotsRGB(dots, maxBytes = 4096) {
+      const bits = [];
+      for (let i = 0; i < dots.length; i++) {
+        for (let channel of ['r', 'g', 'b']) {
+          bits.push(dots[i][channel] & 1);
+        }
+      }
+
+      // Read 32-bit length header
+      let length = 0;
+      for (let i = 0; i < 32 && i < bits.length; i++) {
+        length = (length << 1) | bits[i];
+      }
+
+      if (length <= 0 || length > maxBytes || (32 + length * 8) > bits.length) {
+        throw new Error("Invalid or missing payload signature in LSB stream.");
+      }
+
+      const bytes = new Uint8Array(length);
+      for (let b = 0; b < length; b++) {
+        let byteVal = 0;
+        for (let bit = 0; bit < 8; bit++) {
+          byteVal = (byteVal << 1) | bits[32 + b * 8 + bit];
+        }
+        bytes[b] = byteVal;
+      }
+
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function encodeAtlas(dots) {
+      return btoa(JSON.stringify(dots));
+    }
+
+    CG.embedProjectPayload = async function(text) {
+      if (!DOTS?.length) throw new Error("No dots loaded. Initialize first.");
+      const payload = await buildDotPayloadContainer(text);
+      embedLSBIntoDotsRGB(DOTS, payload);
+      ATLAS_B64 = await encodeAtlas(DOTS);
+      localStorage.setItem(LS_KEY, ATLAS_B64);
+      return true;
+    };
+
+    // Canvas Render Loop
+    const canvas = document.getElementById('dotCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    initDots();
+
+    let t = 0;
+    function render() {
+      t += 0.03;
+      ctx.fillStyle = '#07090E';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < DOTS.length; i++) {
+        const d = DOTS[i];
+        const pulse = Math.sin(t + i * 0.05) * 1.5;
+        ctx.fillStyle = `rgb(${d.r}, ${d.g}, ${d.b})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 2 + Math.max(0, pulse), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+
+    // UI Wireup
+    document.getElementById('embedBtn').addEventListener('click', async () => {
+      const text = document.getElementById('payloadInput').value;
+      try {
+        await CG.embedProjectPayload(text);
+        document.getElementById('statusOutput').innerText = `Status: Success! Embedded ${text.length} characters into RGB LSBs. Saved to localStorage.`;
+      } catch (err) {
+        document.getElementById('statusOutput').innerText = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById('extractBtn').addEventListener('click', () => {
+      try {
+        const decoded = extractLSBFromDotsRGB(DOTS);
+        document.getElementById('payloadInput').value = decoded;
+        document.getElementById('statusOutput').innerText = `Status: Successfully extracted payload from LSB stream:\n${decoded}`;
+      } catch (err) {
+        document.getElementById('statusOutput').innerText = `Extraction Error: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

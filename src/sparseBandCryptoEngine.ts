@@ -588,6 +588,9 @@ export interface SparseBandSliceSummary {
   cellCount: number;
   orderedHashTailString: string;
   latestLeafHex: string;
+  isDefined: boolean;
+  readableSummary: string;
+  readableSize: string;
 }
 
 export interface MultiFacetedMatchResult {
@@ -842,7 +845,7 @@ export class SparseBandCryptoEngine {
     const deweyAddress = `${dClass}.${dSub}.${dBlk}.${orbIndex}.${hashes.blake2b64Hex.slice(0, 3).toUpperCase()}`;
 
     const bandKey = `${setIndex}:${blockIndex}`;
-    const existingBand = this.bands.get(bandKey) ?? {
+    const existingBand: SparseBandSliceSummary = this.bands.get(bandKey) ?? {
       blockIndex,
       setIndex,
       faceLabel,
@@ -853,6 +856,9 @@ export class SparseBandCryptoEngine {
       cellCount: 0,
       orderedHashTailString: '',
       latestLeafHex: '0'.repeat(64),
+      isDefined: true,
+      readableSummary: `Set #${setIndex} Block #${blockIndex} (${faceLabel})`,
+      readableSize: '0 B',
     };
 
     const rawByteLen = Math.max(64, new TextEncoder().encode(rawValue).length + 64);
@@ -873,6 +879,9 @@ export class SparseBandCryptoEngine {
       ? `${existingBand.orderedHashTailString}|${tailToken}`
       : tailToken;
     existingBand.latestLeafHex = hashes.combinedLeafHex;
+    existingBand.isDefined = true;
+    existingBand.readableSize = `${(existingBand.payloadBytesUsed / 1024).toFixed(1)} KiB`;
+    existingBand.readableSummary = `Set #${setIndex} Block #${blockIndex} [${faceLabel}] · ${existingBand.cellCount} cells (${existingBand.readableSize})`;
     this.bands.set(bandKey, existingBand);
 
     // Update all 3 synchronized Merkle sets (exact duplicate mirrored across the 3 sets)
@@ -1363,6 +1372,9 @@ export class SparseBandCryptoEngine {
     cellCount: number;
     latestLeafHex: string;
     orderedHashTailString: string;
+    isDefined: boolean;
+    readableSummary: string;
+    readableSize: string;
   }> {
     return Array.from(this.bands.values()).map((b) => ({
       bandHex: this.getBandHexFilename(b.setIndex, b.blockIndex),
@@ -1375,6 +1387,9 @@ export class SparseBandCryptoEngine {
       cellCount: b.cellCount,
       latestLeafHex: b.latestLeafHex,
       orderedHashTailString: b.orderedHashTailString,
+      isDefined: b.isDefined ?? true,
+      readableSummary: b.readableSummary ?? `Set #${b.setIndex} Block #${b.blockIndex}`,
+      readableSize: b.readableSize ?? `${(b.payloadBytesUsed / 1024).toFixed(1)} KiB`,
     }));
   }
 

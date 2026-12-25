@@ -38,6 +38,10 @@ REGISTRY_JSON=$(curl ${CURL_OPTS} "${BASE_URL}/v1/wallets" || echo "{}")
 
 BTC_ADDR=$(echo "${REGISTRY_JSON}" | grep -o '"BTC":{[^}]*' | grep -o '"address":"[^"]*' | cut -d'"' -f4 || echo "")
 ETH_ADDR=$(echo "${REGISTRY_JSON}" | grep -o '"ETH":{[^}]*' | grep -o '"address":"[^"]*' | cut -d'"' -f4 || echo "")
+USDC_ADDR=$(echo "${REGISTRY_JSON}" | grep -o '"USDC":{[^}]*' | grep -o '"address":"[^"]*' | cut -d'"' -f4 || echo "")
+SOL_ADDR=$(echo "${REGISTRY_JSON}" | grep -o '"SOL":{[^}]*' | grep -o '"address":"[^"]*' | cut -d'"' -f4 || echo "")
+DOGE_ADDR=$(echo "${REGISTRY_JSON}" | grep -o '"DOGE":{[^}]*' | grep -o '"address":"[^"]*' | cut -d'"' -f4 || echo "")
+LTC_ADDR=$(echo "${REGISTRY_JSON}" | grep -o '"LTC":{[^}]*' | grep -o '"address":"[^"]*' | cut -d'"' -f4 || echo "")
 
 if [ -z "${BTC_ADDR}" ]; then
     BTC_ADDR="34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu"
@@ -45,9 +49,25 @@ fi
 if [ -z "${ETH_ADDR}" ]; then
     ETH_ADDR="0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0"
 fi
+if [ -z "${USDC_ADDR}" ]; then
+    USDC_ADDR="0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0"
+fi
+if [ -z "${SOL_ADDR}" ]; then
+    SOL_ADDR="3XkzUZk9shG3kzo8S95cAdGTnpBAGLHVpEycXVfkwY99"
+fi
+if [ -z "${DOGE_ADDR}" ]; then
+    DOGE_ADDR="DR6sU4RvmHS625NSfBKBCNRCxACqkUXVXQ"
+fi
+if [ -z "${LTC_ADDR}" ]; then
+    LTC_ADDR="M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn"
+fi
 
 echo "      [BTC Solo Mining Address] : ${BTC_ADDR}"
 echo "      [ETH Payout Target]       : ${ETH_ADDR}"
+echo "      [USDC (Base) Target]      : ${USDC_ADDR}"
+echo "      [SOL Mainnet Target]      : ${SOL_ADDR}"
+echo "      [DOGE Mainnet Target]     : ${DOGE_ADDR}"
+echo "      [LTC Mainnet Target]      : ${LTC_ADDR}"
 
 echo ""
 echo "[2/4] Verifying Mainnet BTC Core Solo Pool Status..."

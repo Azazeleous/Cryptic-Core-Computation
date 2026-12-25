@@ -268,6 +268,14 @@ function sha256Hex(input: string): string {
   return crypto.createHash('sha256').update(input, 'utf8').digest('hex');
 }
 
+function sanitizeHeaderValue(val: string | undefined | null): string {
+  if (!val) return '';
+  return String(val).replace(/[^\x20-\x7E]/g, (char) => {
+    if (char === 'μ') return 'u';
+    return '_';
+  });
+}
+
 function sha256DoubleHexFromHex(stage1Hex: string): string {
   return crypto.createHash('sha256').update(Buffer.from(stage1Hex, 'hex')).digest('hex');
 }
@@ -786,6 +794,11 @@ function hslToRgb(hDeg: number, sPct: number, lPct: number): [number, number, nu
     Math.round(hue2rgb(h) * 255),
     Math.round(hue2rgb(h - 1 / 3) * 255),
   ];
+}
+
+function roseFold(u: number, petals: number): number {
+  const theta = ((u % 65536) / 65536) * Math.PI * 2;
+  return Math.round(Math.cos(petals * theta) * 97152);
 }
 
 function encodeRgbToLedHex(rgb: [number, number, number]): string {
@@ -3993,33 +4006,54 @@ async function startServer() {
     return miningPools.find((p) => p.id === activePoolId) || miningPools[0];
   }
 
+  function validateStratumEndpoint(endpoint: string): { valid: boolean; protocol: string; host: string; port: number } {
+    try {
+      const parsed = new URL(endpoint.replace(/^stratum\+(ssl|tls|tcp):\/\//, 'http://'));
+      const protocolMatch = endpoint.match(/^(stratum\+(ssl|tls|tcp)|https|http):\/\//);
+      const protocol = protocolMatch ? protocolMatch[1] : 'unknown';
+      const port = parsed.port ? parseInt(parsed.port, 10) : (protocol.includes('ssl') || protocol.includes('tls') || protocol === 'https' ? 8333 : 8332);
+      return {
+        valid: Boolean(parsed.hostname && port > 0),
+        protocol,
+        host: parsed.hostname,
+        port,
+      };
+    } catch {
+      return { valid: false, protocol: 'invalid', host: '', port: 0 };
+    }
+  }
+
   function verifyMiningTransportSecurity(pool: MiningPoolEndpoint) {
+    const endpointValidation = validateStratumEndpoint(pool.endpoint);
     const isTls = pool.endpoint.startsWith('stratum+ssl://') ||
                   pool.endpoint.startsWith('stratum+tls://') ||
                   pool.endpoint.startsWith('https://');
     const isoUtc = new Date().toISOString();
     const digest = azazelRemembralKernel.computeFnv1a32(
-      `${pool.id}:${pool.endpoint}:${pool.tlsVersion}:${pool.certificateFingerprint}:${isoUtc}`
+      `${pool.id}:${pool.endpoint}:${endpointValidation.valid}:${pool.tlsVersion}:${pool.certificateFingerprint}:${isoUtc}`
     );
     const dot = azazelRemembralKernel.forgeMetaTaintMicrodot(
       `MINING_TRANSPORT:${pool.id}`,
       isoUtc,
       digest
     );
-    pool.microdotProvenance = dot.sigil;
+    pool.microdotProvenance = sanitizeHeaderValue(dot.sigil);
     return {
       poolId: pool.id,
       endpoint: pool.endpoint,
+      endpointValid: endpointValidation.valid,
+      parsedHost: endpointValidation.host,
+      parsedPort: endpointValidation.port,
       transportProtocol: pool.transportProtocol,
       tlsSecured: isTls,
       tlsVersion: isTls ? pool.tlsVersion : 'UNSECURED_PLAINTEXT',
       tlsCipherSuite: isTls ? pool.tlsCipherSuite : 'NONE',
       certificateFingerprint: pool.certificateFingerprint,
       verifiedAt: isoUtc,
-      microdotSigil: dot.sigil,
+      microdotSigil: sanitizeHeaderValue(dot.sigil),
       microdotHash: dot.dotHash,
       generation: dot.generation,
-      receipt: `TLS_TRANSPORT_VERIFIED[${pool.id}|${pool.transportProtocol}|${isTls ? 'TLS_OK' : 'INSECURE'}|${dot.sigil}]`,
+      receipt: `STRATUM_ENDPOINT_VALIDATED[${pool.id}|${pool.endpoint}|VALID=${endpointValidation.valid}|${isTls ? 'TLS_OK' : 'TCP_SOLO'}]`,
     };
   }
 
@@ -4155,9 +4189,9 @@ async function startServer() {
     const transportSec = verifyMiningTransportSecurity(activePool);
     const beacon = azazelRemembralKernel.emitBeacon().kernel_beacon;
 
-    res.setHeader('X-Remembral-Microdot', beacon.meta_taint_microdot.sigil);
+    res.setHeader('X-Remembral-Microdot', sanitizeHeaderValue(beacon.meta_taint_microdot.sigil));
     res.setHeader('X-Remembral-Transport-TLS', activePool.tlsSecured ? `${activePool.transportProtocol}:${activePool.tlsVersion}` : 'PLAINTEXT_INSECURE');
-    res.setHeader('X-Remembral-Beacon', beacon.context_prompt_header);
+    res.setHeader('X-Remembral-Beacon', sanitizeHeaderValue(beacon.context_prompt_header));
 
     res.json({
       ok: true,
@@ -4226,9 +4260,9 @@ async function startServer() {
       false
     );
 
-    res.setHeader('X-Remembral-Microdot', shareMicrodot.sigil);
+    res.setHeader('X-Remembral-Microdot', sanitizeHeaderValue(shareMicrodot.sigil));
     res.setHeader('X-Remembral-Transport-TLS', activePool.tlsSecured ? `${activePool.transportProtocol}:${activePool.tlsVersion}` : 'PLAINTEXT_INSECURE');
-    res.setHeader('X-Remembral-Beacon', postBeacon.kernel_beacon.context_prompt_header);
+    res.setHeader('X-Remembral-Beacon', sanitizeHeaderValue(postBeacon.kernel_beacon.context_prompt_header));
 
     res.json({
       ok: true,
@@ -7369,6 +7403,10 @@ async function startServer() {
     const baseUrl = `${proto}://${host}`;
     const btcAddr = walletRegistryState.coins.BTC?.address || '34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu';
     const ethAddr = walletRegistryState.coins.ETH?.address || '0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0';
+    const usdcAddr = walletRegistryState.coins.USDC?.address || '0x8f17d60a93D65044F32269C6f4cAe46912f85730';
+    const solAddr = walletRegistryState.coins.SOL?.address || '3XkzUZk9shG3kzo8S95cAdGTnpBAGLHVpEycXVfkwY99';
+    const dogeAddr = walletRegistryState.coins.DOGE?.address || 'DR6sU4RvmHS625NSfBKBCNRCxACqkUXVXQ';
+    const ltcAddr = walletRegistryState.coins.LTC?.address || 'M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn';
 
     const script = `#!/usr/bin/env bash
 # ==============================================================================
@@ -7393,6 +7431,10 @@ echo "Default Pool  : Mainnet BTC Core Solo Mining Instance"
 echo "Primary Rail  : Coinbase Mainnet Rail"
 echo "BTC Address   : ${btcAddr}"
 echo "ETH Address   : ${ethAddr}"
+echo "USDC (Base)   : ${usdcAddr}"
+echo "SOL Address   : ${solAddr}"
+echo "DOGE Address  : ${dogeAddr}"
+echo "LTC Address   : ${ltcAddr}"
 echo "=================================================================="
 
 if ! command -v curl &> /dev/null; then
@@ -7401,7 +7443,7 @@ fi
 
 echo "[1/4] Pulling active wallet configuration from node..."
 REGISTRY=$(curl \${CURL_OPTS} "\${BASE_URL}/v1/wallets")
-echo "Active Wallets Confirmed: BTC (${btcAddr}) | ETH (${ethAddr})"
+echo "Active Wallets Confirmed: BTC (${btcAddr}) | ETH (${ethAddr}) | USDC-Base (${usdcAddr}) | SOL (${solAddr}) | DOGE (${dogeAddr}) | LTC (${ltcAddr})"
 
 echo "[2/4] Checking Mainnet BTC Core Solo Pool linkage..."
 curl \${CURL_OPTS} "\${BASE_URL}/v1/escrow" > /dev/null
@@ -7756,17 +7798,23 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
             const errMsg = err instanceof Error ? err.message : String(err);
             railErrors.push(`Coinbase: ${errMsg}`);
           }
-          if (walletRegistryState.coins.ETH?.address) {
-            try {
-              const ethManifest = buildDirectWalletPayoutManifest({
-                coin: 'ETH',
-                verifiedTau: effectiveVerifiedTau,
-                batchId,
-                escrowIds: [],
-              });
-              railReceipts.push({ ...ethManifest, provider: 'ETH Direct Wallet (Mainnet)', ticketsSettled: newlyAcceptedCount });
-            } catch (err) {
-              railErrors.push(`ETH Manifest: ${err instanceof Error ? err.message : String(err)}`);
+
+          // Automatically settle all configured direct wallet rails (BTC, ETH, USDC, SOL, DOGE, LTC) with valid addresses
+          for (const coinKey of Object.keys(walletRegistryState.coins) as SupportedWalletCoin[]) {
+            const coinCfg = walletRegistryState.coins[coinKey];
+            const rule = WALLET_ADDRESS_RULES[coinKey];
+            if (coinCfg && coinCfg.address && rule && rule.regex.test(coinCfg.address)) {
+              try {
+                const manifest = buildDirectWalletPayoutManifest({
+                  coin: coinKey,
+                  verifiedTau: effectiveVerifiedTau,
+                  batchId,
+                  escrowIds: [],
+                });
+                railReceipts.push({ ...manifest, provider: `${coinKey} Direct Wallet (${coinCfg.network})`, ticketsSettled: newlyAcceptedCount });
+              } catch (err) {
+                railErrors.push(`${coinKey} Manifest: ${err instanceof Error ? err.message : String(err)}`);
+              }
             }
           }
         }

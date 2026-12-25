@@ -1,0 +1,1564 @@
+#!/usr/bin/env python3
+"""
+Unified Topological-Stochastic-Cryptographic Deterministic Location Engine:
+  1. Symbolic Chern-Simons First Variation (\delta S_CS = 0 -> F = dA + A ^ A = 0)
+     and Abelian U(1) vs. Non-Abelian SU(N) Gauge Curvature Comparison.
+  2. Kauffman Bracket & Jones Polynomial V_K(t) (Trefoil 3_1 & Figure-Eight 4_1)
+     evaluated at root of unity q = exp(2 * pi * i / (k + N)) for Wilson Loop <W(K)>.
+  3. Controlled Markov Decision Process (MDP) Transition Tensor over the 873-State
+     S1..S6 Factorial Lattice in the Zero-Temperature Kronecker Delta Limit
+     (T -> 0^+  ==>  P_{ij}(u) = \delta_{j, f(i, u)}):
+         P_{ij}(u) = Pr(S_{t+1} = j | S_t = i, U_t = u) = \delta_{j, f(i, u)},
+         P_{ij}(u) in {0, 1},  sum_{j=0}^{872} P_{ij}(u) = 1
+     with Observation Operator O(S_t) and Deterministic Trajectory Pinpointing.
+  4. Environment-Aware Bitcoin Core Mainnet, Solo Mining, and Pool Instance
+     Registry with Dynamic Opposing-End Header Selection, BIP-14 Version Frame
+     Synthesis, Precalculated Merkle Roots (Primary + Alternate Payout Wallets),
+     and Bottom-to-Top 4-Tier Proof-of-Work Nonce Search (fnv1a32 -> blake2b ->
+     sha256 -> double-sha256) bound to the 100-bit user payee payload, signer
+     ("Architect Azazel"), and half-frame 3-tick timing schedule without
+     flipping any bits, formatting a complete submission report for the
+     target server.
+
+Self-contained, pure-standard-library Python (with optional SymPy acceleration).
+"""
+
+from __future__ import annotations
+
+import cmath
+import hashlib
+import json
+import math
+import os
+import sqlite3
+import struct
+import tempfile
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+
+try:
+    import sympy as sp
+    from sympy.diffgeom import CoordSystem, Manifold, Patch, WedgeProduct, exterior_derivative
+    HAS_SYMPY = True
+except ImportError:
+    HAS_SYMPY = False
+
+
+# ==============================================================================
+# 0. CONSTANTS, BITCOIN MAINNET DATA & EMBEDDED ARCHITECT AZAZEL RUNTIME REPORT
+# ==============================================================================
+
+PHI: float = (1.0 + math.sqrt(5.0)) / 2.0
+FACTORIALS: Tuple[int, ...] = (1, 1, 2, 6, 24, 120, 720)
+TOTAL_LATTICE_STATES: int = 873  # |S1| + |S2| + |S3| + |S4| + |S5| + |S6| = 1+2+6+24+120+720
+
+BTC_HEADER_80_FMT = "<I32s32sIII"
+BTC_HEADER_80_SIZE = 80
+
+BAND0_TAIL_TOTAL_BYTES = 388_608
+NETB_ANCHOR_OFFSET = 388_588
+NETB_ANCHOR_END = 388_608
+NETB_MAGIC = b"NETB"
+
+FNV1A_32_OFFSET_BASIS = 0x811C9DC5
+FNV1A_32_PRIME = 0x01000193
+FNV1A_LANE_SEEDS: Tuple[int, ...] = tuple(
+    (FNV1A_32_OFFSET_BASIS ^ (lane * 0x9E3779B9)) & 0xFFFFFFFF for lane in range(8)
+)
+
+POW_TIERS: Tuple[str, ...] = ("fnv1a32", "blake2b", "sha256", "double-sha256")
+
+# Half-frame 3-tick timing constants (0.5 ms per tick -> 1.5 ms half-frame window)
+VERIFICATION_START_OFFSET_SEC: float = 0.00001   # .00001s verification start
+TICK_2_OFFSET_SEC: float = 0.00002               # .00002s - 1 count boundary
+HALF_FRAME_TICK_SEC: float = 0.0005              # 0.5 ms per tick (3 ticks = 1.5 ms)
+MAX_WINDOW_SEC: float = 18.0                     # 18th-second upper envelope
+
+# Primary & Alternate Payout Configuration
+PRIMARY_PAYOUT_WALLET: str = "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu"
+DEFAULT_ALTERNATE_PAYOUT_WALLET: str = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh"
+PRIMARY_SIGNER_ID: str = "Architect Azazel"
+PRIMARY_USER_100BIT_DATA: int = (1 << 99) | 0xA55A123456789ABCDEF0
+
+# Known Bitcoin Core Mainnet Constants & Genesis Root Data
+BTC_MAINNET_CONSTANTS: Dict[str, Any] = {
+    "network_magic_hex": "f9beb4d9",
+    "default_p2p_port": 8333,
+    "default_rpc_port": 8332,
+    "protocol_version_current": 70016,
+    "protocol_version_bip434": 70017,
+    "services_flags": 0x0409,  # NODE_NETWORK (1) | NODE_WITNESS (8) | NODE_NETWORK_LIMITED (1024)
+    "genesis_block_hash_be": "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
+    "genesis_merkle_root_be": "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b",
+    "genesis_timestamp": 1231006505,
+    "genesis_bits": 0x1D00FFFF,
+    "genesis_nonce": 2083236893,
+    "satoshi_v30_5_user_agent": "/Satoshi:30.5.0/",
+    "satoshi_v30_5_hex": "2f5361746f7368693a33302e352e302f",
+    "satoshi_v31_0_user_agent": "/Satoshi:31.0.0/",
+    "satoshi_v31_0_hex": "2f5361746f7368693a33312e302e302f",
+    "version_delta_subword_hex": "00ffb",        # 65,531 = 2^16 - 5
+    "version_delta_shifted_hex": "00ffb000000",  # 1,099,494,850,560 = 65,531 * 2^24
+    "version_half_stride_hex": "007fd800000",    # 549,747,425,280 = 0.5 * 0x00ffb000000
+}
+
+# Known Bitcoin Core Mainnet, Solo Mining, and Pool Instance Profiles
+MINING_ENVIRONMENT_PROFILES: Dict[str, Dict[str, Any]] = {
+    "btc_mainnet_core_v31": {
+        "mode": "mainnet_p2p",
+        "opposing_end_id": "/Satoshi:31.0.0/",
+        "host": "seed.bitcoin.sipa.be",
+        "port": 8333,
+        "protocol_version": 70016,
+        "block_version": 0x20000000,
+        "coinbase_tag": "/Satoshi:31.0.0/",
+        "default_bits": 0x1D00FFFF,
+        "report_endpoint": "http://127.0.0.1:8332/rpc/submitblock",
+    },
+    "btc_mainnet_core_v30_5": {
+        "mode": "mainnet_p2p",
+        "opposing_end_id": "/Satoshi:30.5.0/",
+        "host": "dnsseed.bluematt.me",
+        "port": 8333,
+        "protocol_version": 70016,
+        "block_version": 0x20000000,
+        "coinbase_tag": "/Satoshi:30.5.0/",
+        "default_bits": 0x1D00FFFF,
+        "report_endpoint": "http://127.0.0.1:8332/rpc/submitblock",
+    },
+    "solo_ckpool_mainnet": {
+        "mode": "solo_stratum",
+        "opposing_end_id": "/Solo CK/",
+        "host": "solo.ckpool.org",
+        "port": 3333,
+        "protocol_version": 70016,
+        "block_version": 0x20000000,
+        "coinbase_tag": "/Solo CK/",
+        "default_bits": 0x1D00FFFF,
+        "report_endpoint": "stratum+tcp://solo.ckpool.org:3333",
+    },
+    "solo_local_bitcoind_gbt": {
+        "mode": "solo_gbt",
+        "opposing_end_id": "/Satoshi:31.0.0/GBT-Solo/",
+        "host": "127.0.0.1",
+        "port": 8332,
+        "protocol_version": 70016,
+        "block_version": 0x20000000,
+        "coinbase_tag": "/Architect Azazel/Solo-GBT/",
+        "default_bits": 0x1D00FFFF,
+        "report_endpoint": "http://127.0.0.1:8332/",
+    },
+    "pool_foundry_usa": {
+        "mode": "pool_stratum",
+        "opposing_end_id": "/Foundry USA Pool #dropgold/",
+        "host": "stratum.foundryusapool.com",
+        "port": 3333,
+        "protocol_version": 70016,
+        "block_version": 0x20400000,  # AsicBoost version rolling mask compatible
+        "coinbase_tag": "/Foundry USA Pool #dropgold/",
+        "default_bits": 0x1D00FFFF,
+        "report_endpoint": "stratum+tcp://stratum.foundryusapool.com:3333",
+    },
+    "pool_antpool": {
+        "mode": "pool_stratum",
+        "opposing_end_id": "/Mined by AntPool/",
+        "host": "ss.antpool.com",
+        "port": 3333,
+        "protocol_version": 70016,
+        "block_version": 0x20400000,
+        "coinbase_tag": "/Mined by AntPool/",
+        "default_bits": 0x1D00FFFF,
+        "report_endpoint": "stratum+tcp://ss.antpool.com:3333",
+    },
+    "pool_f2pool": {
+        "mode": "pool_stratum",
+        "opposing_end_id": "/F2Pool/",
+        "host": "btc.f2pool.com",
+        "port": 1314,
+        "protocol_version": 70016,
+        "block_version": 0x20400000,
+        "coinbase_tag": "/F2Pool/",
+        "default_bits": 0x1D00FFFF,
+        "report_endpoint": "stratum+tcp://btc.f2pool.com:1314",
+    },
+    "pool_viabtc": {
+        "mode": "pool_stratum",
+        "opposing_end_id": "/ViaBTC/",
+        "host": "btc.viabtc.io",
+        "port": 3333,
+        "protocol_version": 70016,
+        "block_version": 0x20400000,
+        "coinbase_tag": "/ViaBTC/",
+        "default_bits": 0x1D00FFFF,
+        "report_endpoint": "stratum+tcp://btc.viabtc.io:3333",
+    },
+}
+
+# Embedded Baseline Runtime Report Data from Architect Azazel Execution
+ARCHITECT_AZAZEL_BASELINE_REPORT: Dict[str, Any] = {
+    "payee_commitment": {
+        "payee_wallet": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+        "signer_id": "Architect Azazel",
+        "payee_100bit_hex": "80000a55a123456789abcdef0",
+        "base_merkle_root_hex": "0608a660c7efaa78be02c8861e614e4a5202ed3d1d9941bc95f18e9f88713191",
+        "initial_state_s0": 445,
+        "initial_location": "LOC[S6:node=445|perm=432561|rank=292|inv=9]",
+    },
+    "pow_trajectory": [
+        {
+            "tier_index": 0,
+            "tier_name": "fnv1a32",
+            "start_nonce": 2453540331,
+            "solved_nonce": 2453540529,
+            "iterations": 199,
+            "leading_zero_bits": 9,
+            "digest_be_hex": "00738b7d4c686ca1e6a32bd9daef5d713dd7ab5b3b1e8ee303c32ed662f60417",
+            "state_before": 445,
+            "state_after": 440,
+            "kronecker_delta_P_ij_u": 1.0,
+            "terminal_location": "LOC[S6:node=440|perm=431562|rank=289|inv=8]",
+            "netb_slot_offset": 388460,
+        },
+        {
+            "tier_index": 1,
+            "tier_name": "blake2b",
+            "start_nonce": 3595715460,
+            "solved_nonce": 3595716114,
+            "iterations": 655,
+            "leading_zero_bits": 9,
+            "digest_be_hex": "007fe5d30e481054ac14a2fd8a566bb53d96b9661717a7a42c5c67b6bf657f80",
+            "state_before": 440,
+            "state_after": 439,
+            "kronecker_delta_P_ij_u": 1.0,
+            "terminal_location": "LOC[S6:node=439|perm=431652|rank=291|inv=9]",
+            "netb_slot_offset": 388332,
+        },
+        {
+            "tier_index": 2,
+            "tier_name": "sha256",
+            "start_nonce": 4009561579,
+            "solved_nonce": 4009561842,
+            "iterations": 264,
+            "leading_zero_bits": 10,
+            "digest_be_hex": "002d113ca3bf975852f8b8ed5d05a5d4b1803447c38a3912ca3bfaa1d7ccda20",
+            "state_before": 439,
+            "state_after": 118,
+            "kronecker_delta_P_ij_u": 1.0,
+            "terminal_location": "LOC[S5:node=118|perm=43152|rank=87|inv=6]",
+            "netb_slot_offset": 388204,
+        },
+        {
+            "tier_index": 3,
+            "tier_name": "double-sha256",
+            "start_nonce": 3168740748,
+            "solved_nonce": 3168740996,
+            "iterations": 249,
+            "leading_zero_bits": 9,
+            "digest_be_hex": "005e2bf2813f2cd3443003c3e32828bd374351c0db38d58b679619b5835f8961",
+            "state_before": 118,
+            "state_after": 122,
+            "kronecker_delta_P_ij_u": 1.0,
+            "terminal_location": "LOC[S5:node=122|perm=43512|rank=90|inv=7]",
+            "netb_slot_offset": 388076,
+        },
+    ],
+    "resolved_terminal_location": {
+        "final_state_id": 122,
+        "location_label": "LOC[S5:node=122|perm=43512|rank=90|inv=7]",
+        "tier": 5,
+        "permutation": [4, 3, 5, 1, 2],
+        "factoradic_rank": 90,
+        "inversions": 7,
+        "observation_256d_hex": "931e6e60871005bc42f01d73da83cc090cc8a22706b89ef1e42c664a3e6b21a5",
+        "last_netb_slot_offset": 388076,
+    },
+}
+
+
+# ==============================================================================
+# 1. SYMBOLIC CHERN-SIMONS FIRST VARIATION (\delta S_CS = 0) & U(1) vs. SU(N)
+# ==============================================================================
+
+def verify_chern_simons_variation_su2() -> Dict[str, Any]:
+    """
+    Symbolically verifies \delta S_CS = 0 <==> F = dA + A ^ A = 0 on a closed
+    3-manifold M (\partial M = 0) for SU(2) gauge connection 1-form A.
+    """
+    if not HAS_SYMPY:
+        T1 = [[0j, -0.5j], [-0.5j, 0j]]
+        T2 = [[0j, -0.5 + 0j], [0.5 + 0j, 0j]]
+        T3 = [[-0.5j, 0j], [0j, 0.5j]]
+
+        def mat_mul(X: List[List[complex]], Y: List[List[complex]]) -> List[List[complex]]:
+            return [[sum(X[i][k] * Y[k][j] for k in range(2)) for j in range(2)] for i in range(2)]
+
+        comm_12 = [[mat_mul(T1, T2)[i][j] - mat_mul(T2, T1)[i][j] for j in range(2)] for i in range(2)]
+        diff = sum(abs(comm_12[i][j] - T3[i][j]) for i in range(2) for j in range(2))
+        return {
+            "engine": "Pure-Python SU(2) Lie Algebra Verification (SymPy optional)",
+            "identity_verified": diff < 1e-12,
+            "su2_commutator_residual": diff,
+            "equation_of_motion": "F = dA + A ^ A = 0 (Flat Non-Abelian Connection)",
+        }
+
+    M = Manifold("M", 3)
+    patch = Patch("P", M)
+    coords = CoordSystem("rect", patch, ["x", "y", "z"])
+    x, y, z = coords.coord_functions()
+    dx, dy, dz = coords.base_oneforms()
+    basis_1forms = [dx, dy, dz]
+
+    T1 = sp.Matrix([[0, -sp.I / 2], [-sp.I / 2, 0]])
+    T2 = sp.Matrix([[0, -sp.Rational(1, 2)], [sp.Rational(1, 2), 0]])
+    T3 = sp.Matrix([[-sp.I / 2, 0], [0, sp.I / 2]])
+    generators = [T1, T2, T3]
+
+    A_comps = [[sp.Function(f"A_{a}_{mu}")(x, y, z) for mu in range(3)] for a in range(3)]
+    dA_var_comps = [[sp.Function(f"dA_{a}_{mu}")(x, y, z) for mu in range(3)] for a in range(3)]
+
+    def mat_wedge(U_mat: sp.Matrix, V_mat: sp.Matrix) -> sp.Matrix:
+        res = sp.zeros(2, 2)
+        for r in range(2):
+            for c in range(2):
+                acc = 0
+                for k in range(2):
+                    if U_mat[r, k] != 0 and V_mat[k, c] != 0:
+                        acc += WedgeProduct(U_mat[r, k], V_mat[k, c])
+                res[r, c] = sp.expand(acc)
+        return res
+
+    def mat_d(U_mat: sp.Matrix) -> sp.Matrix:
+        res = sp.zeros(2, 2)
+        for r in range(2):
+            for c in range(2):
+                if U_mat[r, c] != 0:
+                    res[r, c] = sp.expand(exterior_derivative(U_mat[r, c]))
+        return res
+
+    A_form = sp.zeros(2, 2)
+    delta_A_form = sp.zeros(2, 2)
+    for a in range(3):
+        for mu in range(3):
+            A_form += A_comps[a][mu] * generators[a] * basis_1forms[mu]
+            delta_A_form += dA_var_comps[a][mu] * generators[a] * basis_1forms[mu]
+
+    dA_form = mat_d(A_form)
+    A_wedge_A = mat_wedge(A_form, A_form)
+    F_curvature = sp.simplify(dA_form + A_wedge_A)
+
+    d_delta_A = mat_d(delta_A_form)
+    delta_A_wedge_A = mat_wedge(delta_A_form, A_form)
+    A_wedge_delta_A = mat_wedge(A_form, delta_A_form)
+
+    delta_L_raw = sp.expand(
+        sp.trace(
+            mat_wedge(delta_A_form, dA_form)
+            + mat_wedge(A_form, d_delta_A)
+            + (
+                mat_wedge(delta_A_form, A_wedge_A)
+                + mat_wedge(A_wedge_delta_A, A_form)
+                + mat_wedge(A_wedge_A, delta_A_form)
+            )
+            * sp.Rational(2, 3)
+        )
+    )
+    euler_lagrange_bulk = sp.expand(2 * sp.trace(mat_wedge(delta_A_form, F_curvature)))
+    boundary_exact_term = sp.expand(exterior_derivative(sp.trace(delta_A_wedge_A)))
+    residual = sp.simplify(delta_L_raw - (euler_lagrange_bulk + boundary_exact_term))
+
+    return {
+        "engine": "SymPy Differential Geometry (Exact Symbolic)",
+        "identity_verified": bool(residual == 0),
+        "symbolic_residual": str(residual),
+        "equation_of_motion": "F = dA + A ^ A = 0 (Flat Connection / Zero Curvature)",
+        "boundary_term": "d Tr(\\delta A ^ A) (vanishes when \\partial M = 0)",
+    }
+
+
+def compare_abelian_vs_nonabelian() -> Dict[str, Dict[str, str]]:
+    """Structured comparison of Abelian U(1) vs. Non-Abelian SU(N) variations."""
+    return {
+        "U(1)_Abelian": {
+            "action": "S_CS(A) = (k / 4*pi) * int_M (A ^ dA)",
+            "cubic_term": "0 (vanishes identically because 1-forms commute: A ^ A = 0)",
+            "variation_delta_S": "delta S_CS = (k / 2*pi) * int_M (delta A ^ dA)",
+            "eom_flatness": "F = dA = 0 (zero field strength)",
+            "knot_invariant": "Gauss Linking Number lk(K_1, K_2) -> exp(i * pi * lk / k)",
+        },
+        "SU(N)_NonAbelian": {
+            "action": "S_CS(A) = (k / 4*pi) * int_M Tr(A ^ dA + (2/3) A ^ A ^ A)",
+            "cubic_term": "(2/3) Tr(A ^ A ^ A) != 0 (captures non-Abelian self-interaction)",
+            "variation_delta_S": "delta S_CS = (k / 2*pi) * int_M Tr(delta A ^ (dA + A ^ A))",
+            "eom_flatness": "F = dA + A ^ A = 0 (flat non-Abelian connection; A_mu != 0)",
+            "knot_invariant": "Jones Polynomial V_K(t) (SU(2)) & HOMFLY-PT (SU(N))",
+        },
+    }
+
+
+# ==============================================================================
+# 2. KAUFFMAN BRACKET, JONES POLYNOMIAL & WILSON LOOP EXPECTATION <W(K)>
+# ==============================================================================
+
+def _poly_add(p1: Dict[int, int], p2: Dict[int, int]) -> Dict[int, int]:
+    out = dict(p1)
+    for exp, coeff in p2.items():
+        val = out.get(exp, 0) + coeff
+        if val == 0:
+            out.pop(exp, None)
+        else:
+            out[exp] = val
+    return out
+
+
+def _poly_mul_monomial(p: Dict[int, int], exp_shift: int, scale: int = 1) -> Dict[int, int]:
+    if scale == 0:
+        return {}
+    return {exp + exp_shift: coeff * scale for exp, coeff in p.items() if coeff * scale != 0}
+
+
+def _poly_mul(p1: Dict[int, int], p2: Dict[int, int]) -> Dict[int, int]:
+    out: Dict[int, int] = {}
+    for e1, c1 in p1.items():
+        for e2, c2 in p2.items():
+            out = _poly_add(out, {e1 + e2: c1 * c2})
+    return out
+
+
+def _format_laurent(poly: Dict[int, int], var: str = "t") -> str:
+    if not poly:
+        return "0"
+    terms: List[str] = []
+    for exp in sorted(poly.keys(), reverse=True):
+        c = poly[exp]
+        if exp == 0:
+            terms.append(f"{c:+d}")
+        elif exp == 1:
+            terms.append(f"{c:+d}*{var}")
+        else:
+            terms.append(f"{c:+d}*{var}^({exp})")
+    s = " ".join(terms)
+    return s[1:] if s.startswith("+") else s
+
+
+def kauffman_bracket_and_jones(
+    crossings: List[Tuple[int, Tuple[int, int, int, int]]],
+) -> Dict[str, Any]:
+    """
+    Computes the exact Kauffman bracket <D> and normalized Jones polynomial V_K(t)
+    (with A = t^(-1/4)) via state-sum skein expansion over all 2^n resolutions.
+    """
+    n_crossings = len(crossings)
+    writhe = sum(sign for sign, _ in crossings)
+    loop_poly = {2: -1, -2: -1}
+    bracket_A: Dict[int, int] = {}
+
+    for state in range(1 << n_crossings):
+        parent: Dict[Tuple[int, int], Tuple[int, int]] = {}
+
+        def find(x: Tuple[int, int]) -> Tuple[int, int]:
+            while parent.get(x, x) != x:
+                parent[x] = parent.get(parent[x], parent[x])
+                x = parent[x]
+            return x
+
+        def union(x: Tuple[int, int], y: Tuple[int, int]) -> None:
+            rx, ry = find(x), find(y)
+            if rx != ry:
+                parent[rx] = ry
+
+        arc_endpoints: Dict[int, List[Tuple[int, int]]] = {}
+        a_power = 0
+
+        for idx, (sign, arcs) in enumerate(crossings):
+            for port, arc_id in enumerate(arcs):
+                node = (idx, port)
+                parent[node] = node
+                arc_endpoints.setdefault(arc_id, []).append(node)
+
+            bit = (state >> idx) & 1
+            if (sign == 1 and bit == 0) or (sign == -1 and bit == 1):
+                a_power += 1
+                union((idx, 0), (idx, 1))
+                union((idx, 2), (idx, 3))
+            else:
+                a_power -= 1
+                union((idx, 0), (idx, 3))
+                union((idx, 1), (idx, 2))
+
+        for endpoints in arc_endpoints.values():
+            for k in range(1, len(endpoints)):
+                union(endpoints[0], endpoints[k])
+
+        num_loops = len({find(node) for node in parent})
+        term: Dict[int, int] = {a_power: 1}
+        for _ in range(max(0, num_loops - 1)):
+            term = _poly_mul(term, loop_poly)
+        bracket_A = _poly_add(bracket_A, term)
+
+    writhe_factor_exp = -3 * writhe
+    writhe_sign = -1 if (abs(writhe) % 2 == 1) else 1
+    f_A = _poly_mul_monomial(bracket_A, writhe_factor_exp, writhe_sign)
+
+    jones_t: Dict[int, int] = {}
+    for a_exp, coeff in f_A.items():
+        if a_exp % 4 == 0:
+            jones_t[-a_exp // 4] = coeff
+
+    return {
+        "writhe": writhe,
+        "kauffman_bracket_A": _format_laurent(bracket_A, var="A"),
+        "jones_polynomial_t": _format_laurent(jones_t, var="t"),
+        "jones_coeffs_t": jones_t,
+    }
+
+
+def chern_simons_wilson_loop_expectation(
+    jones_coeffs_t: Dict[int, int],
+    level_k: int = 3,
+    rank_n: int = 2,
+) -> Dict[str, Any]:
+    """
+    Evaluates the SU(N) Chern-Simons Wilson loop expectation value <W(K)> at
+    root of unity q = exp(2 * pi * i / (k + N)), where <W(K)> = [2]_q * V_K(q).
+    """
+    denom = level_k + rank_n
+    theta = (2.0 * math.pi) / denom
+    q = cmath.exp(1j * theta)
+    q_half = cmath.exp(0.5j * theta)
+    quantum_dim_2 = q_half + (1.0 / q_half)
+
+    v_k_at_q = sum(coeff * (q ** exp) for exp, coeff in jones_coeffs_t.items())
+    wilson_val = quantum_dim_2 * v_k_at_q
+
+    return {
+        "gauge_group": f"SU({rank_n})",
+        "chern_simons_level_k": level_k,
+        "root_of_unity_q": f"exp(2*pi*i / {denom})",
+        "q_complex": {"re": round(q.real, 8), "im": round(q.imag, 8)},
+        "unknot_quantum_dim": round(quantum_dim_2.real, 8),
+        "jones_V_K_at_q": {"re": round(v_k_at_q.real, 8), "im": round(v_k_at_q.imag, 8)},
+        "wilson_loop_expectation_W_K": {
+            "re": round(wilson_val.real, 8),
+            "im": round(wilson_val.imag, 8),
+        },
+    }
+
+
+# ==============================================================================
+# 3. 100-BIT USER PAYEE COMMITMENT & KRONECKER DELTA MARKOV LATTICE P_{ij}(u)
+# ==============================================================================
+
+def pack_payee_100bit_commitment(
+    payee_wallet: str,
+    signer_id: str,
+    user_100bit_data: bytes | int | str,
+    tier_name: str,
+    timestamp_sec: float,
+) -> Tuple[bytes, bytes, int]:
+    """
+    Encodes the exact 100-bit (12.5-byte -> 13-byte masked) user payee portion
+    alongside the immutable signer, tier_name, and verification timestamp into:
+      1) `payee_100bit_bytes`: exact 100-bit truncated commitment (top 100 bits)
+      2) `merkle_root_32`: canonical 32-byte Merkle anchor binding payee + signer + tier
+      3) `deterministic_start_nonce`: deterministic 32-bit starting cursor in [0, 2^32 - 1]
+         aligned to the verification start tick (.00001s -> .00002s - 1 count) without
+         altering or flipping any bit of the canonical header.
+    """
+    if isinstance(user_100bit_data, int):
+        raw_user = (user_100bit_data & ((1 << 100) - 1)).to_bytes(13, "big")
+    elif isinstance(user_100bit_data, bytes):
+        raw_user = (user_100bit_data + b"\x00" * 13)[:13]
+    else:
+        raw_user = hashlib.sha256(user_100bit_data.encode("utf-8")).digest()[:13]
+
+    # Mask to exact 100 bits (12 full bytes + upper 4 bits of byte 12)
+    masked = bytearray(raw_user)
+    masked[12] &= 0xF0
+    payee_100bit_bytes = bytes(masked)
+
+    # Bind payee_100bit_bytes + wallet + signer + tier_name into 32-byte Merkle root
+    commit_preimage = (
+        b"PAYEE_100BIT|"
+        + payee_100bit_bytes
+        + b"|WALLET:"
+        + payee_wallet.strip().encode("utf-8")
+        + b"|SIGNER:"
+        + signer_id.strip().encode("utf-8")
+        + b"|TIER:"
+        + tier_name.strip().encode("utf-8")
+    )
+    merkle_root_32 = hashlib.sha256(hashlib.sha256(commit_preimage).digest()).digest()
+
+    # Deterministic start cursor in [0, 2^32 - 1] anchored to the verification tick
+    tick_micros = int(round((timestamp_sec + VERIFICATION_START_OFFSET_SEC) * 1_000_000))
+    seed_stream = hashlib.sha256(
+        merkle_root_32 + struct.pack("<Q", tick_micros & 0xFFFFFFFFFFFFFFFF)
+    ).digest()
+    deterministic_start_nonce = int.from_bytes(seed_stream[:4], "little") & 0xFFFFFFFF
+
+    return payee_100bit_bytes, merkle_root_32, deterministic_start_nonce
+
+
+def generate_permutations(k: int) -> List[Tuple[int, ...]]:
+    result: List[Tuple[int, ...]] = []
+    arr = list(range(1, k + 1))
+    c = [0] * k
+    result.append(tuple(arr))
+    i = 0
+    while i < k:
+        if c[i] < i:
+            if i % 2 == 0:
+                arr[0], arr[i] = arr[i], arr[0]
+            else:
+                arr[c[i]], arr[i] = arr[i], arr[c[i]]
+            result.append(tuple(arr))
+            c[i] += 1
+            i = 0
+        else:
+            c[i] = 0
+            i += 1
+    return result
+
+
+def compute_lehmer(perm: Tuple[int, ...]) -> Tuple[Tuple[int, ...], int]:
+    k = len(perm)
+    lehmer = [0] * k
+    inv = 0
+    for i in range(k):
+        cnt = sum(1 for j in range(i + 1, k) if perm[i] > perm[j])
+        lehmer[i] = cnt
+        inv += cnt
+    return tuple(lehmer), inv
+
+
+def lehmer_to_rank(lehmer: Tuple[int, ...]) -> int:
+    k = len(lehmer)
+    return sum(lehmer[i] * FACTORIALS[k - 1 - i] for i in range(k))
+
+
+@dataclass
+class LatticeLocationNode:
+    id: int
+    tier: int
+    perm: Tuple[int, ...]
+    lehmer: Tuple[int, ...]
+    factoradic_rank: int
+    inversions: int
+    weight_vector: List[float]
+    cayley_neighbors: List[Tuple[int, int]] = field(default_factory=list)
+    parent_id: Optional[int] = None
+    children_ids: List[int] = field(default_factory=list)
+
+    def coordinate_label(self) -> str:
+        return (
+            f"LOC[S{self.tier}:node={self.id:03d}|perm={''.join(map(str, self.perm))}|"
+            f"rank={self.factoradic_rank}|inv={self.inversions}]"
+        )
+
+
+class ControlledMarkovFactorialLattice:
+    """
+    Implements the 873-state S1..S6 Factorial Lattice equipped with the exact
+    zero-temperature Kronecker delta deterministic transition operator:
+
+        T -> 0^+  ==>  P_{ij}(u) = Pr(S_{t+1} = j | S_t = i, U_t = u) = \delta_{j, f(i, u)}
+
+    where:
+      - P_{ij^*}(u) = 1 for the unique deterministic next state j^* = f(i, u),
+      - P_{ij}(u) = 0 for all j != j^*,
+      - 0 <= P_{ij}(u) <= 1 and sum_{j in S} P_{ij}(u) = 1 for all i in S,
+      - Observation operator O(S_t) maps S_t = i to its exact 256-bit state.
+    """
+
+    def __init__(self, embed_dim: int = 8) -> None:
+        self.embed_dim = embed_dim
+        self.nodes: List[LatticeLocationNode] = []
+        self.tier_maps: Dict[int, Dict[Tuple[int, ...], LatticeLocationNode]] = {
+            k: {} for k in range(1, 7)
+        }
+        self._build_lattice()
+        assert len(self.nodes) == TOTAL_LATTICE_STATES
+
+    def _build_lattice(self) -> None:
+        for k in range(1, 7):
+            for idx, perm in enumerate(generate_permutations(k)):
+                lehmer, inv = compute_lehmer(perm)
+                weights = [
+                    round(math.cos(((idx + 1) * (d + 1) * PHI)) / math.sqrt(k), 8)
+                    for d in range(self.embed_dim)
+                ]
+                node = LatticeLocationNode(
+                    id=len(self.nodes),
+                    tier=k,
+                    perm=perm,
+                    lehmer=lehmer,
+                    factoradic_rank=lehmer_to_rank(lehmer),
+                    inversions=inv,
+                    weight_vector=weights,
+                )
+                self.nodes.append(node)
+                self.tier_maps[k][perm] = node
+
+        for k in range(2, 7):
+            tmap = self.tier_maps[k]
+            for node in tmap.values():
+                p = list(node.perm)
+                for i in range(k - 1):
+                    nb = p.copy()
+                    nb[i], nb[i + 1] = nb[i + 1], nb[i]
+                    node.cayley_neighbors.append((tmap[tuple(nb)].id, i + 1))
+
+        for k in range(2, 7):
+            parent_map, child_map = self.tier_maps[k - 1], self.tier_maps[k]
+            for p_node in parent_map.values():
+                p = list(p_node.perm)
+                for slot in range(k):
+                    c = p.copy()
+                    c.insert(slot, k)
+                    c_node = child_map[tuple(c)]
+                    p_node.children_ids.append(c_node.id)
+                    c_node.parent_id = p_node.id
+
+    def observation_operator_O(self, state_idx: int) -> Dict[str, Any]:
+        """
+        Observation map O(S_t): projects discrete lattice state S_t = i into its
+        exact 256-bit (8 x uint32) observable fingerprint and 8D metric vector.
+        """
+        node = self.nodes[state_idx % TOTAL_LATTICE_STATES]
+        obs_preimage = (
+            f"OBS|ID:{node.id}|TIER:{node.tier}|PERM:{node.perm}|"
+            f"RANK:{node.factoradic_rank}|W:{node.weight_vector}"
+        ).encode("utf-8")
+        digest_256 = hashlib.sha256(obs_preimage).digest()
+        words_u32 = list(struct.unpack(">8I", digest_256))
+        return {
+            "state_id": node.id,
+            "location_label": node.coordinate_label(),
+            "tier": node.tier,
+            "perm": list(node.perm),
+            "factoradic_rank": node.factoradic_rank,
+            "inversions": node.inversions,
+            "O_S_t_hex_256d": digest_256.hex(),
+            "O_S_t_words_u32": words_u32,
+            "metric_vector_8d": node.weight_vector,
+        }
+
+    def _candidate_neighborhood(self, state_i: int) -> List[int]:
+        node_i = self.nodes[state_i % TOTAL_LATTICE_STATES]
+        candidates: List[int] = [node_i.id]
+        candidates.extend(nb_id for nb_id, _ in node_i.cayley_neighbors)
+        candidates.extend(node_i.children_ids)
+        if node_i.parent_id is not None:
+            candidates.append(node_i.parent_id)
+        return list(dict.fromkeys(candidates))
+
+    def deterministic_next_state_fn(
+        self,
+        state_i: int,
+        control_u: List[float],
+        pow_digest_le: bytes,
+    ) -> int:
+        """
+        Deterministic next-state function f(i, u) = j^* in the zero-temperature
+        limit T -> 0^+, uniquely selecting j^* from the reachable neighborhood
+        N(i) by combining the control alignment <w_j, u> with the solved PoW
+        digest projection without randomness or ambiguity.
+        """
+        candidates = self._candidate_neighborhood(state_i)
+        u = (control_u + [0.0] * self.embed_dim)[: self.embed_dim]
+        digest_words = struct.unpack("<8I", pow_digest_le)
+        digest_unit = [(w / 0x7FFFFFFF) - 1.0 for w in digest_words]
+
+        # Effective control vector couples u_t with the solved 256-bit PoW digest
+        eff_u = [0.5 * (u[d] + digest_unit[d]) for d in range(self.embed_dim)]
+
+        # Argmax over candidate neighborhood with deterministic node-ID tie-break
+        best_j = max(
+            candidates,
+            key=lambda j: (
+                sum(self.nodes[j].weight_vector[d] * eff_u[d] for d in range(self.embed_dim)),
+                -j,
+            ),
+        )
+        return best_j
+
+    def kronecker_delta_transition_row(
+        self,
+        state_i: int,
+        control_u: List[float],
+        pow_digest_le: bytes,
+    ) -> Tuple[int, Dict[int, float], Dict[str, Any]]:
+        """
+        Evaluates the exact Kronecker delta transition row:
+            P_{ij}(u) = \delta_{j, f(i, u)} = 1 if j == j^* else 0
+        and verifies:
+            1) P_{ij^*}(u) == 1.0 and P_{ij}(u) == 0.0 for all j != j^*
+            2) 0 <= P_{ij}(u) <= 1 for all j in S
+            3) sum_{j in S} P_{ij}(u) == 1.0 identically
+        """
+        j_star = self.deterministic_next_state_fn(state_i, control_u, pow_digest_le)
+        candidates = self._candidate_neighborhood(state_i)
+
+        # Construct Kronecker delta distribution P_{ij}(u) = \delta_{j, j^*}
+        row_probs: Dict[int, float] = {
+            j: (1.0 if j == j_star else 0.0) for j in candidates
+        }
+
+        non_negative = all(0.0 <= p <= 1.0 for p in row_probs.values())
+        row_sum = sum(row_probs.values())
+        kronecker_ok = (
+            row_probs.get(j_star) == 1.0
+            and non_negative
+            and row_sum == 1.0
+        )
+        if not kronecker_ok:
+            raise AssertionError(
+                f"Kronecker delta axiom violated at S_t={state_i}: j*={j_star}, sum={row_sum}"
+            )
+
+        audit = {
+            "S_t": state_i,
+            "S_t_plus_1": j_star,
+            "kronecker_delta_P_ij_u": 1.0,
+            "all_other_P_ij_u": 0.0,
+            "row_sum_P_i": row_sum,
+            "zero_temp_limit": "T -> 0^+ ==> P_{ij}(u) = \\delta_{j, f(i, u)}",
+            "support_size": len(row_probs),
+            "O_S_t_plus_1": self.observation_operator_O(j_star),
+        }
+        return j_star, row_probs, audit
+
+
+# ==============================================================================
+# 4. ENVIRONMENT-AWARE HEADER SELECTION, MERKLE PRECALC & WALLET RESOLUTION
+# ==============================================================================
+
+def sha256d(data: bytes) -> bytes:
+    return hashlib.sha256(hashlib.sha256(data).digest()).digest()
+
+
+def encode_compact_size(n: int) -> bytes:
+    if n < 0xFD:
+        return struct.pack("<B", n)
+    if n <= 0xFFFF:
+        return b"\xfd" + struct.pack("<H", n)
+    if n <= 0xFFFFFFFF:
+        return b"\xfe" + struct.pack("<I", n)
+    return b"\xff" + struct.pack("<Q", n)
+
+
+def build_bip14_version_packet(
+    port: int,
+    user_agent: str,
+    timestamp_sec: int,
+    start_height: int = 977057,
+    protocol_version: int = 70016,
+    services: int = 0x0409,
+    ipv4_addr: str = "127.0.0.1",
+    nonce_u64: int = 0,
+    relay: bool = True,
+) -> Dict[str, Any]:
+    """
+    Constructs a valid 24-byte header + variable-length BIP-14 `version` P2P
+    wire packet prefixed with Bitcoin Mainnet magic `f9beb4d9` and Big-Endian
+    port advertisement.
+    """
+    magic = bytes.fromhex(BTC_MAINNET_CONSTANTS["network_magic_hex"])
+    command = b"version".ljust(12, b"\x00")
+    octets = bytes(int(part) & 0xFF for part in ipv4_addr.split("."))
+    ip_mapped = (b"\x00" * 10) + b"\xff\xff" + octets
+    port_be = struct.pack(">H", port & 0xFFFF)
+
+    addr_recv = struct.pack("<Q", services) + ip_mapped + struct.pack(">H", 8333)
+    addr_from = struct.pack("<Q", services) + ip_mapped + port_be
+
+    ua_bytes = user_agent.encode("utf-8")
+    ua_var_str = encode_compact_size(len(ua_bytes)) + ua_bytes
+
+    payload = (
+        struct.pack("<iQQ", protocol_version, services, int(timestamp_sec))
+        + addr_recv
+        + addr_from
+        + struct.pack("<Q", nonce_u64)
+        + ua_var_str
+        + struct.pack("<i?", start_height, relay)
+    )
+    checksum = sha256d(payload)[:4]
+    header_24 = magic + command + struct.pack("<I", len(payload)) + checksum
+    full_packet = header_24 + payload
+    return {
+        "magic_hex": magic.hex(),
+        "advertised_port": port,
+        "advertised_port_be_hex": port_be.hex(),
+        "bip14_user_agent": user_agent,
+        "checksum_hex": checksum.hex(),
+        "packet_byte_len": len(full_packet),
+        "packet_hex": full_packet.hex(),
+    }
+
+
+def resolve_payout_wallets(
+    primary_wallet: str = PRIMARY_PAYOUT_WALLET,
+    alternate_wallet: Optional[str] = None,
+    wallet_fetcher: Optional[Callable[[], str]] = None,
+) -> Dict[str, Any]:
+    """
+    Preserves the primary Bitcoin payout wallet (`34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu`)
+    while resolving an alternate payout wallet via an optional fetch callback,
+    explicit override, or deterministic fallback address.
+    """
+    if wallet_fetcher is not None:
+        fetched = wallet_fetcher().strip()
+        alt_wallet = fetched if fetched else (alternate_wallet or DEFAULT_ALTERNATE_PAYOUT_WALLET)
+        alt_source = "fetched_callback"
+    elif alternate_wallet:
+        alt_wallet = alternate_wallet.strip()
+        alt_source = "explicit_parameter"
+    else:
+        alt_wallet = DEFAULT_ALTERNATE_PAYOUT_WALLET
+        alt_source = "default_alternate"
+
+    return {
+        "primary_payout_wallet": primary_wallet.strip(),
+        "alternate_payout_wallet": alt_wallet,
+        "alternate_wallet_source": alt_source,
+    }
+
+
+def precalculate_environment_merkle_roots(
+    payee_100bit_bytes: bytes,
+    primary_wallet: str,
+    alternate_wallet: str,
+    signer_id: str,
+    selected_profile_key: str,
+    block_height: int = 977057,
+) -> Dict[str, Any]:
+    """
+    Precalculates canonical double-SHA256 Merkle roots for:
+      1) Primary payout coinbase commitment (`34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu`)
+      2) Alternate payout coinbase commitment
+      3) Dual-output combined payout Merkle root (Primary + Alternate branch)
+      4) Per-tier (`fnv1a32`, `blake2b`, `sha256`, `double-sha256`) Merkle roots
+         bound to the active opposing-end environment profile.
+    """
+    profile = MINING_ENVIRONMENT_PROFILES[selected_profile_key]
+    bip34_height = b"\x03" + int(block_height).to_bytes(3, "little")
+    coinbase_tag_bytes = profile["coinbase_tag"].encode("utf-8")
+
+    def _coinbase_txid(wallet_addr: str, role_label: str) -> bytes:
+        script_sig = bip34_height + coinbase_tag_bytes + f"|{signer_id}|{role_label}|".encode("utf-8") + payee_100bit_bytes
+        tx_preimage = (
+            struct.pack("<I", 2)  # tx version 2
+            + encode_compact_size(len(script_sig))
+            + script_sig
+            + encode_compact_size(len(wallet_addr))
+            + wallet_addr.encode("utf-8")
+            + struct.pack("<I", 0)  # locktime
+        )
+        return sha256d(tx_preimage)
+
+    txid_primary = _coinbase_txid(primary_wallet, "PRIMARY_PAYOUT")
+    txid_alternate = _coinbase_txid(alternate_wallet, "ALTERNATE_PAYOUT")
+    combined_merkle_root = sha256d(txid_primary + txid_alternate)
+
+    tier_merkle_roots: Dict[str, str] = {}
+    for tier_name in POW_TIERS:
+        tier_preimage = (
+            b"ENV_TIER_MERKLE|"
+            + selected_profile_key.encode("utf-8")
+            + b"|"
+            + profile["opposing_end_id"].encode("utf-8")
+            + b"|"
+            + tier_name.encode("utf-8")
+            + b"|"
+            + combined_merkle_root
+        )
+        tier_merkle_roots[tier_name] = sha256d(tier_preimage).hex()
+
+    return {
+        "selected_environment": selected_profile_key,
+        "opposing_end_id": profile["opposing_end_id"],
+        "bip34_height_hex": bip34_height.hex(),
+        "primary_coinbase_merkle_root_hex": txid_primary.hex(),
+        "alternate_coinbase_merkle_root_hex": txid_alternate.hex(),
+        "combined_dual_payout_merkle_root_hex": combined_merkle_root.hex(),
+        "precalculated_tier_merkle_roots": tier_merkle_roots,
+    }
+
+
+def select_dynamic_environment_header(
+    opposing_end_hint: str,
+    primary_wallet: str,
+    alternate_wallet: str,
+    signer_id: str,
+    payee_100bit_bytes: bytes,
+    timestamp_sec: float,
+    block_height: int = 977057,
+) -> Dict[str, Any]:
+    """
+    Inspects the selected opposing-end identifier (Bitcoin Core Mainnet node,
+    Solo CKPool/GBT instance, or Stratum mining pool), auto-selects the matching
+    environment profile, precalculates all Merkle roots, synthesizes the matching
+    `f9beb4d9` BIP-14 version frame, and constructs the dynamic 76-byte header
+    prefix parameters.
+    """
+    hint_lower = opposing_end_hint.strip().lower()
+    matched_key = "btc_mainnet_core_v31"
+
+    if "30.5" in hint_lower:
+        matched_key = "btc_mainnet_core_v30_5"
+    elif "31.0" in hint_lower or "satoshi" in hint_lower and "gbt" not in hint_lower:
+        matched_key = "btc_mainnet_core_v31"
+    elif "ckpool" in hint_lower or "solo ck" in hint_lower:
+        matched_key = "solo_ckpool_mainnet"
+    elif "gbt" in hint_lower or "solo" in hint_lower:
+        matched_key = "solo_local_bitcoind_gbt"
+    elif "foundry" in hint_lower:
+        matched_key = "pool_foundry_usa"
+    elif "antpool" in hint_lower:
+        matched_key = "pool_antpool"
+    elif "f2pool" in hint_lower:
+        matched_key = "pool_f2pool"
+    elif "viabtc" in hint_lower:
+        matched_key = "pool_viabtc"
+    elif opposing_end_hint in MINING_ENVIRONMENT_PROFILES:
+        matched_key = opposing_end_hint
+
+    profile = MINING_ENVIRONMENT_PROFILES[matched_key]
+    merkle_bundle = precalculate_environment_merkle_roots(
+        payee_100bit_bytes=payee_100bit_bytes,
+        primary_wallet=primary_wallet,
+        alternate_wallet=alternate_wallet,
+        signer_id=signer_id,
+        selected_profile_key=matched_key,
+        block_height=block_height,
+    )
+    bip14_frame = build_bip14_version_packet(
+        port=profile["port"],
+        user_agent=profile["opposing_end_id"],
+        timestamp_sec=int(timestamp_sec),
+        start_height=block_height,
+        protocol_version=profile["protocol_version"],
+    )
+
+    # Link previous block hash deterministically to Genesis Root + Opposing End ID
+    genesis_hash_bytes = bytes.fromhex(BTC_MAINNET_CONSTANTS["genesis_block_hash_be"])[::-1]
+    env_prev_block_hash = sha256d(
+        genesis_hash_bytes + profile["opposing_end_id"].encode("utf-8") + signer_id.encode("utf-8")
+    )
+
+    return {
+        "matched_profile_key": matched_key,
+        "profile": profile,
+        "bip14_wire_handshake": bip14_frame,
+        "merkle_precalculation": merkle_bundle,
+        "block_version": profile["block_version"],
+        "prev_block_hash_32": env_prev_block_hash,
+        "combined_merkle_root_32": bytes.fromhex(merkle_bundle["combined_dual_payout_merkle_root_hex"]),
+    }
+
+
+# ==============================================================================
+# 5. TIERED POW NONCE SEARCH + ATOMIC SQLITE / BAND-0 NETB ANCHOR STORE
+# ==============================================================================
+
+def fnv1a32_hash(data: bytes, seed: int = FNV1A_32_OFFSET_BASIS) -> int:
+    h = seed & 0xFFFFFFFF
+    prime = FNV1A_32_PRIME
+    for b in data:
+        h = ((h ^ b) * prime) & 0xFFFFFFFF
+    return h
+
+
+def fnv1a32_digest_32(data: bytes) -> bytes:
+    words = [fnv1a32_hash(data, seed=seed) for seed in FNV1A_LANE_SEEDS]
+    return struct.pack("<8I", *words)
+
+
+def little_endian_leading_zero_bits(digest: bytes) -> int:
+    val = int.from_bytes(digest, "little")
+    return 256 if val == 0 else (256 - val.bit_length())
+
+
+@dataclass
+class TopologicalPowStepRecord:
+    tier_index: int
+    tier_name: str
+    nonce: int
+    header_80: bytes
+    digest_le: bytes
+    digest_be_hex: str
+    leading_zero_bits: int
+    target_zero_bits: int
+    iterations: int
+    elapsed_ms: float
+    within_half_frame_1_5ms: bool
+    state_before: int
+    state_after: int
+    kronecker_prob_P_ij: float
+    location_label: str
+    observation_256d_hex: str
+    netb_slot_offset: int = -1
+
+
+class TopologicalDualStore:
+    """
+    Atomic dual SQLite + Band-0 Sparsebundle NETB@388588..388608 persistence
+    recording every PoW nonce proof alongside its Kronecker delta state
+    transition S_t -> S_{t+1} = f(i, u) and deterministic location coordinate.
+    """
+
+    SLOT_FMT = "<4sHII80s32sI"
+    SLOT_SIZE = struct.calcsize(SLOT_FMT)
+
+    def __init__(self, bundle_dir: str | Path) -> None:
+        self.bundle_dir = Path(bundle_dir)
+        self.bands_dir = self.bundle_dir / "bands"
+        self.bands_dir.mkdir(parents=True, exist_ok=True)
+        self.db_path = self.bundle_dir / "topological_pow_locations.db"
+        self.band0_path = self.bands_dir / "0"
+        self._conn = sqlite3.connect(self.db_path)
+        self._init_db()
+        self._init_band0()
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def _init_db(self) -> None:
+        self._conn.execute("PRAGMA journal_mode=WAL;")
+        self._conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS topological_pow_steps (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                tier_index INTEGER NOT NULL,
+                tier_name TEXT NOT NULL,
+                nonce INTEGER NOT NULL,
+                header_80_hex TEXT NOT NULL,
+                digest_le_hex TEXT NOT NULL,
+                leading_zero_bits INTEGER NOT NULL,
+                elapsed_ms REAL NOT NULL,
+                state_before INTEGER NOT NULL,
+                state_after INTEGER NOT NULL,
+                kronecker_prob REAL NOT NULL,
+                location_label TEXT NOT NULL,
+                observation_256d_hex TEXT NOT NULL,
+                netb_slot_offset INTEGER NOT NULL,
+                created_at REAL NOT NULL
+            );
+            """
+        )
+        self._conn.commit()
+
+    def _init_band0(self) -> None:
+        if not self.band0_path.exists():
+            with open(self.band0_path, "wb") as f:
+                f.truncate(BAND0_TAIL_TOTAL_BYTES)
+        with open(self.band0_path, "r+b") as f:
+            f.seek(NETB_ANCHOR_OFFSET)
+            if not f.read(20).startswith(NETB_MAGIC):
+                self._write_anchor(f, 1, 0, NETB_ANCHOR_OFFSET)
+
+    def _read_anchor(self, f: Any) -> Tuple[int, int, int]:
+        f.seek(NETB_ANCHOR_OFFSET)
+        raw = f.read(20)
+        magic, ver, count, lowest, end, crc = struct.unpack("<4sHHIII", raw)
+        if magic != NETB_MAGIC or end != NETB_ANCHOR_END or fnv1a32_hash(raw[:16]) != crc:
+            raise RuntimeError("Corrupted NETB tail anchor")
+        return ver, count, lowest
+
+    def _write_anchor(self, f: Any, ver: int, count: int, lowest: int) -> None:
+        body = struct.pack("<4sHHII", NETB_MAGIC, ver, count, lowest, NETB_ANCHOR_END)
+        crc = fnv1a32_hash(body)
+        f.seek(NETB_ANCHOR_OFFSET)
+        f.write(body + struct.pack("<I", crc))
+
+    def commit_step(self, rec: TopologicalPowStepRecord) -> int:
+        with open(self.band0_path, "r+b") as f:
+            ver, count, lowest = self._read_anchor(f)
+            slot_offset = lowest - self.SLOT_SIZE
+            if slot_offset < 0:
+                raise RuntimeError("Band-0 NETB tail space exhausted")
+
+            slot_body = struct.pack(
+                "<4sHII80s32s",
+                b"SLOT",
+                rec.tier_index,
+                rec.nonce & 0xFFFFFFFF,
+                rec.state_after & 0xFFFFFFFF,
+                rec.header_80,
+                rec.digest_le,
+            )
+            slot_crc = fnv1a32_hash(slot_body)
+            f.seek(slot_offset)
+            f.write(slot_body + struct.pack("<I", slot_crc))
+            self._write_anchor(f, ver, count + 1, slot_offset)
+            f.flush()
+            os.fsync(f.fileno())
+
+        rec.netb_slot_offset = slot_offset
+        self._conn.execute(
+            """
+            INSERT INTO topological_pow_steps (
+                tier_index, tier_name, nonce, header_80_hex, digest_le_hex,
+                leading_zero_bits, elapsed_ms, state_before, state_after,
+                kronecker_prob, location_label, observation_256d_hex,
+                netb_slot_offset, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                rec.tier_index,
+                rec.tier_name,
+                rec.nonce,
+                rec.header_80.hex(),
+                rec.digest_le.hex(),
+                rec.leading_zero_bits,
+                rec.elapsed_ms,
+                rec.state_before,
+                rec.state_after,
+                rec.kronecker_prob_P_ij,
+                rec.location_label,
+                rec.observation_256d_hex,
+                slot_offset,
+                time.time(),
+            ),
+        )
+        self._conn.commit()
+        return slot_offset
+
+
+def tier_digest(tier_name: str, header_80: bytes) -> bytes:
+    """Evaluates the 256-bit (32-byte) digest for the requested PoW tier."""
+    if tier_name == "fnv1a32":
+        return fnv1a32_digest_32(header_80)
+    if tier_name == "blake2b":
+        return hashlib.blake2b(header_80, digest_size=32).digest()
+    if tier_name == "sha256":
+        return hashlib.sha256(header_80).digest()
+    if tier_name == "double-sha256":
+        return hashlib.sha256(hashlib.sha256(header_80).digest()).digest()
+    raise ValueError(f"Unsupported PoW tier: {tier_name}")
+
+
+def build_immutable_header_prefix(
+    version: int,
+    prev_block_hash_32: bytes,
+    merkle_root_32: bytes,
+    timestamp_uint32: int,
+    bits_uint32: int,
+) -> bytes:
+    """
+    Constructs the immutable 76-byte prefix of an 80-byte Bitcoin-style header.
+    The 76-byte prefix is never mutated or bit-flipped during the nonce sweep;
+    only the trailing 4-byte little-endian nonce cursor increments.
+    """
+    if len(prev_block_hash_32) != 32 or len(merkle_root_32) != 32:
+        raise ValueError("prev_block_hash_32 and merkle_root_32 must be 32 bytes each")
+    return struct.pack(
+        "<I32s32sII",
+        version & 0xFFFFFFFF,
+        prev_block_hash_32,
+        merkle_root_32,
+        timestamp_uint32 & 0xFFFFFFFF,
+        bits_uint32 & 0xFFFFFFFF,
+    )
+
+
+def search_tier_pow_nonce(
+    tier_index: int,
+    tier_name: str,
+    header_prefix_76: bytes,
+    start_nonce: int,
+    target_zero_bits: int,
+    max_iterations: int = 2_000_000,
+) -> Tuple[int, bytes, bytes, int, int, float]:
+    """
+    Performs a strictly sequential nonce search starting at `start_nonce` without
+    flipping any bit in the 76-byte immutable prefix until a digest meeting
+    `target_zero_bits` little-endian leading zero bits is found.
+    """
+    if len(header_prefix_76) != 76:
+        raise ValueError("header_prefix_76 must be exactly 76 bytes")
+
+    t0 = time.perf_counter()
+    for step in range(max_iterations):
+        nonce = (start_nonce + step) & 0xFFFFFFFF
+        header_80 = header_prefix_76 + struct.pack("<I", nonce)
+        digest_le = tier_digest(tier_name, header_80)
+        lz = little_endian_leading_zero_bits(digest_le)
+        if lz >= target_zero_bits:
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            return nonce, header_80, digest_le, lz, step + 1, elapsed_ms
+
+    raise RuntimeError(
+        f"Tier {tier_name} exceeded {max_iterations} iterations for target={target_zero_bits} bits"
+    )
+
+
+def run_unified_location_pipeline(
+    payee_wallet: str = PRIMARY_PAYOUT_WALLET,
+    signer_id: str = PRIMARY_SIGNER_ID,
+    user_100bit_data: bytes | int | str = PRIMARY_USER_100BIT_DATA,
+    control_sequence: Sequence[List[float]] = (),
+    opposing_end_env: str = "/Satoshi:31.0.0/",
+    alternate_wallet: Optional[str] = None,
+    wallet_fetcher: Optional[Callable[[], str]] = None,
+    tier_zero_bit_targets: Tuple[int, int, int, int] = (8, 8, 8, 8),
+    timestamp_sec: float = 1735100000.0,
+    block_height: int = 977057,
+    bundle_dir: Optional[str | Path] = None,
+) -> Dict[str, Any]:
+    """
+    Executes the end-to-end Unified Topological-Stochastic-Cryptographic
+    Deterministic Location Engine with environment-aware dynamic header selection,
+    primary + alternate payout wallet Merkle root precalculation, and server
+    report payload generation.
+    """
+    if not control_sequence:
+        control_sequence = [
+            [1.0, 0.5, -0.25, 0.75, 0.1, -0.6, 0.3, 0.9],
+            [-0.4, 0.8, 0.2, -0.5, 0.65, 0.15, -0.7, 0.45],
+            [0.25, -0.35, 0.95, 0.1, -0.8, 0.5, 0.2, -0.15],
+            [0.6, 0.3, -0.45, 0.85, -0.2, 0.7, -0.55, 0.4],
+        ]
+
+    # 1. Chern-Simons first variation & gauge comparison
+    cs_verification = verify_chern_simons_variation_su2()
+    gauge_comparison = compare_abelian_vs_nonabelian()
+
+    # 2. Knot invariants & SU(2) Wilson loop expectation at level k = 3
+    trefoil_crossings = [
+        (1, (0, 3, 1, 4)),
+        (1, (2, 5, 3, 0)),
+        (1, (4, 1, 5, 2)),
+    ]
+    figure_eight_crossings = [
+        (1, (0, 4, 1, 5)),
+        (-1, (2, 7, 3, 0)),
+        (1, (4, 2, 5, 3)),
+        (-1, (6, 1, 7, 6)),
+    ]
+    trefoil_inv = kauffman_bracket_and_jones(trefoil_crossings)
+    fig8_inv = kauffman_bracket_and_jones(figure_eight_crossings)
+    wilson_trefoil = chern_simons_wilson_loop_expectation(trefoil_inv["jones_coeffs_t"], level_k=3, rank_n=2)
+    wilson_fig8 = chern_simons_wilson_loop_expectation(fig8_inv["jones_coeffs_t"], level_k=3, rank_n=2)
+
+    # 3. Build 873-state S1..S6 factorial lattice
+    lattice = ControlledMarkovFactorialLattice(embed_dim=8)
+
+    # 4. Resolve primary + alternate payout wallets & pack 100-bit commitment
+    wallets = resolve_payout_wallets(
+        primary_wallet=payee_wallet,
+        alternate_wallet=alternate_wallet,
+        wallet_fetcher=wallet_fetcher,
+    )
+    payee_bytes, base_merkle, _ = pack_payee_100bit_commitment(
+        payee_wallet=wallets["primary_payout_wallet"],
+        signer_id=signer_id,
+        user_100bit_data=user_100bit_data,
+        tier_name="INIT_S0",
+        timestamp_sec=timestamp_sec,
+    )
+
+    # 5. Environment-aware dynamic header selection & Merkle root precalculation
+    env_context = select_dynamic_environment_header(
+        opposing_end_hint=opposing_end_env,
+        primary_wallet=wallets["primary_payout_wallet"],
+        alternate_wallet=wallets["alternate_payout_wallet"],
+        signer_id=signer_id,
+        payee_100bit_bytes=payee_bytes,
+        timestamp_sec=timestamp_sec,
+        block_height=block_height,
+    )
+    precalc_tier_merkles = env_context["merkle_precalculation"]["precalculated_tier_merkle_roots"]
+
+    # Derive initial lattice state S_0 deterministically from Architect Azazel baseline + env Merkle
+    s0_seed = hashlib.sha256(base_merkle + payee_bytes).digest()
+    current_state = int.from_bytes(s0_seed[:4], "little") % TOTAL_LATTICE_STATES
+
+    cleanup_tmp: Optional[tempfile.TemporaryDirectory[str]] = None
+    if bundle_dir is None:
+        cleanup_tmp = tempfile.TemporaryDirectory(prefix="topological_pow_")
+        active_bundle_dir = Path(cleanup_tmp.name)
+    else:
+        active_bundle_dir = Path(bundle_dir)
+
+    store = TopologicalDualStore(active_bundle_dir)
+    step_summaries: List[Dict[str, Any]] = []
+    prev_hash = env_context["prev_block_hash_32"]
+    ts_uint32 = int(timestamp_sec) & 0xFFFFFFFF
+
+    try:
+        for idx, tier_name in enumerate(POW_TIERS):
+            target_bits = tier_zero_bit_targets[idx]
+            control_u = list(control_sequence[idx % len(control_sequence)])
+
+            _, _, start_nonce = pack_payee_100bit_commitment(
+                payee_wallet=wallets["primary_payout_wallet"],
+                signer_id=signer_id,
+                user_100bit_data=user_100bit_data,
+                tier_name=f"{tier_name}|{env_context['matched_profile_key']}",
+                timestamp_sec=timestamp_sec + (idx * HALF_FRAME_TICK_SEC),
+            )
+            tier_merkle_32 = bytes.fromhex(precalc_tier_merkles[tier_name])
+            bits_field = ((0x20 - (target_bits // 8)) << 24) | 0x00FFFF
+
+            prefix_76 = build_immutable_header_prefix(
+                version=env_context["block_version"],
+                prev_block_hash_32=prev_hash,
+                merkle_root_32=tier_merkle_32,
+                timestamp_uint32=ts_uint32,
+                bits_uint32=bits_field,
+            )
+
+            nonce, header_80, digest_le, lz_bits, iters, elapsed_ms = search_tier_pow_nonce(
+                tier_index=idx,
+                tier_name=tier_name,
+                header_prefix_76=prefix_76,
+                start_nonce=start_nonce,
+                target_zero_bits=target_bits,
+            )
+
+            next_state, row_probs, transition_audit = lattice.kronecker_delta_transition_row(
+                state_i=current_state,
+                control_u=control_u,
+                pow_digest_le=digest_le,
+            )
+            obs_after = transition_audit["O_S_t_plus_1"]
+            within_half_frame = elapsed_ms <= (HALF_FRAME_TICK_SEC * 3.0 * 1000.0)
+
+            rec = TopologicalPowStepRecord(
+                tier_index=idx,
+                tier_name=tier_name,
+                nonce=nonce,
+                header_80=header_80,
+                digest_le=digest_le,
+                digest_be_hex=digest_le[::-1].hex(),
+                leading_zero_bits=lz_bits,
+                target_zero_bits=target_bits,
+                iterations=iters,
+                elapsed_ms=round(elapsed_ms, 4),
+                within_half_frame_1_5ms=within_half_frame,
+                state_before=current_state,
+                state_after=next_state,
+                kronecker_prob_P_ij=row_probs[next_state],
+                location_label=obs_after["location_label"],
+                observation_256d_hex=obs_after["O_S_t_hex_256d"],
+            )
+            slot_offset = store.commit_step(rec)
+
+            step_summaries.append(
+                {
+                    "tier_index": idx,
+                    "tier_name": tier_name,
+                    "precalculated_merkle_root_hex": tier_merkle_32.hex(),
+                    "header_80_hex": header_80.hex(),
+                    "start_nonce": start_nonce,
+                    "solved_nonce": nonce,
+                    "solved_nonce_hex": f"{nonce:08x}",
+                    "iterations": iters,
+                    "leading_zero_bits": lz_bits,
+                    "digest_be_hex": rec.digest_be_hex,
+                    "elapsed_ms": rec.elapsed_ms,
+                    "within_half_frame_1_5ms": within_half_frame,
+                    "state_before": current_state,
+                    "state_after": next_state,
+                    "kronecker_delta_P_ij_u": row_probs[next_state],
+                    "terminal_location": rec.location_label,
+                    "observation_256d_hex": rec.observation_256d_hex,
+                    "netb_slot_offset": slot_offset,
+                }
+            )
+
+            prev_hash = digest_le
+            current_state = next_state
+
+        terminal_obs = lattice.observation_operator_O(current_state)
+
+        # 6. Assemble complete outbound report payload for the target server
+        server_submission_report = {
+            "target_server_endpoint": env_context["profile"]["report_endpoint"],
+            "environment_profile": env_context["matched_profile_key"],
+            "environment_mode": env_context["profile"]["mode"],
+            "opposing_end_signer": env_context["profile"]["opposing_end_id"],
+            "local_architect_signer": signer_id,
+            "payout_routing": wallets,
+            "payee_100bit_hex": payee_bytes.hex()[:25],
+            "combined_dual_payout_merkle_root_hex": env_context["merkle_precalculation"]["combined_dual_payout_merkle_root_hex"],
+            "bip14_version_handshake_hex": env_context["bip14_wire_handshake"]["packet_hex"],
+            "final_solved_header_80_hex": step_summaries[-1]["header_80_hex"],
+            "final_solved_nonce": step_summaries[-1]["solved_nonce"],
+            "final_solved_nonce_hex": step_summaries[-1]["solved_nonce_hex"],
+            "final_digest_be_hex": step_summaries[-1]["digest_be_hex"],
+            "resolved_lattice_coordinate": terminal_obs["location_label"],
+            "observation_256d_hex": terminal_obs["O_S_t_hex_256d"],
+        }
+
+        return {
+            "embedded_architect_azazel_baseline": ARCHITECT_AZAZEL_BASELINE_REPORT,
+            "bitcoin_mainnet_constants": BTC_MAINNET_CONSTANTS,
+            "available_mining_environments": list(MINING_ENVIRONMENT_PROFILES.keys()),
+            "chern_simons_variation": cs_verification,
+            "gauge_comparison": gauge_comparison,
+            "knots": {
+                "trefoil_3_1": {
+                    "invariants": {k: v for k, v in trefoil_inv.items() if k != "jones_coeffs_t"},
+                    "wilson_loop": wilson_trefoil,
+                },
+                "figure_eight_4_1": {
+                    "invariants": {k: v for k, v in fig8_inv.items() if k != "jones_coeffs_t"},
+                    "wilson_loop": wilson_fig8,
+                },
+            },
+            "active_environment_header_selection": {
+                "matched_profile_key": env_context["matched_profile_key"],
+                "profile": env_context["profile"],
+                "bip14_wire_handshake": env_context["bip14_wire_handshake"],
+                "merkle_precalculation": env_context["merkle_precalculation"],
+            },
+            "payee_commitment": {
+                "primary_payout_wallet": wallets["primary_payout_wallet"],
+                "alternate_payout_wallet": wallets["alternate_payout_wallet"],
+                "alternate_wallet_source": wallets["alternate_wallet_source"],
+                "signer_id": signer_id,
+                "payee_100bit_hex": payee_bytes.hex()[:25],
+                "base_merkle_root_hex": base_merkle.hex(),
+            },
+            "pow_trajectory": step_summaries,
+            "resolved_terminal_location": {
+                "final_state_id": current_state,
+                "location_label": terminal_obs["location_label"],
+                "tier": terminal_obs["tier"],
+                "permutation": terminal_obs["perm"],
+                "factoradic_rank": terminal_obs["factoradic_rank"],
+                "inversions": terminal_obs["inversions"],
+                "observation_256d_hex": terminal_obs["O_S_t_hex_256d"],
+                "metric_vector_8d": terminal_obs["metric_vector_8d"],
+                "last_netb_slot_offset": step_summaries[-1]["netb_slot_offset"],
+            },
+            "server_submission_report": server_submission_report,
+        }
+    finally:
+        store.close()
+        if cleanup_tmp is not None:
+            cleanup_tmp.cleanup()
+
+
+if __name__ == "__main__":
+    # Example dynamic wallet fetcher hook (returns an alternate payout address when invoked)
+    def fetch_alternate_payout_wallet() -> str:
+        return os.environ.get("ALT_BTC_PAYOUT_WALLET", DEFAULT_ALTERNATE_PAYOUT_WALLET)
+
+    # Auto-selects opposing-end environment header ("/Satoshi:31.0.0/", "/Solo CK/", "/Foundry USA Pool #dropgold/", etc.)
+    selected_opposing_end = os.environ.get("OPPOSING_END_ENV", "/Satoshi:31.0.0/")
+
+    report = run_unified_location_pipeline(
+        payee_wallet=PRIMARY_PAYOUT_WALLET,
+        signer_id=PRIMARY_SIGNER_ID,
+        user_100bit_data=PRIMARY_USER_100BIT_DATA,
+        opposing_end_env=selected_opposing_end,
+        wallet_fetcher=fetch_alternate_payout_wallet,
+        tier_zero_bit_targets=(8, 8, 8, 8),
+    )
+    print(json.dumps(report, indent=2))
