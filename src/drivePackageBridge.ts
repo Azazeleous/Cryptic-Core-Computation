@@ -1,14 +1,10 @@
-import { initializeApp } from 'firebase/app';
 import {
-  getAuth,
-  signInWithPopup,
   GoogleAuthProvider,
   onAuthStateChanged,
   User,
 } from 'firebase/auth';
-import firebaseConfig from '../firebase-applet-config.json';
 import { gaiaAuthSession } from './authSessionClient.ts';
-import { signInWithPopupSafe } from './services/firebase.ts';
+import { auth, signInWithPopupSafe } from './services/firebase.ts';
 
 export const DRIVE_SCOPES = [
   'https://www.googleapis.com/auth/drive.readonly',
@@ -118,9 +114,6 @@ export const PROVIDER_SPECS: Record<ProviderKey, ProviderSpec> = {
   },
 };
 
-const app = initializeApp(firebaseConfig as Record<string, string>);
-const auth = getAuth(app);
-
 export interface UserSessionProfile {
   uid: string;
   email: string;
@@ -135,7 +128,7 @@ export interface UserSessionProfile {
 const LOGICAL_384_GIB_BYTES = 49_152 * 8_388_608; // 412,316,860,416 B
 const LOGICAL_192_GIB_BYTES = 24_576 * 8_388_608; // 206,158,430,208 B
 
-// In-memory multi-user sessions cache ONLY — never persisted to localStorage or sessionStorage
+// In-memory multi-user sessions & OAuth access tokens ONLY — never persisted to localStorage or sessionStorage
 const userSessions = new Map<string, UserSessionProfile>();
 let activeUid: string | null = null;
 let cachedAccessToken: string | null = null;
@@ -145,32 +138,19 @@ let lastAuthError: { code: string; message: string; isIframeBlock: boolean } | n
 
 if (typeof window !== 'undefined') {
   try {
-    const savedSessions = localStorage.getItem('gaia_drive_sessions');
-    const savedActiveUid = localStorage.getItem('gaia_drive_active_uid');
-    if (savedSessions) {
-      const arr = JSON.parse(savedSessions) as UserSessionProfile[];
-      arr.forEach((s) => userSessions.set(s.uid, s));
+    // Purge any legacy persisted OAuth tokens from localStorage to enforce in-memory token security
+    const legacySessions = localStorage.getItem('gaia_drive_sessions');
+    if (legacySessions) {
+      localStorage.removeItem('gaia_drive_sessions');
+      localStorage.removeItem('gaia_drive_active_uid');
     }
-    if (savedActiveUid && userSessions.has(savedActiveUid)) {
-      activeUid = savedActiveUid;
-      cachedAccessToken = userSessions.get(savedActiveUid)?.accessToken || null;
-    } else if (userSessions.size > 0) {
-      const first = userSessions.values().next().value;
-      if (first) {
-        activeUid = first.uid;
-        cachedAccessToken = first.accessToken;
-      }
-    }
-  } catch {}
+  } catch {
+    // ignore storage restriction
+  }
 }
 
 function persistSessions() {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem('gaia_drive_sessions', JSON.stringify(Array.from(userSessions.values())));
-    if (activeUid) localStorage.setItem('gaia_drive_active_uid', activeUid);
-    else localStorage.removeItem('gaia_drive_active_uid');
-  } catch {}
+  // Intentionally no-op for OAuth tokens: tokens must remain strictly in JS memory.
 }
 
 function emitAuthState(): void {

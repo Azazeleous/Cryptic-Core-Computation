@@ -50,7 +50,7 @@ if [ -z "${ETH_ADDR}" ]; then
     ETH_ADDR="0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0"
 fi
 if [ -z "${USDC_ADDR}" ]; then
-    USDC_ADDR="0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0"
+    USDC_ADDR="0x8f17d60a93D65044F32269C6f4cAe46912f85730"
 fi
 if [ -z "${SOL_ADDR}" ]; then
     SOL_ADDR="3XkzUZk9shG3kzo8S95cAdGTnpBAGLHVpEycXVfkwY99"

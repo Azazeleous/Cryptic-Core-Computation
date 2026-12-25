@@ -6,8 +6,54 @@
 // Allowed URL schemes for outbound or redirected links
 const ALLOWED_SCHEMES = new Set(['http:', 'https:']);
 
-// Whitelisted hosts for proxy forwarding
-const ALLOWED_PROXY_HOSTS = new Set([
+// Verified deployment origins for Dev and Shared previews
+export const DEV_APP_ORIGIN = 'https://ais-dev-q2sec7fnqvkkaksrgnd2ga-697850819377.us-east1.run.app';
+export const SHARED_APP_ORIGIN = 'https://ais-pre-q2sec7fnqvkkaksrgnd2ga-697850819377.us-east1.run.app';
+
+export const VERIFIED_APP_ORIGINS: readonly string[] = [
+  DEV_APP_ORIGIN,
+  SHARED_APP_ORIGIN,
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+];
+
+export const GOOGLE_AUTH_OUTBOUND_HOSTS: readonly string[] = [
+  'accounts.google.com',
+  'oauth2.googleapis.com',
+  'www.googleapis.com',
+  'openidconnect.googleapis.com',
+  'identitytoolkit.googleapis.com',
+  'securetoken.googleapis.com',
+  'apis.google.com',
+  'gen-lang-client-0888224403.firebaseapp.com',
+  'firestore.googleapis.com',
+  'lh3.googleusercontent.com',
+];
+
+export const MINING_OUTBOUND_HOSTS: readonly string[] = [
+  'ais-dev-q2sec7fnqvkkaksrgnd2ga-697850819377.us-east1.run.app',
+  'ais-pre-q2sec7fnqvkkaksrgnd2ga-697850819377.us-east1.run.app',
+  'mempool.space',
+  'blockstream.info',
+  'blockchain.info',
+  'api.coinbase.com',
+  'api.coingecko.com',
+  'solo.ckpool.org',
+  'eusolo.ckpool.org',
+  'public-pool.io',
+  'ocean.xyz',
+  'stratum.braiins.com',
+  'btc.f2pool.com',
+  'ss.antpool.com',
+  'btc-core.mainnet.cryptics.core',
+  'bft01.cryptics.core',
+  'equator02.cryptics.core',
+  'zkfold03.cryptics.core',
+  'mining.cryptics.core',
+];
+
+// Whitelisted hosts for proxy forwarding & outbound redirect validation
+export const ALLOWED_PROXY_HOSTS = new Set<string>([
   'localhost',
   '127.0.0.1',
   'generativelanguage.googleapis.com',
@@ -15,8 +61,24 @@ const ALLOWED_PROXY_HOSTS = new Set([
   'github.com',
   'api.github.com',
   'raw.githubusercontent.com',
-  'crypticnews.org'
+  'crypticnews.org',
+  ...GOOGLE_AUTH_OUTBOUND_HOSTS,
+  ...MINING_OUTBOUND_HOSTS,
 ]);
+
+export function getVerifiedOutboundConfig() {
+  return {
+    devOrigin: DEV_APP_ORIGIN,
+    sharedOrigin: SHARED_APP_ORIGIN,
+    verifiedAppOrigins: [...VERIFIED_APP_ORIGINS],
+    googleAuthOutboundHosts: [...GOOGLE_AUTH_OUTBOUND_HOSTS],
+    miningOutboundHosts: [...MINING_OUTBOUND_HOSTS],
+    firebaseAuthDomain: 'gen-lang-client-0888224403.firebaseapp.com',
+    coopPolicy: 'same-origin-allow-popups',
+    corsCredentials: true,
+  };
+}
+
 
 /**
  * Validates and sanitizes a Virtual File System (VFS) path.

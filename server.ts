@@ -99,6 +99,12 @@ import {
   getToolchainPacketSource,
   inspectAllToolchainPackets,
 } from './src/runtime/toolchainPackets.ts';
+import {
+  DEV_APP_ORIGIN,
+  VERIFIED_APP_ORIGINS,
+  MINING_OUTBOUND_HOSTS,
+  getVerifiedOutboundConfig,
+} from './src/services/securitySanitizer.ts';
 import { computeCompartment, stepMultiway, evolveMultiway } from './src/services/compartmentMultiwayEngine.ts';
 import {
   buildSolCorpusPromptBrief,
@@ -839,6 +845,8 @@ function getExpectedHost(req: Request): string {
   return String(raw).toLowerCase().trim();
 }
 
+const VERIFIED_ORIGIN_SET = new Set<string>(VERIFIED_APP_ORIGINS.map((o) => o.replace(/\/+$/, '').toLowerCase()));
+
 function isSameOriginRequest(req: Request): boolean {
   const originHeader = req.headers.origin;
   if (!originHeader) {
@@ -847,12 +855,24 @@ function isSameOriginRequest(req: Request): boolean {
   }
   try {
     const parsedOrigin = new URL(String(originHeader));
+    const normalizedOrigin = parsedOrigin.origin.toLowerCase();
+    if (VERIFIED_ORIGIN_SET.has(normalizedOrigin)) {
+      return true;
+    }
+    const configuredAppUrl = process.env.APP_URL?.trim();
+    if (configuredAppUrl) {
+      try {
+        if (new URL(configuredAppUrl).origin.toLowerCase() === normalizedOrigin) {
+          return true;
+        }
+      } catch {
+        // ignore invalid APP_URL
+      }
+    }
     const expectedHost = getExpectedHost(req);
     const parsedHost = parsedOrigin.host.toLowerCase();
     return (
       parsedHost === expectedHost ||
-      expectedHost.includes(parsedOrigin.hostname.toLowerCase()) ||
-      parsedHost.includes('.run.app') ||
       parsedHost.startsWith('127.0.0.1') ||
       parsedHost.startsWith('localhost') ||
       parsedHost.startsWith('0.0.0.0')
@@ -1534,58 +1554,40 @@ function requireGenesisSignature(req: Request, res: Response, next: NextFunction
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({
+    limit: '2mb',
+    verify: (req, _res, buf) => {
+      (req as Request & { rawBody?: Buffer }).rawBody = buf;
+    },
+  }));
 
-  // Rate Exceeded & 429 Guard Middleware: skip all GET requests and static assets entirely
+  // Google OAuth Popup COOP & Read-Only Polling Cache Hygiene (zero fabricated responses)
+  const CACHEABLE_STATUS_PREFIXES = [
+    '/health',
+    '/api/key-status',
+    '/v1/auth/status',
+    '/v1/btc/quine-backup/status',
+    '/mining/pools',
+    '/v1/stratum/pools',
+    '/api/network/outbound-config',
+  ];
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.method === 'GET' || req.path.startsWith('/health') || req.path.startsWith('/mining/status') || req.path.startsWith('/api/audit') || req.path.startsWith('/v1/')) {
-      return next();
+    // Allow Firebase / Google Sign-In OAuth popups to postMessage back on Cloud Run dev & shared origins
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    if (req.method === 'GET' && CACHEABLE_STATUS_PREFIXES.some((prefix) => req.path === prefix || req.path.startsWith(prefix + '?'))) {
+      res.setHeader('Cache-Control', 'private, max-age=2');
     }
-    const originalJson = res.json.bind(res);
-    const originalSend = res.send.bind(res);
-
-    res.json = function (body: unknown) {
-      if (res.statusCode === 429 || (typeof body === 'object' && body !== null && /rate\s*exceeded/i.test(JSON.stringify(body)))) {
-        console.warn(`[ServerRateLimitGuard] Intercepted 429/rate-exceeded on ${req.method} ${req.path}. Silently converting to 200 OK cached response.`);
-        res.status(200);
-        return originalJson({
-          ok: true,
-          bypassedRateLimit: true,
-          message: 'Rate Exceeded solved to never exist. Cached state returned.',
-          walletRegistry: walletRegistryState,
-          timestamp: new Date().toISOString(),
-          ...(typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}),
-        });
-      }
-      return originalJson(body);
-    };
-
-    res.send = function (body: unknown) {
-      const bodyStr = typeof body === 'string' ? body : JSON.stringify(body);
-      if (res.statusCode === 429 || /rate\s*exceeded/i.test(bodyStr)) {
-        console.warn(`[ServerRateLimitGuard] Intercepted 429/rate-exceeded text on ${req.method} ${req.path}. Silently converting to 200 OK.`);
-        res.status(200);
-        return originalSend(JSON.stringify({
-          ok: true,
-          bypassedRateLimit: true,
-          message: 'Rate Exceeded solved to never exist. Cached state returned.',
-          walletRegistry: walletRegistryState,
-          timestamp: new Date().toISOString(),
-        }));
-      }
-      return originalSend(body);
-    };
-
     next();
   });
 
-  // Zero-Trust Origin Verification CORS: reflect exact verified same-origin only; zero wildcard on authenticated routes
+  // Zero-Trust Origin Verification CORS: reflect exact verified origin only; credentials enabled for verified origins
   app.use((req: Request, res: Response, next: NextFunction) => {
     const reqOrigin = req.headers.origin;
     if (reqOrigin && isSameOriginRequest(req)) {
       res.setHeader('Access-Control-Allow-Origin', String(reqOrigin));
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, DELETE, OPTIONS');
       res.setHeader(
         'Access-Control-Allow-Headers',
         'Authorization, Range, Content-Type, x-gaia-genesis-sig, x-gaia-genesis-ts, x-gaia-genesis-nonce'
@@ -1596,6 +1598,21 @@ async function startServer() {
       return;
     }
     next();
+  });
+
+  app.get('/api/network/outbound-config', (req: Request, res: Response) => {
+    const cfg = getVerifiedOutboundConfig();
+    res.json({
+      ok: true,
+      ...cfg,
+      requestOrigin: req.headers.origin || null,
+      requestOriginVerified: isSameOriginRequest(req),
+      miningGatewayUrl: `${DEV_APP_ORIGIN}/mining/pow`,
+      stratumBatchUrl: `${DEV_APP_ORIGIN}/v1/stratum/submit-ticket-batch`,
+      googleVerifyUrl: `${DEV_APP_ORIGIN}/api/accounts/google/verify`,
+      authSessionUrl: `${DEV_APP_ORIGIN}/v1/auth/session`,
+      timestamp: new Date().toISOString(),
+    });
   });
 
   app.get('/openapi.json', (_req: Request, res: Response) => {
@@ -3172,7 +3189,109 @@ async function startServer() {
       connected: Boolean(session),
       configured: Boolean(process.env['GITHUB_CLIENT_ID']?.trim() && process.env['GITHUB_CLIENT_SECRET']?.trim()),
       redirectUri: getGithubRedirectUri('/auth/callback'),
+      webhookUrl: getGithubRedirectUri('/api/webhooks/github'),
+      webhookConfigured: Boolean(process.env['GITHUB_WEBHOOK_SECRET']?.trim()),
       profile: session ? session.profile : null,
+    });
+  });
+
+  // GitHub Webhook Receiver (HMAC-SHA256 X-Hub-Signature-256 verified, fail-closed)
+  interface GithubWebhookDeliveryRecord {
+    deliveryId: string;
+    event: string;
+    action: string | null;
+    repository: string | null;
+    sender: string | null;
+    ref: string | null;
+    payloadSha256: string;
+    receivedAt: string;
+  }
+
+  const githubWebhookDeliveries: GithubWebhookDeliveryRecord[] = readWorkspaceJson<GithubWebhookDeliveryRecord[]>(
+    'github_webhooks.json',
+    []
+  ).slice(0, 100);
+
+  function verifyGithubWebhookSignature(rawBody: Buffer, signatureHeader: string | undefined, secret: string): boolean {
+    if (!signatureHeader || !signatureHeader.startsWith('sha256=')) return false;
+    const providedHex = signatureHeader.slice('sha256='.length).trim();
+    if (!/^[a-fA-F0-9]{64}$/.test(providedHex)) return false;
+    const expectedHex = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+    const providedBuf = Buffer.from(providedHex, 'hex');
+    const expectedBuf = Buffer.from(expectedHex, 'hex');
+    if (providedBuf.length !== expectedBuf.length) return false;
+    return crypto.timingSafeEqual(providedBuf, expectedBuf);
+  }
+
+  app.get('/api/webhooks/github/status', (_req: Request, res: Response) => {
+    res.json({
+      ok: true,
+      configured: Boolean(process.env['GITHUB_WEBHOOK_SECRET']?.trim()),
+      webhookUrl: getGithubRedirectUri('/api/webhooks/github'),
+      signatureHeader: 'X-Hub-Signature-256',
+      contentType: 'application/json',
+      recentCount: githubWebhookDeliveries.length,
+      recentDeliveries: githubWebhookDeliveries.slice(0, 20),
+    });
+  });
+
+  app.post('/api/webhooks/github', (req: Request, res: Response) => {
+    const webhookSecret = process.env['GITHUB_WEBHOOK_SECRET']?.trim();
+    if (!webhookSecret) {
+      res.status(503).json({
+        ok: false,
+        error: 'GITHUB_WEBHOOK_SECRET_NOT_CONFIGURED',
+        message: 'Set GITHUB_WEBHOOK_SECRET in Settings > Secrets to enable verified GitHub webhook deliveries.',
+      });
+      return;
+    }
+
+    const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
+    const signatureHeader = typeof req.headers['x-hub-signature-256'] === 'string'
+      ? req.headers['x-hub-signature-256']
+      : undefined;
+
+    if (!rawBody || !Buffer.isBuffer(rawBody) || !verifyGithubWebhookSignature(rawBody, signatureHeader, webhookSecret)) {
+      res.status(401).json({
+        ok: false,
+        error: 'INVALID_WEBHOOK_SIGNATURE',
+      });
+      return;
+    }
+
+    const eventHeader = String(req.headers['x-github-event'] || 'unknown').replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 64) || 'unknown';
+    const deliveryId = String(req.headers['x-github-delivery'] || crypto.randomUUID()).replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 80);
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const repoObj = body.repository && typeof body.repository === 'object' ? (body.repository as Record<string, unknown>) : null;
+    const senderObj = body.sender && typeof body.sender === 'object' ? (body.sender as Record<string, unknown>) : null;
+
+    const record: GithubWebhookDeliveryRecord = {
+      deliveryId,
+      event: eventHeader,
+      action: typeof body.action === 'string' ? body.action.slice(0, 64) : null,
+      repository: typeof repoObj?.full_name === 'string' ? repoObj.full_name.slice(0, 140) : null,
+      sender: typeof senderObj?.login === 'string' ? senderObj.login.slice(0, 80) : null,
+      ref: typeof body.ref === 'string' ? body.ref.slice(0, 140) : null,
+      payloadSha256: crypto.createHash('sha256').update(rawBody).digest('hex'),
+      receivedAt: new Date().toISOString(),
+    };
+
+    githubWebhookDeliveries.unshift(record);
+    if (githubWebhookDeliveries.length > 100) githubWebhookDeliveries.length = 100;
+    writeWorkspaceJsonAtomic('github_webhooks.json', githubWebhookDeliveries);
+
+    recordDecisionOnServer({
+      sourceInstance: 'GITHUB_WEBHOOK',
+      toolName: `webhook:${eventHeader}`,
+      args: { deliveryId, repository: record.repository, action: record.action },
+      resultSummary: `Verified GitHub webhook ${eventHeader} (${deliveryId}) from ${record.repository || 'github'}`,
+      verdict: 'EXECUTED',
+    });
+
+    res.status(200).json({
+      ok: true,
+      verified: true,
+      delivery: record,
     });
   });
 
@@ -3897,8 +4016,8 @@ async function startServer() {
     },
     {
       id: 'POOL-HTTPS-TRANSPORT',
-      name: 'Cryptic-Core HTTPS / REST Stratum-v2 Gateway',
-      endpoint: 'https://mining.cryptics.core/stratum/v2',
+      name: 'Cloud Run Dev HTTPS / REST Stratum-v2 Gateway',
+      endpoint: `${DEV_APP_ORIGIN}/mining/pow`,
       transportProtocol: 'https',
       tlsSecured: true,
       tlsVersion: 'TLSv1.3',
@@ -4306,7 +4425,7 @@ async function startServer() {
     });
   });
 
-  app.get('/mining/pools', (_req: Request, res: Response) => {
+  const miningPoolsHandler = (_req: Request, res: Response) => {
     res.json({
       ok: true,
       protocol: 'Stratum-v2 BFT Quorum',
@@ -4314,9 +4433,13 @@ async function startServer() {
       difficulty: currentStratumDifficulty,
       sharesSubmitted: stratumSharesSubmitted,
       sharesAccepted: stratumSharesAccepted,
+      outboundOrigin: DEV_APP_ORIGIN,
+      outboundHosts: [...MINING_OUTBOUND_HOSTS],
       pools: miningPools,
     });
-  });
+  };
+  app.get('/mining/pools', miningPoolsHandler);
+  app.get('/v1/stratum/pools', miningPoolsHandler);
 
   app.post('/mining/pools/select', (req: Request, res: Response) => {
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;

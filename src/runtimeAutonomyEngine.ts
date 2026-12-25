@@ -140,7 +140,7 @@ class GaiaRuntimeAutonomyCoordinator {
       crawlMaxFiles: Math.max(5, Math.min(60, Math.round(patch.crawlMaxFiles ?? this.config.crawlMaxFiles))),
       signalMinThreshold: Math.max(0, Math.min(20, Number(patch.signalMinThreshold ?? this.config.signalMinThreshold))),
       arbitrageMinEdgeBps: Math.max(0.5, Math.min(50, Number(patch.arbitrageMinEdgeBps ?? this.config.arbitrageMinEdgeBps))),
-      loopIntervalSec: Math.max(15, Math.min(300, Math.round(patch.loopIntervalSec ?? this.config.loopIntervalSec))),
+      loopIntervalSec: Math.max(30, Math.min(300, Math.round(patch.loopIntervalSec ?? this.config.loopIntervalSec))),
     };
     try {
       if (gaiaAuthSession.getToken()) {
@@ -167,9 +167,10 @@ class GaiaRuntimeAutonomyCoordinator {
       this.nextCycleAtMs = 0;
       return;
     }
-    const intervalMs = this.config.loopIntervalSec * 1000;
+    const intervalMs = Math.max(30000, this.config.loopIntervalSec * 1000);
     this.nextCycleAtMs = Date.now() + intervalMs;
     this.loopTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       if (this.config.continuousLoopEnabled && !this.isRunningCycle) {
         this.nextCycleAtMs = Date.now() + intervalMs;
         void this.runContinuousCycle('SCHEDULED_RUNTIME');

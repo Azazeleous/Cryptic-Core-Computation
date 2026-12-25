@@ -41,7 +41,12 @@ class KeyVaultService {
 
   constructor() {
     this.refreshStatus();
-    setInterval(() => this.refreshStatus(), 10000);
+    if (typeof window !== 'undefined') {
+      window.setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        void this.refreshStatus();
+      }, 30000);
+    }
   }
 
   public async refreshStatus(): Promise<KeyVaultStatus | null> {

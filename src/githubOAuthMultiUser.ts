@@ -104,11 +104,17 @@ export function getExpectedOrigin(): string {
   return new URL(getAppUrl()).origin;
 }
 
+const VERIFIED_CLOUD_RUN_ORIGINS = new Set<string>([
+  'https://ais-dev-q2sec7fnqvkkaksrgnd2ga-697850819377.us-east1.run.app',
+  'https://ais-pre-q2sec7fnqvkkaksrgnd2ga-697850819377.us-east1.run.app',
+]);
+
 export function isAllowedRequestOrigin(originHeader: string | undefined): boolean {
   if (!originHeader) return false;
-  if (originHeader === getExpectedOrigin()) return true;
-  // Allow localhost:3000 during local development when APP_URL is unset
-  if (!process.env['APP_URL'] && (originHeader === 'http://localhost:3000' || originHeader === 'http://127.0.0.1:3000')) {
+  const normalized = originHeader.replace(/\/+$/, '');
+  if (normalized === getExpectedOrigin()) return true;
+  if (VERIFIED_CLOUD_RUN_ORIGINS.has(normalized)) return true;
+  if (normalized === 'http://localhost:3000' || normalized === 'http://127.0.0.1:3000') {
     return true;
   }
   return false;

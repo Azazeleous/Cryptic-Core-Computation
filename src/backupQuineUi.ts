@@ -811,14 +811,21 @@ export function initBackupQuineUi(): void {
         renderSnapshot();
         if (fallbackPollTimer === null) {
           fallbackPollTimer = window.setInterval(() => {
+            if (typeof document !== 'undefined' && document.hidden) return;
             void fetchStatus();
-          }, 5000);
+          }, 20000);
         }
         if (reconnectTimer === null) {
+          const prevDelay = (window as unknown as { __quineWsBackoffMs?: number }).__quineWsBackoffMs || 5000;
+          const nextDelay = Math.min(30000, Math.round(prevDelay * 1.6));
+          (window as unknown as { __quineWsBackoffMs?: number }).__quineWsBackoffMs = nextDelay;
           reconnectTimer = window.setTimeout(() => {
             reconnectTimer = null;
+            if (typeof document !== 'undefined' && document.hidden) {
+              return;
+            }
             connectWebSocket();
-          }, 3000);
+          }, prevDelay);
         }
       });
 

@@ -44,7 +44,10 @@ export const useCryptoAlerts = (userId: string) => {
     }
 
     checkAlerts();
-    const interval = setInterval(checkAlerts, 10000); // 10s polling
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void checkAlerts();
+    }, 30000);
     return () => clearInterval(interval);
   }, [userId]);
 

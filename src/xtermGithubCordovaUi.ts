@@ -57,6 +57,8 @@ interface GithubStatusResponse {
   connected: boolean;
   configured: boolean;
   redirectUri: string;
+  webhookUrl?: string;
+  webhookConfigured?: boolean;
   profile: {
     id: number;
     login: string;
@@ -111,6 +113,7 @@ export function initXtermGithubCordovaUi(): void {
   let githubConnected = false;
   let githubOAuthConfigured = false;
   let githubRedirectUri = `${window.location.origin}/auth/callback`;
+  let githubWebhookUrl = `${window.location.origin}/api/webhooks/github`;
   let inputBuffer = '';
   let oauthPopupTimer: number | null = null;
   const recentIoLines: string[] = [];
@@ -244,7 +247,7 @@ export function initXtermGithubCordovaUi(): void {
   const ghCallbackNote = el(
     'div',
     'text-[8.5px] text-slate-400 break-all',
-    `OAuth App callback URI (optional): ${githubRedirectUri}`,
+    `OAuth callback: ${githubRedirectUri} · Webhook: ${githubWebhookUrl}`,
   );
   ghCliDrawer.append(ghDrawerTop, ghTokenForm, ghCallbackNote);
   authCard.appendChild(ghCliDrawer);
@@ -712,8 +715,11 @@ export function initXtermGithubCordovaUi(): void {
       githubOAuthConfigured = Boolean(data.configured);
       if (data.redirectUri) {
         githubRedirectUri = data.redirectUri;
-        ghCallbackNote.textContent = `OAuth App callback URI (optional): ${githubRedirectUri}`;
       }
+      if (data.webhookUrl) {
+        githubWebhookUrl = data.webhookUrl;
+      }
+      ghCallbackNote.textContent = `OAuth callback: ${githubRedirectUri} · Webhook: ${githubWebhookUrl}`;
 
       if (githubConnected && data.profile) {
         btnGithubConnect.textContent = `GitHub: @${data.profile.login}`;
