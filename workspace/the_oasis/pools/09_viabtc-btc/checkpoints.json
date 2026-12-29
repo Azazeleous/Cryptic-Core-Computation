@@ -1,0 +1,42 @@
+{
+  "schema": "gaia.oasis.pool-checkpoints/v1",
+  "endpointId": "viabtc-btc",
+  "folderName": "09_viabtc-btc",
+  "totalCheckpoints": 1,
+  "latestCheckpointId": "oasis_cp_09_viabtc-btc_0001_a411",
+  "latestSealSha256": "8c99a0e7b06ef3e3ef8f3bed305f8f63ab9662ec0019aa937ee68c28d7a5f34a",
+  "updatedAtIso": "2026-12-29T15:38:04.613Z",
+  "checkpoints": [
+    {
+      "checkpointId": "oasis_cp_09_viabtc-btc_0001_a411",
+      "poolCheckpointSeq": 1,
+      "endpointId": "viabtc-btc",
+      "folderName": "09_viabtc-btc",
+      "receiptId": "rcpt_09_viabtc-btc_00001_b68e",
+      "ticketId": "TKT-OASIS-SHA-00181",
+      "parentCheckpointSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "checkpointSealSha256": "8c99a0e7b06ef3e3ef8f3bed305f8f63ab9662ec0019aa937ee68c28d7a5f34a",
+      "blake2bMerkleRoot": "4a4c6c85fb5dd7e63b49d174dcedcd0515796e28994969cd94f1d30158fb8061",
+      "workerParams": {
+        "workerId": "oasis-wkr-09-viabtc-btc",
+        "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+        "workerPassword": "x",
+        "algorithm": "SHA256D",
+        "maxDifficultyRank": 341,
+        "difficultyScaleFactor": 2.5,
+        "targetZeroBits": 9,
+        "nonceStride": 16,
+        "maxNonceIterations": 45000,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1600,
+        "timeChainSlicePs": 33833,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.13:1A-12:1EFA31C8",
+      "createdAtIso": "2026-12-29T15:38:04.613Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/09_viabtc-btc/checkpoints.json"
+    }
+  ]
+}

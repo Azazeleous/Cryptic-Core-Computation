@@ -1,0 +1,59 @@
+{
+  "schema": "gaia.oasis.pool-ledger/v1",
+  "endpointId": "kaspa-pool-org",
+  "folderName": "24_kaspa-pool-org",
+  "signerId": "KAS_KHEAVYHASH_SIGNER",
+  "totalReceiptsRecorded": 1,
+  "totalRewardTau": 0.0171,
+  "updatedAtIso": "2026-12-29T15:38:05.246Z",
+  "receipts": [
+    {
+      "receiptId": "rcpt_24_kaspa-pool-org_00001_64f8",
+      "ledgerSequence": 33,
+      "poolLedgerSequence": 1,
+      "endpointId": "kaspa-pool-org",
+      "folderName": "24_kaspa-pool-org",
+      "poolOrderIndex": 24,
+      "ticketId": "TKT-OASIS-KHE-00196",
+      "verified7of7": true,
+      "signerId": "KAS_KHEAVYHASH_SIGNER",
+      "signerPublicKeySpkiDerHex": "302a300506032b657003210007d5df1764224931e97f7f11b1db002eb39a355028bf16e2a8a2cd827a65952b",
+      "packageSha256": "6ca69991164aca2fcf2dc2242adec3bb8ba6f3769edcf16317fa8ddb3fada987",
+      "ed25519SignatureHex": "6d9a5ecbb94fb61e8e21d0936d20ec35c22f6a920b8062d2e19b49c826b4f9a092f1569141322f4bbb735dcfdcdf988ac40a1acda5d88cdf61fe8293cce03d0a",
+      "ed25519Verified": true,
+      "hmacSealHex": "80f4a87de130855971c2df1bfb1f7cfb0e3f351d10def6ec2ea6b3b61df65fb6",
+      "payableCoin": "BTC",
+      "payableWallet": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+      "payableUri": "bitcoin:34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu?amount=0.00000044",
+      "rewardTau": 0.0171,
+      "railSlice": {
+        "index": 0,
+        "railId": "btc-mainnet",
+        "symbol": "BTC",
+        "network": "Bitcoin Mainnet",
+        "allocationRatio": 0.4,
+        "percentageLabel": "40.00%",
+        "readable": true,
+        "defined": true,
+        "sourceLink": {
+          "modulePath": "src/runtime/sha256dRailRegistry.ts",
+          "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+          "apiEndpoint": "/api/rails/registry",
+          "walletRegistryKey": "walletRegistryState.coins.BTC"
+        }
+      },
+      "railManifestSliceCount": 6,
+      "blockHash": "00c38e0f6098f8d27ebac59c83b5d11bc0de09eef7c312646c735e3805c1394c",
+      "algorithmNativeDigestHex": "637961315215fccb06f4c69c85600c3e08c6c67c603c3f28255c771a0996e32b",
+      "nonce": 85458,
+      "zeroBits": 8,
+      "workerId": "oasis-wkr-24-kaspa-pool-org",
+      "workerCommitmentSha256": "3d6c73259646115e622e8443965c6563a15d3c09c955d0f4ce767962a0223bec",
+      "stdinFrameSha256": "22df1d63d993aa7879f7778d88286dd16808c32b68735b519fe51b3dd70a3003",
+      "stdoutFrameSha256": "ebbd7c1cd21e103f8cb59e7a6afa95b8622b5bebaf284a98a37aa1e9fecc43d4",
+      "arxRoundtripVerified": true,
+      "recordedAtIso": "2026-12-29T15:38:05.246Z",
+      "ledgerFilePath": "workspace/the_oasis/pools/24_kaspa-pool-org/ledger.json"
+    }
+  ]
+}

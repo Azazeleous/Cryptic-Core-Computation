@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-01-ckpool-solo-global",
+  "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+  "endpointId": "ckpool-solo-global",
+  "params": {
+    "workerId": "oasis-wkr-01-ckpool-solo-global",
+    "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+    "workerPassword": "x",
+    "algorithm": "SHA256D",
+    "maxDifficultyRank": 549,
+    "difficultyScaleFactor": 4,
+    "targetZeroBits": 10,
+    "nonceStride": 12,
+    "maxNonceIterations": 72000,
+    "dedicatedThreads": 6,
+    "batchWindowMs": 1200,
+    "timeChainSlicePs": 33833,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "d0d7858fa1e1eefec8277cb61069689b58ff878ea0a6c2622068d223d17cfec2",
+  "workUnitId": "wrk_01_ckpool-solo-global_my8xpi05_1faa",
+  "committedAtIso": "2026-12-29T16:42:36.005Z",
+  "sourceFullPath": "src/oasis/pools/01_ckpool-solo-global/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/01_ckpool-solo-global/workflow.ts"
+}

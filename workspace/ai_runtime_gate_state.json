@@ -1,0 +1,63 @@
+{
+  "ok": true,
+  "schema": "gaia.ai-runtime-token-gate/v1",
+  "tokenOrderPolicy": "RUNTIME_TOKEN_ISSUED_BEFORE_API_KEY",
+  "maskingGateActive": false,
+  "aiReachable": true,
+  "containerizedReason": null,
+  "enteredAtIso": "2026-12-29T09:08:29.541Z",
+  "lastExitedAtIso": "2026-12-29T09:08:29.559Z",
+  "scheduledReleaseAtIso": null,
+  "segmentTransitions": 2,
+  "tokensIssuedCount": 3,
+  "lastTokenId": "rtk_3519a461ce01585e",
+  "lastTokenSubject": "machackabook@gmail.com",
+  "lastTokenTriggerSource": "GOOGLE_VOICE_USNO_VOIP_CALL",
+  "lastTokenIssuedAtIso": "2026-12-29T09:08:29.847Z",
+  "lastVoipConfirmedCallId": "gvoice_usno_b9c8143b8618",
+  "pipeVerification": {
+    "verified": true,
+    "verifiedAtIso": "2026-12-29T09:08:29.848Z",
+    "checks": {
+      "runtimeTokenSignerReady": true,
+      "stdioCorePipeReady": true,
+      "netbeansEnclavePipesQualified": 28,
+      "netbeansTotalPipes": 33,
+      "quineRouterZeroStdin": true,
+      "voipObservatoryBridgeReady": true,
+      "directTriggersActive": true
+    }
+  },
+  "auditTrail": [
+    {
+      "timestampIso": "2026-12-29T09:08:29.848Z",
+      "event": "TOKEN_ISSUED_BEFORE_API_KEY",
+      "detail": "tid=rtk_3519a461ce01585e sub=machackabook@gmail.com trigger=GOOGLE_VOICE_USNO_VOIP_CALL voip=gvoice_usno_b9c8143b8618"
+    },
+    {
+      "timestampIso": "2026-12-29T09:08:29.567Z",
+      "event": "TOKEN_ISSUED_BEFORE_API_KEY",
+      "detail": "tid=rtk_8135b26b5200593d sub=post-mask-verify trigger=EXPLICIT_TOKEN_ENDPOINT voip=none"
+    },
+    {
+      "timestampIso": "2026-12-29T09:08:29.559Z",
+      "event": "MASKING_GATE_EXITED",
+      "detail": "reason=LIVE_VERIFICATION_COMPLETE by=api-masking-gate"
+    },
+    {
+      "timestampIso": "2026-12-29T09:08:29.549Z",
+      "event": "MASKING_GATE_BLOCKED_AI",
+      "detail": "Blocked issueRuntimeToken while Masking Gate segment is active"
+    },
+    {
+      "timestampIso": "2026-12-29T09:08:29.541Z",
+      "event": "MASKING_GATE_ENTERED",
+      "detail": "reason=LIVE_VERIFICATION_MASKING_SEGMENT by=api-masking-gate"
+    },
+    {
+      "timestampIso": "2026-12-29T09:08:29.294Z",
+      "event": "TOKEN_ISSUED_BEFORE_API_KEY",
+      "detail": "tid=rtk_fa458bbfc0f55ded sub=live-verify-test trigger=EXPLICIT_TOKEN_ENDPOINT voip=none"
+    }
+  ]
+}

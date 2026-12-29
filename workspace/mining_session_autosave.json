@@ -50,8 +50,8 @@
     "socketState": "CONNECTED_LIVE",
     "remoteAddress": "2604:2dc0:100:240f::1",
     "remotePort": 3333,
-    "liveJobId": "6b2a11bb00004e47",
-    "liveExtranonce1": "9820e36b",
+    "liveJobId": "6b2a11bb00005804",
+    "liveExtranonce1": "2641ff6b",
     "liveDifficulty": 10000
   },
   "session": {
@@ -60,13 +60,13 @@
     "payoutAddress": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
     "activeGroupIndex": 0,
     "activeEndpointIndex": 0,
-    "extranonce1": "9820e36b",
+    "extranonce1": "2641ff6b",
     "extranonce2Size": 8,
     "currentDifficulty": 10000,
-    "lastJobId": "6b2a11bb00004e47",
-    "acceptedShares": 1689,
+    "lastJobId": "6b2a11bb00005804",
+    "acceptedShares": 3193,
     "rejectedShares": 0,
-    "liveBroadcastedShares": 1657,
+    "liveBroadcastedShares": 3106,
     "pendingShareQueue": [],
     "failoverHistory": [],
     "railManifest": {
@@ -175,10 +175,12 @@
     "allow100BitHeader": true,
     "userHeader100BitHex": "6d61636861636b61626f6f6b4",
     "polyglotOpenOpcodeHex": "e2808d6f70e28094656ee2808d",
-    "lastSavedAt": "2026-12-28T21:21:56.843Z",
+    "lastSavedAt": "2026-12-29T17:01:19.211Z",
     "lastMaintainerClock": {
       "serverId": "ckpool-solo-global",
-      "iso": "2026-12-28T21:21:56.264Z"
-    }
+      "iso": "2026-12-29T17:01:17.561Z"
+    },
+    "workspaceQuineRouted": true,
+    "stdinRequired": false
   }
 }

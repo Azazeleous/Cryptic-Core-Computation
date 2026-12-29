@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-08-f2pool-btc",
+  "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+  "endpointId": "f2pool-btc",
+  "params": {
+    "workerId": "oasis-wkr-08-f2pool-btc",
+    "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+    "workerPassword": "x",
+    "algorithm": "SHA256D",
+    "maxDifficultyRank": 342,
+    "difficultyScaleFactor": 2.5,
+    "targetZeroBits": 9,
+    "nonceStride": 16,
+    "maxNonceIterations": 45000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1600,
+    "timeChainSlicePs": 34333,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "716ae3dcf7eb2b1a46308deed368cfe9245dff4471dd3b04cd2b7a3cf7269a21",
+  "workUnitId": "wrk_08_f2pool-btc_my8veire_c70b",
+  "committedAtIso": "2026-12-29T15:38:04.538Z",
+  "sourceFullPath": "src/oasis/pools/08_f2pool-btc/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/08_f2pool-btc/workflow.ts"
+}

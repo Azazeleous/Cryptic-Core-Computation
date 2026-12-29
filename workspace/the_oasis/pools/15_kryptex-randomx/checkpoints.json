@@ -1,0 +1,42 @@
+{
+  "schema": "gaia.oasis.pool-checkpoints/v1",
+  "endpointId": "kryptex-randomx",
+  "folderName": "15_kryptex-randomx",
+  "totalCheckpoints": 1,
+  "latestCheckpointId": "oasis_cp_15_kryptex-randomx_0001_14f2",
+  "latestSealSha256": "5c91fa7b6ec3d57418c76483b6b10c3ba042b08bed922b98047ae9cbc52ef655",
+  "updatedAtIso": "2026-12-29T15:38:04.866Z",
+  "checkpoints": [
+    {
+      "checkpointId": "oasis_cp_15_kryptex-randomx_0001_14f2",
+      "poolCheckpointSeq": 1,
+      "endpointId": "kryptex-randomx",
+      "folderName": "15_kryptex-randomx",
+      "receiptId": "rcpt_15_kryptex-randomx_00001_4d38",
+      "ticketId": "TKT-OASIS-RAN-00187",
+      "parentCheckpointSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "checkpointSealSha256": "5c91fa7b6ec3d57418c76483b6b10c3ba042b08bed922b98047ae9cbc52ef655",
+      "blake2bMerkleRoot": "57a291d5b9b65184a16f8c09d3f6350b9a3fcd02feff899209ed16da10652125",
+      "workerParams": {
+        "workerId": "oasis-wkr-15-kryptex-randomx",
+        "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A/gaia_xmr",
+        "workerPassword": "x",
+        "algorithm": "RANDOMX",
+        "maxDifficultyRank": 230,
+        "difficultyScaleFactor": 2,
+        "targetZeroBits": 8,
+        "nonceStride": 5,
+        "maxNonceIterations": 36000,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1800,
+        "timeChainSlicePs": 33833,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.13:1A-12:1EFA31C8",
+      "createdAtIso": "2026-12-29T15:38:04.866Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/15_kryptex-randomx/checkpoints.json"
+    }
+  ]
+}

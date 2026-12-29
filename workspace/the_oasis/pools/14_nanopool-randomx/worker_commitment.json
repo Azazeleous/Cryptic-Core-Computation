@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-14-nanopool-randomx",
+  "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A.gaia_xmr",
+  "endpointId": "nanopool-randomx",
+  "params": {
+    "workerId": "oasis-wkr-14-nanopool-randomx",
+    "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A.gaia_xmr",
+    "workerPassword": "x",
+    "algorithm": "RANDOMX",
+    "maxDifficultyRank": 231,
+    "difficultyScaleFactor": 2,
+    "targetZeroBits": 8,
+    "nonceStride": 15,
+    "maxNonceIterations": 36000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1800,
+    "timeChainSlicePs": 34333,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "7bd7b82962c955e7844f66aa9c0f3994e935844930dfcd366322aaa5ff70792e",
+  "workUnitId": "wrk_14_nanopool-randomx_my8y4g2a_b1cf",
+  "committedAtIso": "2026-12-29T16:54:13.330Z",
+  "sourceFullPath": "src/oasis/pools/14_nanopool-randomx/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/14_nanopool-randomx/workflow.ts"
+}

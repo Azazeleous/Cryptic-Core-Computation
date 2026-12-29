@@ -1,0 +1,73 @@
+{
+  "schema": "gaia.oasis.pool-checkpoints/v1",
+  "endpointId": "antpool-btc",
+  "folderName": "07_antpool-btc",
+  "totalCheckpoints": 2,
+  "latestCheckpointId": "oasis_cp_07_antpool-btc_0002_4b05",
+  "latestSealSha256": "a1dcf72bfbd254d61a44712925c8bf5fae8279eafe496a55197efd643fc00665",
+  "updatedAtIso": "2026-12-29T15:38:04.529Z",
+  "checkpoints": [
+    {
+      "checkpointId": "oasis_cp_07_antpool-btc_0002_4b05",
+      "poolCheckpointSeq": 2,
+      "endpointId": "antpool-btc",
+      "folderName": "07_antpool-btc",
+      "receiptId": "rcpt_07_antpool-btc_00002_f118",
+      "ticketId": "TKT-OASIS-SHA-00179",
+      "parentCheckpointSha256": "bfeef70b727b2ede4bd54f9b0ef944c964573c6d36e2c4388c2b19c6955111c1",
+      "checkpointSealSha256": "a1dcf72bfbd254d61a44712925c8bf5fae8279eafe496a55197efd643fc00665",
+      "blake2bMerkleRoot": "9e3c2d85c22581fd9d6857c79d294acfdd5c5950195fdea6151afa59dc630f9d",
+      "workerParams": {
+        "workerId": "oasis-wkr-07-antpool-btc",
+        "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+        "workerPassword": "x",
+        "algorithm": "SHA256D",
+        "maxDifficultyRank": 343,
+        "difficultyScaleFactor": 2.5,
+        "targetZeroBits": 9,
+        "nonceStride": 5,
+        "maxNonceIterations": 45000,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1600,
+        "timeChainSlicePs": 33833,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.13:1A-12:1EFA31C8",
+      "createdAtIso": "2026-12-29T15:38:04.529Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/07_antpool-btc/checkpoints.json"
+    },
+    {
+      "checkpointId": "oasis_cp_07_antpool-btc_0001_0968",
+      "poolCheckpointSeq": 1,
+      "endpointId": "antpool-btc",
+      "folderName": "07_antpool-btc",
+      "receiptId": "rcpt_07_antpool-btc_00001_d7dc",
+      "ticketId": "TKT-OASIS-SHA-00166",
+      "parentCheckpointSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "checkpointSealSha256": "bfeef70b727b2ede4bd54f9b0ef944c964573c6d36e2c4388c2b19c6955111c1",
+      "blake2bMerkleRoot": "c87743fec60e63985012d28aea6ecc4a2ad14bbb2f713751868ac6e655124154",
+      "workerParams": {
+        "workerId": "oasis-wkr-07-antpool-btc",
+        "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+        "workerPassword": "x",
+        "algorithm": "SHA256D",
+        "maxDifficultyRank": 343,
+        "difficultyScaleFactor": 2.5,
+        "targetZeroBits": 9,
+        "nonceStride": 5,
+        "maxNonceIterations": 45000,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1600,
+        "timeChainSlicePs": 33833,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.11:1A-10:493BD58E",
+      "createdAtIso": "2026-12-29T15:37:57.682Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/07_antpool-btc/checkpoints.json"
+    }
+  ]
+}

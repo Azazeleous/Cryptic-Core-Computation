@@ -1,0 +1,42 @@
+{
+  "schema": "gaia.oasis.pool-checkpoints/v1",
+  "endpointId": "nicehash-sha256",
+  "folderName": "13_nicehash-sha256",
+  "totalCheckpoints": 1,
+  "latestCheckpointId": "oasis_cp_13_nicehash-sha256_0001_5d10",
+  "latestSealSha256": "acdc355253d0641e53004d4cd2220e898255ce7c279e7164cb1305363eece362",
+  "updatedAtIso": "2026-12-29T15:38:04.788Z",
+  "checkpoints": [
+    {
+      "checkpointId": "oasis_cp_13_nicehash-sha256_0001_5d10",
+      "poolCheckpointSeq": 1,
+      "endpointId": "nicehash-sha256",
+      "folderName": "13_nicehash-sha256",
+      "receiptId": "rcpt_13_nicehash-sha256_00001_392a",
+      "ticketId": "TKT-OASIS-SHA-00185",
+      "parentCheckpointSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "checkpointSealSha256": "acdc355253d0641e53004d4cd2220e898255ce7c279e7164cb1305363eece362",
+      "blake2bMerkleRoot": "5d78618282fd772a4143890766a6b70e42e5b3e2c2df66f38160cb3ade1a2fd9",
+      "workerParams": {
+        "workerId": "oasis-wkr-13-nicehash-sha256",
+        "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+        "workerPassword": "x",
+        "algorithm": "SHA256D",
+        "maxDifficultyRank": 337,
+        "difficultyScaleFactor": 2.5,
+        "targetZeroBits": 9,
+        "nonceStride": 15,
+        "maxNonceIterations": 45000,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1600,
+        "timeChainSlicePs": 33833,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.13:1A-12:1EFA31C8",
+      "createdAtIso": "2026-12-29T15:38:04.788Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/13_nicehash-sha256/checkpoints.json"
+    }
+  ]
+}

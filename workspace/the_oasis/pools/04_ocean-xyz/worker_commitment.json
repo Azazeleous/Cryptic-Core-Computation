@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-04-ocean-xyz",
+  "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+  "endpointId": "ocean-xyz",
+  "params": {
+    "workerId": "oasis-wkr-04-ocean-xyz",
+    "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+    "workerPassword": "x",
+    "algorithm": "SHA256D",
+    "maxDifficultyRank": 446,
+    "difficultyScaleFactor": 3.25,
+    "targetZeroBits": 9,
+    "nonceStride": 1,
+    "maxNonceIterations": 58500,
+    "dedicatedThreads": 6,
+    "batchWindowMs": 1400,
+    "timeChainSlicePs": 34333,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "0cd57871e25388d0fd54e19e7a9ed6ed142ed39fca76dccb78a53e2667547e36",
+  "workUnitId": "wrk_04_ocean-xyz_my8veimn_268f",
+  "committedAtIso": "2026-12-29T15:38:04.367Z",
+  "sourceFullPath": "src/oasis/pools/04_ocean-xyz/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/04_ocean-xyz/workflow.ts"
+}

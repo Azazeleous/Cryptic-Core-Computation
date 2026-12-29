@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-20-nicehash-randomx",
+  "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A.gaia_xmr",
+  "endpointId": "nicehash-randomx",
+  "params": {
+    "workerId": "oasis-wkr-20-nicehash-randomx",
+    "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A.gaia_xmr",
+    "workerPassword": "x",
+    "algorithm": "RANDOMX",
+    "maxDifficultyRank": 225,
+    "difficultyScaleFactor": 2,
+    "targetZeroBits": 8,
+    "nonceStride": 1,
+    "maxNonceIterations": 36000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1800,
+    "timeChainSlicePs": 34333,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "21a8e97497c4661c1eac3e0daff71524f802dfdd35051ea4559a3b2b5bb7635b",
+  "workUnitId": "wrk_20_nicehash-randomx_my8vej5t_c0a0",
+  "committedAtIso": "2026-12-29T15:38:05.057Z",
+  "sourceFullPath": "src/oasis/pools/20_nicehash-randomx/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/20_nicehash-randomx/workflow.ts"
+}

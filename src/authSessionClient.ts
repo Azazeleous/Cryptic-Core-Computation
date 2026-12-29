@@ -11,10 +11,18 @@ export interface GaiaAuthState {
   expiresAt: number | null;
   passcodeRequired: boolean;
   lastError: string | null;
+  runtimeTokenId?: string | null;
+  runtimeTokenExpiresAt?: number | null;
+  maskingGateActive?: boolean;
+  aiReachable?: boolean;
 }
 
 class GaiaAuthSessionManager {
   private token: string | null = null;
+  private runtimeToken: string | null = null;
+  private runtimeTokenId: string | null = null;
+  private runtimeTokenExpiresAt: number | null = null;
+  private maskingGateActive = false;
   private state: GaiaAuthState = {
     authenticated: false,
     subject: null,
@@ -22,6 +30,10 @@ class GaiaAuthSessionManager {
     expiresAt: null,
     passcodeRequired: false,
     lastError: null,
+    runtimeTokenId: null,
+    runtimeTokenExpiresAt: null,
+    maskingGateActive: false,
+    aiReachable: true,
   };
 
   private emit(): void {
@@ -34,9 +46,83 @@ class GaiaAuthSessionManager {
   public getToken(): string | null {
     if (this.state.expiresAt && Date.now() >= this.state.expiresAt) {
       this.signOut('Session expired');
+      return this.getRuntimeToken();
+    }
+    return this.token || this.getRuntimeToken();
+  }
+
+  public getRuntimeToken(): string | null {
+    if (this.maskingGateActive) return null;
+    if (this.runtimeTokenExpiresAt && Date.now() >= this.runtimeTokenExpiresAt) {
+      this.runtimeToken = null;
+      this.runtimeTokenId = null;
+      this.runtimeTokenExpiresAt = null;
       return null;
     }
-    return this.token;
+    return this.runtimeToken;
+  }
+
+  public setRuntimeToken(token: string, tokenId: string, expiresAt: number): void {
+    this.runtimeToken = token;
+    this.runtimeTokenId = tokenId;
+    this.runtimeTokenExpiresAt = expiresAt;
+    this.maskingGateActive = false;
+    this.state = {
+      ...this.state,
+      runtimeTokenId: tokenId,
+      runtimeTokenExpiresAt: expiresAt,
+      maskingGateActive: false,
+      aiReachable: true,
+    };
+    this.emit();
+  }
+
+  public async ensureRuntimeToken(forceRefresh = false): Promise<string | null> {
+    if (!forceRefresh) {
+      const existing = this.getRuntimeToken();
+      if (existing) return existing;
+    }
+    try {
+      const res = await fetch('/api/ai/runtime-token/issue', {
+        method: 'POST',
+        credentials: 'include',
+        headers: this.token
+          ? { 'Content-Type': 'application/json', Authorization: `Bearer ${this.token}` }
+          : { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: this.state.email || this.state.subject || 'gaia-in-app-runtime',
+          triggerSource: 'AUTO_IN_APP_RUNTIME',
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        token?: string;
+        tokenId?: string;
+        expiresAt?: number;
+        code?: string;
+        maskingGateActive?: boolean;
+        error?: string;
+      };
+      if (res.status === 423 || data.code === 'MASKING_GATE_ACTIVE' || data.maskingGateActive) {
+        this.maskingGateActive = true;
+        this.runtimeToken = null;
+        this.state = {
+          ...this.state,
+          maskingGateActive: true,
+          aiReachable: false,
+          lastError: data.error || 'Masking Gate segment active.',
+        };
+        this.emit();
+        return null;
+      }
+      if (res.ok && data.ok && data.token && data.tokenId) {
+        this.setRuntimeToken(data.token, data.tokenId, data.expiresAt || Date.now() + 4 * 3600 * 1000);
+        return data.token;
+      }
+    } catch {
+      // non-fatal; server also auto-issues runtime token on same-origin AI calls outside Masking Gate
+    }
+    return this.getRuntimeToken();
   }
 
   public getState(): GaiaAuthState {
@@ -44,8 +130,18 @@ class GaiaAuthSessionManager {
   }
 
   public getAuthHeaders(extra: Record<string, string> = {}): Record<string, string> {
-    const tok = this.getToken();
-    return tok ? { ...extra, Authorization: `Bearer ${tok}` } : { ...extra };
+    const headers: Record<string, string> = { ...extra };
+    const rt = this.getRuntimeToken();
+    const sessionTok = this.token && (!this.state.expiresAt || Date.now() < this.state.expiresAt) ? this.token : null;
+    if (rt) {
+      headers['X-AI-Runtime-Token'] = rt;
+    }
+    if (sessionTok) {
+      headers.Authorization = `Bearer ${sessionTok}`;
+    } else if (rt) {
+      headers.Authorization = `Bearer ${rt}`;
+    }
+    return headers;
   }
 
   public async persistCurrentSession(extra?: {
@@ -410,4 +506,5 @@ export const gaiaAuthSession = new GaiaAuthSessionManager();
 if (typeof window !== 'undefined') {
   (window as unknown as Record<string, unknown>).__gaiaAuthSession = gaiaAuthSession;
   void gaiaAuthSession.refreshStatus();
+  void gaiaAuthSession.ensureRuntimeToken();
 }

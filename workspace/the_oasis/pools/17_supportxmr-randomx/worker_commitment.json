@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-17-supportxmr-randomx",
+  "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A",
+  "endpointId": "supportxmr-randomx",
+  "params": {
+    "workerId": "oasis-wkr-17-supportxmr-randomx",
+    "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A",
+    "workerPassword": "gaia_xmr",
+    "algorithm": "RANDOMX",
+    "maxDifficultyRank": 228,
+    "difficultyScaleFactor": 2,
+    "targetZeroBits": 8,
+    "nonceStride": 12,
+    "maxNonceIterations": 36000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1800,
+    "timeChainSlicePs": 33833,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "7fc4206579abba82da81f16820802f678a874c5b3b472da5c0b558999f8ea092",
+  "workUnitId": "wrk_17_supportxmr-randomx_my8vej1t_81d0",
+  "committedAtIso": "2026-12-29T15:38:04.913Z",
+  "sourceFullPath": "src/oasis/pools/17_supportxmr-randomx/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/17_supportxmr-randomx/workflow.ts"
+}

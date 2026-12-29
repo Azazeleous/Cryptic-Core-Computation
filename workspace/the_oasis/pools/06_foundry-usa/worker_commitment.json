@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-06-foundry-usa",
+  "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+  "endpointId": "foundry-usa",
+  "params": {
+    "workerId": "oasis-wkr-06-foundry-usa",
+    "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+    "workerPassword": "x",
+    "algorithm": "SHA256D",
+    "maxDifficultyRank": 344,
+    "difficultyScaleFactor": 2.5,
+    "targetZeroBits": 9,
+    "nonceStride": 7,
+    "maxNonceIterations": 45000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1600,
+    "timeChainSlicePs": 34333,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "601b185589ced8b878cb7db2c221eace163450e2685812b521f1dd31a085cae7",
+  "workUnitId": "wrk_06_foundry-usa_my8veip0_bef3",
+  "committedAtIso": "2026-12-29T15:38:04.452Z",
+  "sourceFullPath": "src/oasis/pools/06_foundry-usa/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/06_foundry-usa/workflow.ts"
+}

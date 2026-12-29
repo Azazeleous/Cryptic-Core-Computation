@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, Cpu, Mic, Volume2, Search, CheckCircle2, FileText, Brain, Shield, X, RefreshCw, Send, Play } from 'lucide-react';
 import { FREE_TIER_AI_INSTANCES, type FreeTierAiInstanceDescriptor } from '../runtime/freeTierGeminiHub';
+import { gaiaAuthSession } from '../authSessionClient';
 
 interface FreeTierAiHubModalProps {
   open: boolean;
@@ -11,6 +12,32 @@ export function FreeTierAiHubModal({ open, onClose }: FreeTierAiHubModalProps) {
   const [activeTab, setActiveTab] = useState<'models' | 'chat' | 'embed' | 'decision' | 'transcribe' | 'tts'>('models');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [runtimeGateStatus, setRuntimeGateStatus] = useState<{
+    tokenId: string | null;
+    maskingGateActive: boolean;
+    aiReachable: boolean;
+  }>({
+    tokenId: gaiaAuthSession.getState().runtimeTokenId ?? null,
+    maskingGateActive: Boolean(gaiaAuthSession.getState().maskingGateActive),
+    aiReachable: gaiaAuthSession.getState().aiReachable !== false,
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void gaiaAuthSession.ensureRuntimeToken().then(() => {
+      if (!active) return;
+      const st = gaiaAuthSession.getState();
+      setRuntimeGateStatus({
+        tokenId: st.runtimeTokenId ?? null,
+        maskingGateActive: Boolean(st.maskingGateActive),
+        aiReachable: st.aiReachable !== false,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   // Chat / Interact state
   const [chatModel, setChatModel] = useState<string>('gemini-helium');
@@ -54,9 +81,11 @@ export function FreeTierAiHubModal({ open, onClose }: FreeTierAiHubModalProps) {
     setLoading(true);
     setError(null);
     try {
+      await gaiaAuthSession.ensureRuntimeToken();
       const res = await fetch('/api/ai/free/interact', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           model: chatModel,
           prompt: chatPrompt,
@@ -82,9 +111,11 @@ export function FreeTierAiHubModal({ open, onClose }: FreeTierAiHubModalProps) {
     setLoading(true);
     setError(null);
     try {
+      await gaiaAuthSession.ensureRuntimeToken();
       const res = await fetch('/api/ai/free/embed', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ text: embedText, outputDimensionality: 256 }),
       });
       const data = await res.json();
@@ -103,9 +134,11 @@ export function FreeTierAiHubModal({ open, onClose }: FreeTierAiHubModalProps) {
     setLoading(true);
     setError(null);
     try {
+      await gaiaAuthSession.ensureRuntimeToken();
       const res = await fetch('/api/ai/free/decision', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           model: 'gemini-decision-2',
           text: decisionText,
@@ -135,9 +168,11 @@ export function FreeTierAiHubModal({ open, onClose }: FreeTierAiHubModalProps) {
     setLoading(true);
     setError(null);
     try {
+      await gaiaAuthSession.ensureRuntimeToken();
       const res = await fetch('/api/ai/free/tts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           model: ttsModel,
           text: ttsText,
@@ -215,9 +250,13 @@ export function FreeTierAiHubModal({ open, onClose }: FreeTierAiHubModalProps) {
 
           {activeTab === 'models' && (
             <div className="space-y-4">
-              <div className="flex justify-between items-center">
+              <div className="flex flex-wrap justify-between items-center gap-2">
                 <h3 className="text-sm font-medium text-slate-200">Active Free-Tier Model Registry (11 Models)</h3>
-                <span className="text-xs text-emerald-400 font-mono">Status: Connected via GEMINI_API_KEY</span>
+                <span className={`text-xs font-mono ${runtimeGateStatus.maskingGateActive ? 'text-amber-400' : 'text-emerald-400'}`}>
+                  {runtimeGateStatus.maskingGateActive
+                    ? 'MASKING GATE ACTIVE · AI Containerized Off (HTTP 423)'
+                    : `Runtime Token First (${runtimeGateStatus.tokenId || 'auto'}) · Always Reachable`}
+                </span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {FREE_TIER_AI_INSTANCES.map((m) => (

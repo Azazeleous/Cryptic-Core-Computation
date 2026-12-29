@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-07-antpool-btc",
+  "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+  "endpointId": "antpool-btc",
+  "params": {
+    "workerId": "oasis-wkr-07-antpool-btc",
+    "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+    "workerPassword": "x",
+    "algorithm": "SHA256D",
+    "maxDifficultyRank": 343,
+    "difficultyScaleFactor": 2.5,
+    "targetZeroBits": 9,
+    "nonceStride": 5,
+    "maxNonceIterations": 45000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1600,
+    "timeChainSlicePs": 33833,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "ca62c74a555b31e77176efef3e94784cb89362f4174709cff1eaa0bf1a20f7fc",
+  "workUnitId": "wrk_07_antpool-btc_my8veiq9_00f6",
+  "committedAtIso": "2026-12-29T15:38:04.497Z",
+  "sourceFullPath": "src/oasis/pools/07_antpool-btc/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/07_antpool-btc/workflow.ts"
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "gaia.oasis.pool-checkpoints/v1",
+  "endpointId": "supportxmr-randomx",
+  "folderName": "17_supportxmr-randomx",
+  "totalCheckpoints": 1,
+  "latestCheckpointId": "oasis_cp_17_supportxmr-randomx_0001_4a7c",
+  "latestSealSha256": "b6b45c05a36fc977390f61a94c923ac71d82008938bfa242ff7b388315e2b258",
+  "updatedAtIso": "2026-12-29T15:38:04.946Z",
+  "checkpoints": [
+    {
+      "checkpointId": "oasis_cp_17_supportxmr-randomx_0001_4a7c",
+      "poolCheckpointSeq": 1,
+      "endpointId": "supportxmr-randomx",
+      "folderName": "17_supportxmr-randomx",
+      "receiptId": "rcpt_17_supportxmr-randomx_00001_5636",
+      "ticketId": "TKT-OASIS-RAN-00189",
+      "parentCheckpointSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "checkpointSealSha256": "b6b45c05a36fc977390f61a94c923ac71d82008938bfa242ff7b388315e2b258",
+      "blake2bMerkleRoot": "381fde7246454412cdeb3d16794c5b77baf870422f374a2774af74f2dcdbf22c",
+      "workerParams": {
+        "workerId": "oasis-wkr-17-supportxmr-randomx",
+        "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A",
+        "workerPassword": "gaia_xmr",
+        "algorithm": "RANDOMX",
+        "maxDifficultyRank": 228,
+        "difficultyScaleFactor": 2,
+        "targetZeroBits": 8,
+        "nonceStride": 12,
+        "maxNonceIterations": 36000,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1800,
+        "timeChainSlicePs": 33833,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.13:1A-12:1EFA31C8",
+      "createdAtIso": "2026-12-29T15:38:04.946Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/17_supportxmr-randomx/checkpoints.json"
+    }
+  ]
+}

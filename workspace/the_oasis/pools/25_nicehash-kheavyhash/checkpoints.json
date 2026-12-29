@@ -1,0 +1,42 @@
+{
+  "schema": "gaia.oasis.pool-checkpoints/v1",
+  "endpointId": "nicehash-kheavyhash",
+  "folderName": "25_nicehash-kheavyhash",
+  "totalCheckpoints": 1,
+  "latestCheckpointId": "oasis_cp_25_nicehash-kheavyhash_0001_d375",
+  "latestSealSha256": "8a147f07b58e45a524961dbaff88cc2d023ff074e05bdbbf402c8fcc05f7a1b2",
+  "updatedAtIso": "2026-12-29T15:38:05.286Z",
+  "checkpoints": [
+    {
+      "checkpointId": "oasis_cp_25_nicehash-kheavyhash_0001_d375",
+      "poolCheckpointSeq": 1,
+      "endpointId": "nicehash-kheavyhash",
+      "folderName": "25_nicehash-kheavyhash",
+      "receiptId": "rcpt_25_nicehash-kheavyhash_00001_6bfc",
+      "ticketId": "TKT-OASIS-KHE-00197",
+      "parentCheckpointSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "checkpointSealSha256": "8a147f07b58e45a524961dbaff88cc2d023ff074e05bdbbf402c8fcc05f7a1b2",
+      "blake2bMerkleRoot": "3f247bfe8fef23f239c7576da33b048f5a8150ba7868fb4bdb9f2eead6971e86",
+      "workerParams": {
+        "workerId": "oasis-wkr-25-nicehash-kheavyhash",
+        "workerLogin": "kaspa:qypnd6836h3w5e5r6v6s2s7m9f7z2a4c3e8g7h6j5k4l3m2n1p0q9r8s7t6u5.gaia_kas",
+        "workerPassword": "x",
+        "algorithm": "KHEAVYHASH",
+        "maxDifficultyRank": 150,
+        "difficultyScaleFactor": 1.75,
+        "targetZeroBits": 8,
+        "nonceStride": 14,
+        "maxNonceIterations": 31500,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1500,
+        "timeChainSlicePs": 33833,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.13:1A-12:1EFA31C8",
+      "createdAtIso": "2026-12-29T15:38:05.286Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/25_nicehash-kheavyhash/checkpoints.json"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-18-hashvault-randomx",
+  "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A",
+  "endpointId": "hashvault-randomx",
+  "params": {
+    "workerId": "oasis-wkr-18-hashvault-randomx",
+    "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A",
+    "workerPassword": "gaia_xmr",
+    "algorithm": "RANDOMX",
+    "maxDifficultyRank": 227,
+    "difficultyScaleFactor": 2,
+    "targetZeroBits": 8,
+    "nonceStride": 10,
+    "maxNonceIterations": 36000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1800,
+    "timeChainSlicePs": 34333,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "89b680d71dbed59ebd387b6a79af7c68b0f09f60157434c8b96521583866b5dc",
+  "workUnitId": "wrk_18_hashvault-randomx_my8vej2z_9ba6",
+  "committedAtIso": "2026-12-29T15:38:04.955Z",
+  "sourceFullPath": "src/oasis/pools/18_hashvault-randomx/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/18_hashvault-randomx/workflow.ts"
+}

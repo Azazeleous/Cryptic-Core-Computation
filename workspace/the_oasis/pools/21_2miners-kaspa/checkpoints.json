@@ -1,0 +1,42 @@
+{
+  "schema": "gaia.oasis.pool-checkpoints/v1",
+  "endpointId": "2miners-kaspa",
+  "folderName": "21_2miners-kaspa",
+  "totalCheckpoints": 1,
+  "latestCheckpointId": "oasis_cp_21_2miners-kaspa_0001_ec99",
+  "latestSealSha256": "972e6a8017cf11180abaf6c990bc971b16a2d2905e4308e21944a81c046f8780",
+  "updatedAtIso": "2026-12-29T15:38:05.127Z",
+  "checkpoints": [
+    {
+      "checkpointId": "oasis_cp_21_2miners-kaspa_0001_ec99",
+      "poolCheckpointSeq": 1,
+      "endpointId": "2miners-kaspa",
+      "folderName": "21_2miners-kaspa",
+      "receiptId": "rcpt_21_2miners-kaspa_00001_a0e7",
+      "ticketId": "TKT-OASIS-KHE-00193",
+      "parentCheckpointSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "checkpointSealSha256": "972e6a8017cf11180abaf6c990bc971b16a2d2905e4308e21944a81c046f8780",
+      "blake2bMerkleRoot": "e827e97c401ffb054b6315dec7199f0743a45726c22c0cbe041bb5fbe9b6f76f",
+      "workerParams": {
+        "workerId": "oasis-wkr-21-2miners-kaspa",
+        "workerLogin": "kaspa:qypnd6836h3w5e5r6v6s2s7m9f7z2a4c3e8g7h6j5k4l3m2n1p0q9r8s7t6u5.gaia_kas",
+        "workerPassword": "x",
+        "algorithm": "KHEAVYHASH",
+        "maxDifficultyRank": 154,
+        "difficultyScaleFactor": 1.75,
+        "targetZeroBits": 8,
+        "nonceStride": 15,
+        "maxNonceIterations": 31500,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1500,
+        "timeChainSlicePs": 33833,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.13:1A-12:1EFA31C8",
+      "createdAtIso": "2026-12-29T15:38:05.127Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/21_2miners-kaspa/checkpoints.json"
+    }
+  ]
+}

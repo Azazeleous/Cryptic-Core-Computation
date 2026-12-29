@@ -1,0 +1,59 @@
+{
+  "schema": "gaia.oasis.pool-ledger/v1",
+  "endpointId": "nicehash-sha256",
+  "folderName": "13_nicehash-sha256",
+  "signerId": "BTC_MAINNET_SIGNER",
+  "totalReceiptsRecorded": 1,
+  "totalRewardTau": 0.022,
+  "updatedAtIso": "2026-12-29T15:38:04.788Z",
+  "receipts": [
+    {
+      "receiptId": "rcpt_13_nicehash-sha256_00001_392a",
+      "ledgerSequence": 22,
+      "poolLedgerSequence": 1,
+      "endpointId": "nicehash-sha256",
+      "folderName": "13_nicehash-sha256",
+      "poolOrderIndex": 13,
+      "ticketId": "TKT-OASIS-SHA-00185",
+      "verified7of7": true,
+      "signerId": "BTC_MAINNET_SIGNER",
+      "signerPublicKeySpkiDerHex": "302a300506032b6570032100cd461460f8b55e94bdb04b7006959e2216347fdc55b48ffa68d26471332c44b3",
+      "packageSha256": "29cbdff5ba7fcdc65f9a88953c191061f3f5e9e97ebe7398695124cce9a92014",
+      "ed25519SignatureHex": "860bbc40102939d7eaecabd37c56e7caece2ffe15612953d91373fec7375e753ab7d29a0e107c2f62ce14d49e20e144a5d6becb09c75975d16e009fab7a18800",
+      "ed25519Verified": true,
+      "hmacSealHex": "2cd2c6d9164754f12d67de9f80365cba7be614a4373a1aa4e8fd5676a2414386",
+      "payableCoin": "BTC",
+      "payableWallet": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+      "payableUri": "bitcoin:34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu?amount=0.00000056",
+      "rewardTau": 0.022,
+      "railSlice": {
+        "index": 0,
+        "railId": "btc-mainnet",
+        "symbol": "BTC",
+        "network": "Bitcoin Mainnet",
+        "allocationRatio": 0.4,
+        "percentageLabel": "40.00%",
+        "readable": true,
+        "defined": true,
+        "sourceLink": {
+          "modulePath": "src/runtime/sha256dRailRegistry.ts",
+          "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+          "apiEndpoint": "/api/rails/registry",
+          "walletRegistryKey": "walletRegistryState.coins.BTC"
+        }
+      },
+      "railManifestSliceCount": 6,
+      "blockHash": "0021fd94a5889c9b651019493ad059ba72e10ed0098bd01ab11a087cd997157d",
+      "algorithmNativeDigestHex": "0021fd94a5889c9b651019493ad059ba72e10ed0098bd01ab11a087cd997157d",
+      "nonce": 8332156,
+      "zeroBits": 10,
+      "workerId": "oasis-wkr-13-nicehash-sha256",
+      "workerCommitmentSha256": "057af6657d53787c33109a588b794f90158cf01d45c4e92d0898e07c363d7fd9",
+      "stdinFrameSha256": "d3b7ccfe94e5b8e5791ee930cc5e9730e432697c61a3e526c8f1cb6e1e131006",
+      "stdoutFrameSha256": "5ea7be79686288eab1afd0f063cda8a97649d013c16b36240e9a4f6994de45b0",
+      "arxRoundtripVerified": true,
+      "recordedAtIso": "2026-12-29T15:38:04.788Z",
+      "ledgerFilePath": "workspace/the_oasis/pools/13_nicehash-sha256/ledger.json"
+    }
+  ]
+}

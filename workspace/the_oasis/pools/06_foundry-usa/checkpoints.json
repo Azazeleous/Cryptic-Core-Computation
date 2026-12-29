@@ -1,0 +1,73 @@
+{
+  "schema": "gaia.oasis.pool-checkpoints/v1",
+  "endpointId": "foundry-usa",
+  "folderName": "06_foundry-usa",
+  "totalCheckpoints": 2,
+  "latestCheckpointId": "oasis_cp_06_foundry-usa_0002_7b42",
+  "latestSealSha256": "07616efd73dd802f0b01b8a296c9ab9c8167d46fef72d62bb60420f5d1b589d4",
+  "updatedAtIso": "2026-12-29T15:38:04.483Z",
+  "checkpoints": [
+    {
+      "checkpointId": "oasis_cp_06_foundry-usa_0002_7b42",
+      "poolCheckpointSeq": 2,
+      "endpointId": "foundry-usa",
+      "folderName": "06_foundry-usa",
+      "receiptId": "rcpt_06_foundry-usa_00002_1763",
+      "ticketId": "TKT-OASIS-SHA-00178",
+      "parentCheckpointSha256": "86cc1bd2a01279fbce4e05ea2e98f4da27b8afdda5165ff4ccd66245ff1ba3ba",
+      "checkpointSealSha256": "07616efd73dd802f0b01b8a296c9ab9c8167d46fef72d62bb60420f5d1b589d4",
+      "blake2bMerkleRoot": "6eaba12850494471070eef98cba60a9737e699c68b553901b892825ca1fbbd15",
+      "workerParams": {
+        "workerId": "oasis-wkr-06-foundry-usa",
+        "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+        "workerPassword": "x",
+        "algorithm": "SHA256D",
+        "maxDifficultyRank": 344,
+        "difficultyScaleFactor": 2.5,
+        "targetZeroBits": 9,
+        "nonceStride": 7,
+        "maxNonceIterations": 45000,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1600,
+        "timeChainSlicePs": 34333,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.13:1A-12:1EFA31C8",
+      "createdAtIso": "2026-12-29T15:38:04.483Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/06_foundry-usa/checkpoints.json"
+    },
+    {
+      "checkpointId": "oasis_cp_06_foundry-usa_0001_816f",
+      "poolCheckpointSeq": 1,
+      "endpointId": "foundry-usa",
+      "folderName": "06_foundry-usa",
+      "receiptId": "rcpt_06_foundry-usa_00001_4db6",
+      "ticketId": "TKT-OASIS-SHA-00165",
+      "parentCheckpointSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "checkpointSealSha256": "86cc1bd2a01279fbce4e05ea2e98f4da27b8afdda5165ff4ccd66245ff1ba3ba",
+      "blake2bMerkleRoot": "5439b3c231310d67008406a1daedf5ab2f511e4c1a1a054ca67825c77bc36196",
+      "workerParams": {
+        "workerId": "oasis-wkr-06-foundry-usa",
+        "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+        "workerPassword": "x",
+        "algorithm": "SHA256D",
+        "maxDifficultyRank": 344,
+        "difficultyScaleFactor": 2.5,
+        "targetZeroBits": 9,
+        "nonceStride": 7,
+        "maxNonceIterations": 45000,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1600,
+        "timeChainSlicePs": 34333,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.10:1A-02:2E1C8F6A",
+      "createdAtIso": "2026-12-29T15:37:54.139Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/06_foundry-usa/checkpoints.json"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-23-k1pool-kaspa",
+  "workerLogin": "kaspa:qypnd6836h3w5e5r6v6s2s7m9f7z2a4c3e8g7h6j5k4l3m2n1p0q9r8s7t6u5.gaia_kas",
+  "endpointId": "k1pool-kaspa",
+  "params": {
+    "workerId": "oasis-wkr-23-k1pool-kaspa",
+    "workerLogin": "kaspa:qypnd6836h3w5e5r6v6s2s7m9f7z2a4c3e8g7h6j5k4l3m2n1p0q9r8s7t6u5.gaia_kas",
+    "workerPassword": "x",
+    "algorithm": "KHEAVYHASH",
+    "maxDifficultyRank": 152,
+    "difficultyScaleFactor": 1.75,
+    "targetZeroBits": 8,
+    "nonceStride": 5,
+    "maxNonceIterations": 31500,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1500,
+    "timeChainSlicePs": 33833,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "ba87942d3d8f89c381f251bd955499c4182c23370ac1e69f74e56b9c251f2ccc",
+  "workUnitId": "wrk_23_k1pool-kaspa_my8vej94_40ad",
+  "committedAtIso": "2026-12-29T15:38:05.176Z",
+  "sourceFullPath": "src/oasis/pools/23_k1pool-kaspa/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/23_k1pool-kaspa/workflow.ts"
+}

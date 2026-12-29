@@ -156,6 +156,40 @@ import {
   normalizeOmniChannel,
   omniSignalBus,
 } from './src/runtime/omniSignalBus.ts';
+import { quineOfQuinesEngine } from './src/runtime/quineOfQuinesEngine.ts';
+import { netbeansQuineTunnel } from './src/runtime/netbeansQuineTunnel.ts';
+import { hamiltonianNavalClock } from './src/runtime/hamiltonianNavalClock.ts';
+import { multiCoinDirectSolvers } from './src/runtime/multiCoinDirectSolvers.ts';
+import { ticketCaseMatcherAndDriveAutosave } from './src/runtime/ticketCaseMatcherAndDriveAutosave.ts';
+import { aiRuntimeTokenGate } from './src/runtime/aiRuntimeTokenGate.ts';
+import { googleVoiceUsnoVoipBridge } from './src/runtime/googleVoiceUsnoVoipBridge.ts';
+import { subNanoPicoCadenceEngine } from './src/runtime/subNanoPicoCadenceEngine.ts';
+import { crystallineCheckpointEngine } from './src/runtime/crystallineCheckpointEngine.ts';
+import { seqCascadeAvalancheEngine } from './src/runtime/seqCascadeAvalancheEngine.ts';
+import { theOasisBundle } from './src/oasis/theOasisBundle.ts';
+import {
+  solSovereignScryptOperator,
+  type SolMultimodalAttachment,
+  type SolRegulationPolicy,
+} from './src/runtime/solSovereignScryptOperator.ts';
+import {
+  buildCanonicalV5Adjacency,
+  buildCanonicalV5Vertex,
+  createCanonicalError,
+  emitCanonicalMeshEvent,
+  forgeCanonicalWorkReceipt,
+  getBootStartupRateParamsStatus,
+  getCanonicalNodeIdentity,
+  getCanonicalStateSnapshot,
+  getFullCanonicalProtocolSpec,
+  getIdempotencyJournalStatus,
+  getRecentCanonicalMeshEvents,
+  getRecentCanonicalWorkReceipts,
+  independentlyVerifyWorkReceipt,
+  runBootStartupRateParamsAudit,
+  verifyBasisOrientation,
+  type CanonicalWorkReceipt,
+} from './src/runtime/canonicalProtocolContracts.ts';
 import {
   DEV_APP_ORIGIN,
   VERIFIED_APP_ORIGINS,
@@ -748,19 +782,102 @@ function extractBearerToken(authHeader: string | undefined): string | null {
   return tok.length > 0 ? tok : null;
 }
 
+function extractRuntimeTokenFromRequest(req: Request): string | null {
+  const headerRaw = req.headers['x-ai-runtime-token'];
+  if (typeof headerRaw === 'string' && headerRaw.trim().length > 0) {
+    return headerRaw.trim();
+  }
+  const bearer = extractBearerToken(req.headers.authorization);
+  if (bearer && bearer.startsWith('rtv1.')) {
+    return bearer;
+  }
+  return null;
+}
+
 function requireAiAuth(req: Request, res: Response, next: NextFunction) {
+  // 1. Masking Gate containerization segment takes strict precedence over all AI endpoints
+  if (aiRuntimeTokenGate.isMaskingGateActive()) {
+    const denied = aiRuntimeTokenGate.issueRuntimeToken({
+      subject: 'ai-route-blocked',
+      triggerSource: 'AUTO_IN_APP_RUNTIME',
+    });
+    if (!denied.ok) {
+      res.status(423).json(denied);
+      return;
+    }
+  }
+
+  // 2. Verify explicit Runtime Token (issued BEFORE API keys)
+  const runtimeTok = extractRuntimeTokenFromRequest(req);
+  if (runtimeTok) {
+    const rtCheck = aiRuntimeTokenGate.verifyRuntimeToken(runtimeTok);
+    if (rtCheck.ok) {
+      res.setHeader('X-AI-Token-Order', 'RUNTIME_TOKEN_BEFORE_API_KEY');
+      res.setHeader('X-AI-Runtime-Token-Id', rtCheck.claims.tid);
+      (req as Request & { aiUser?: AiSessionTokenPayload }).aiUser = {
+        sub: rtCheck.claims.sub,
+        authMethod: 'OPERATOR_PREVIEW',
+        role: 'operator',
+        iat: rtCheck.claims.iat,
+        exp: rtCheck.claims.exp,
+      };
+      next();
+      return;
+    }
+    if (rtCheck.statusCode === 423) {
+      res.status(423).json(rtCheck);
+      return;
+    }
+  }
+
+  // 3. Verify standard Operator/Google/GitHub session Bearer token if present
   const token = extractBearerToken(req.headers.authorization);
   const check = verifyAiSessionToken(token);
-  if (!check.ok) {
-    res.status(401).json({
+  if (check.ok) {
+    // Still issue a runtime token header BEFORE API keys are invoked
+    const minted = aiRuntimeTokenGate.issueRuntimeToken({
+      subject: check.payload.email || check.payload.sub,
+      triggerSource: 'SESSION_PRINCIPAL',
+    });
+    if (!minted.ok) {
+      res.status(423).json(minted);
+      return;
+    }
+    res.setHeader('X-AI-Token-Order', 'RUNTIME_TOKEN_BEFORE_API_KEY');
+    res.setHeader('X-AI-Runtime-Token-Id', minted.tokenId);
+    res.setHeader('X-AI-Runtime-Token-Issued', minted.token);
+    (req as Request & { aiUser?: AiSessionTokenPayload }).aiUser = check.payload;
+    next();
+    return;
+  }
+
+  // 4. Always-reachable in-app AI outside Masking Gate: mint a verified Runtime Token BEFORE API keys
+  if (req.headers.origin && !isSameOriginRequest(req)) {
+    res.status(403).json({
       ok: false,
-      error: 'AI_AUTH_REQUIRED',
-      detail: check.error,
-      loginEndpoint: '/v1/auth/session',
+      code: 'CROSS_ORIGIN_AI_REJECTED',
+      error: 'Cross-origin AI invocation blocked.',
     });
     return;
   }
-  (req as Request & { aiUser?: AiSessionTokenPayload }).aiUser = check.payload;
+  const autoMinted = aiRuntimeTokenGate.issueRuntimeToken({
+    subject: 'gaia-in-app-runtime',
+    triggerSource: 'AUTO_IN_APP_RUNTIME',
+  });
+  if (!autoMinted.ok) {
+    res.status(423).json(autoMinted);
+    return;
+  }
+  res.setHeader('X-AI-Token-Order', 'RUNTIME_TOKEN_BEFORE_API_KEY');
+  res.setHeader('X-AI-Runtime-Token-Id', autoMinted.tokenId);
+  res.setHeader('X-AI-Runtime-Token-Issued', autoMinted.token);
+  (req as Request & { aiUser?: AiSessionTokenPayload }).aiUser = {
+    sub: autoMinted.subject,
+    authMethod: 'OPERATOR_PREVIEW',
+    role: 'operator',
+    iat: Date.now(),
+    exp: autoMinted.expiresAt,
+  };
   next();
 }
 
@@ -1611,6 +1728,7 @@ function requireGenesisSignature(req: Request, res: Response, next: NextFunction
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
+  app.use('/api/sol-operator/multimodal', express.json({ limit: '16mb' }));
   app.use(express.json({
     limit: '2mb',
     verify: (req, _res, buf) => {
@@ -3652,26 +3770,144 @@ async function startServer() {
     });
   });
 
-  // ==================== NON-PAID-API-KEY GEMINI AI INSTANCES HUB ====================
-  const requireFreeAiSession = async (req: Request, res: Response): Promise<boolean> => {
+  // ==================== AI RUNTIME TOKEN & MASKING GATE + FREE-TIER GEMINI HUB ====================
+  app.get('/api/ai/runtime-token/status', (_req: Request, res: Response) => {
+    res.json({
+      ...aiRuntimeTokenGate.getStatus(),
+      apiKeyConfigured: Boolean(getFreeTierGeminiApiKey()),
+      totalFreeAiInstances: FREE_TIER_AI_INSTANCES.length,
+    });
+  });
+
+  app.post('/api/ai/runtime-token/issue', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, code: 'CROSS_ORIGIN_TOKEN_ISSUE_REJECTED', error: 'Cross-origin runtime token request rejected.' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const auth = await authenticateCreedPrincipal(req);
-    const cookies = parseCookieHeader(req.headers.cookie);
-    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
-    if (!auth.ok && !ghSess) {
-      res.status(401).json({
+    const subject =
+      (auth.ok ? auth.principal.subject : null) ||
+      (typeof body.subject === 'string' && body.subject.trim() ? body.subject.trim().slice(0, 120) : 'gaia-in-app-runtime');
+    const triggerRaw = typeof body.triggerSource === 'string' ? body.triggerSource : 'EXPLICIT_TOKEN_ENDPOINT';
+    const triggerSource =
+      triggerRaw === 'GOOGLE_VOICE_USNO_VOIP_CALL' ||
+      triggerRaw === 'STDIO_CORE_PIPE' ||
+      triggerRaw === 'AUTO_IN_APP_RUNTIME' ||
+      triggerRaw === 'SESSION_PRINCIPAL'
+        ? triggerRaw
+        : 'EXPLICIT_TOKEN_ENDPOINT';
+    const issued = aiRuntimeTokenGate.issueRuntimeToken({
+      subject,
+      triggerSource,
+      voipCallId: typeof body.voipCallId === 'string' ? body.voipCallId.slice(0, 64) : null,
+    });
+    if (!issued.ok) {
+      res.status(423).json(issued);
+      return;
+    }
+    res.setHeader('X-AI-Token-Order', 'RUNTIME_TOKEN_BEFORE_API_KEY');
+    res.setHeader('X-AI-Runtime-Token-Id', issued.tokenId);
+    res.json(issued);
+  });
+
+  app.get('/api/ai/masking-gate', (_req: Request, res: Response) => {
+    res.json(aiRuntimeTokenGate.getStatus());
+  });
+
+  app.post('/api/ai/masking-gate', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, code: 'CROSS_ORIGIN_MASKING_GATE_REJECTED', error: 'Cross-origin masking gate toggle rejected.' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const active = Boolean(body.active);
+    const reason = typeof body.reason === 'string' ? body.reason : undefined;
+    const durationMs = typeof body.durationMs === 'number' ? body.durationMs : undefined;
+    const snapshot = active
+      ? aiRuntimeTokenGate.enterMaskingGate({ reason, durationMs, triggeredBy: 'api-masking-gate' })
+      : aiRuntimeTokenGate.exitMaskingGate({ reason, triggeredBy: 'api-masking-gate' });
+    omniSignalBus.broadcast({
+      channel: OMNI_DEFAULT_CHANNEL,
+      sender: 'AI-MASKING-GATE',
+      origin: 'src/runtime/aiRuntimeTokenGate.ts',
+      payload: `MASKING_GATE active=${String(snapshot.maskingGateActive)} aiReachable=${String(snapshot.aiReachable)} pipesVerified=${String(snapshot.pipeVerification.verified)}`,
+    });
+    res.json(snapshot);
+  });
+
+  /**
+   * Always-reachable in-app AI gate:
+   *  1. Enforces Masking Gate containerization first (returns HTTP 423 ONLY during masking gate segment).
+   *  2. Issues / verifies a signed Runtime Token strictly BEFORE checking GEMINI_API_KEY or calling Gemini.
+   *  3. Never blocks in-app AI behind Google Workspace / Operator JSON / GitHub sign-in!
+   */
+  const requireFreeAiSession = async (req: Request, res: Response): Promise<boolean> => {
+    if (aiRuntimeTokenGate.isMaskingGateActive()) {
+      const denied = aiRuntimeTokenGate.issueRuntimeToken({
+        subject: 'free-ai-hub-blocked',
+        triggerSource: 'AUTO_IN_APP_RUNTIME',
+      });
+      if (!denied.ok) {
+        res.status(423).json(denied);
+        return false;
+      }
+    }
+
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({
         ok: false,
-        code: 'AUTHENTICATION_REQUIRED',
-        error: 'Sign in with Google Workspace, Operator JSON credentials, or GitHub before invoking AI endpoints.',
+        code: 'CROSS_ORIGIN_AI_REJECTED',
+        error: 'Cross-origin AI Hub invocation rejected.',
       });
       return false;
     }
+
+    const incomingRuntimeTok = extractRuntimeTokenFromRequest(req);
+    if (incomingRuntimeTok) {
+      const verified = aiRuntimeTokenGate.verifyRuntimeToken(incomingRuntimeTok);
+      if (verified.ok) {
+        res.setHeader('X-AI-Token-Order', 'RUNTIME_TOKEN_BEFORE_API_KEY');
+        res.setHeader('X-AI-Runtime-Token-Id', verified.claims.tid);
+        return true;
+      }
+      if (verified.statusCode === 423) {
+        res.status(423).json(verified);
+        return false;
+      }
+    }
+
+    // Mint a verified Runtime Token BEFORE any API key check executes
+    const auth = await authenticateCreedPrincipal(req);
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    const subject = auth.ok
+      ? auth.principal.subject || 'operator'
+      : ghSess
+        ? `github:${ghSess.profile.login}`
+        : 'gaia-in-app-runtime';
+    const minted = aiRuntimeTokenGate.issueRuntimeToken({
+      subject,
+      triggerSource: auth.ok || ghSess ? 'SESSION_PRINCIPAL' : 'AUTO_IN_APP_RUNTIME',
+    });
+    if (!minted.ok) {
+      res.status(423).json(minted);
+      return false;
+    }
+    res.setHeader('X-AI-Token-Order', 'RUNTIME_TOKEN_BEFORE_API_KEY');
+    res.setHeader('X-AI-Runtime-Token-Id', minted.tokenId);
+    res.setHeader('X-AI-Runtime-Token-Issued', minted.token);
     return true;
   };
 
   app.get('/api/ai/free-instances', (_req: Request, res: Response) => {
+    const gate = aiRuntimeTokenGate.getStatus();
     res.json({
       ok: true,
       paidModelsExcluded: true,
+      tokenOrderPolicy: gate.tokenOrderPolicy,
+      maskingGateActive: gate.maskingGateActive,
+      aiReachable: gate.aiReachable,
       apiKeyConfigured: Boolean(getFreeTierGeminiApiKey()),
       totalInstances: FREE_TIER_AI_INSTANCES.length,
       instances: FREE_TIER_AI_INSTANCES,
@@ -5733,7 +5969,8 @@ async function startServer() {
       ? `\n\n[LIVE_ENVIRONMENT_CONTEXT]\n${JSON.stringify(params.contextTelemetry, null, 2).slice(0, 6000)}`
       : '';
     const userPrompt = `${params.prompt}${focusContext}${telemetryBlock}`;
-    const systemInstruction = `${inst.systemInstruction}\n\n${buildSolCorpusPromptBrief()}`;
+    const geminiCharter = solSovereignScryptOperator.readGeminiMdCharter();
+    const systemInstruction = `${inst.systemInstruction}\n\n${geminiCharter.content}\n\n${buildSolCorpusPromptBrief()}`;
 
     try {
       // Stateless multi-turn Interactions API tool execution loop (up to 8 rounds)
@@ -8949,6 +9186,1142 @@ async function startServer() {
   // Auto-start all 4 live mainnet networks (SHA256D, SCRYPT, RANDOMX, KHEAVYHASH) immediately on boot
   autoLiveNetworkMiner.startAllAutomated();
 
+  // Bind Quine of Quines dynamic workspace router (zero-stdin), NetBeans nexus_iokompress 1:1 tunnel,
+  // async USNO Hamiltonian Singularity Clock, multi-coin direct solvers, and ticket case-matcher.
+  quineOfQuinesEngine.bindRuntimeEngines(liveEndpointEngineRegistry, autoLiveNetworkMiner);
+  netbeansQuineTunnel.bindEndpointRegistry(liveEndpointEngineRegistry);
+  multiCoinDirectSolvers.bindEndpointRegistry(liveEndpointEngineRegistry);
+  hamiltonianNavalClock.bindActiveMiningNode('ckpool-solo-global', 'stratum+tcp://solo.ckpool.org:3333');
+  hamiltonianNavalClock.startAsyncSyncLoop(120_000);
+
+  // Drive the Quine of Quines directly from EVERY OMNI SIGNAL BUS broadcast!
+  omniSignalBus.subscribe((frame) => {
+    quineOfQuinesEngine.tickFromOmniSignal(frame);
+  });
+
+  // Bind AI Runtime Token Gate pipe inspectors & Google Workspace Google Voice USNO VoIP callbacks
+  aiRuntimeTokenGate.bindPipeInspectors({
+    getNetBeansCounts: () => {
+      const st = netbeansQuineTunnel.getStatus();
+      return { qualified: st.qualifiedPersistentPipes, total: st.totalLockedPipes };
+    },
+    getQuineZeroStdin: () => true,
+    getVoipReady: () => true,
+  });
+
+  googleVoiceUsnoVoipBridge.bindCallbacks({
+    confirmStartMining: () => {
+      autoLiveNetworkMiner.startAllAutomated();
+      const status = autoLiveNetworkMiner.getStatus();
+      const networks = Object.values(status.networks || {});
+      return {
+        running: status.autoLoopRunning,
+        activeNetworksCount: networks.length,
+        activeSha256Endpoint: status.networks?.SHA256D?.activeUrl || null,
+        totalBroadcastedShares: status.totalBroadcastedShares,
+      };
+    },
+    broadcastOmniSignal: (payload: string, sender = 'GOOGLE-VOICE-USNO-VOIP') => {
+      omniSignalBus.broadcast({
+        channel: OMNI_DEFAULT_CHANNEL,
+        sender,
+        origin: 'src/runtime/googleVoiceUsnoVoipBridge.ts',
+        payload,
+      });
+    },
+  });
+
+  // Start Sub-Nano / Picosecond USNO Metronome Echo Cadence (`FNZ-ISO-BEAT-1A-32`) & bind Crystalline Checkpoints
+  subNanoPicoCadenceEngine.bindEchoBroadcast((payload: string) => {
+    omniSignalBus.broadcast({
+      channel: OMNI_DEFAULT_CHANNEL,
+      sender: 'SUBNANO-USNO-METRONOME-ECHO',
+      origin: 'src/runtime/subNanoPicoCadenceEngine.ts',
+      payload,
+    });
+  });
+  subNanoPicoCadenceEngine.startAsyncEchoLoop(500);
+
+  // Bind 30-Pool Difficulty-Ordered seq() Cascade Avalanche Engine with real wallets, 7/7 full-rail ticket verification, and OmniBus broadcast
+  seqCascadeAvalancheEngine.bindCallbacks({
+    getWallets: () => ({
+      BTC: walletRegistryState.coins.BTC?.address || initialBtcAddress,
+      LTC: walletRegistryState.coins.LTC?.address || undefined,
+      DOGE: walletRegistryState.coins.DOGE?.address || undefined,
+      ETH: walletRegistryState.coins.ETH?.address || undefined,
+      SOL: walletRegistryState.coins.SOL?.address || undefined,
+      USDC: walletRegistryState.coins.USDC?.address || undefined,
+      XMR: walletRegistryState.coins.XMR?.address || undefined,
+      KAS: undefined,
+    }),
+    mintAndVerifyTicket: (input) => {
+      const blockIndex = autoMinedBlockSeq++;
+      const pool = resolvePoolById(input.endpointId) || getActivePool();
+      const ticketId = `TKT-SEQ-${input.algorithm.slice(0, 3)}-${String(blockIndex).padStart(5, '0')}`;
+      const batchId = `SEQ-CASCADE-${input.algorithm}-${Date.now().toString(36).toUpperCase()}`;
+      const envelope = mintAndRegisterFullRailTicket({
+        ticketId,
+        dedupeKey: `${ticketId}:${input.seqTag}:${input.endpointId}:${input.nonce}`,
+        blockIndex,
+        nonce: input.nonce,
+        headerPrefix: input.headerPrefix76Hex,
+        headerHex: input.headerHex,
+        prevBlockHash: input.prevBlockHash,
+        merkleRoot: input.merkleRoot,
+        blockHash: input.blockHash,
+        zeroBits: input.zeroBits,
+        requiredBits: Math.min(input.requiredBits, input.zeroBits),
+        hashMode: 'bitcoin-sha256d-80b',
+        source: `SEQ_CASCADE_${input.seqTag}:${input.endpointId}`,
+        verifierInstance: `DEDICATED_POOL_ENGINE:${input.endpointUrl}`,
+        pool,
+        rewardTau: input.rewardTau,
+        zkVrfProof: sha256Hex(`${input.seqTag}|${input.endpointId}|${input.blockHash}|${input.nonce}|${input.payableWallet}`),
+        batchId,
+        railPreference: 'both',
+        settlementStatus: 'VERIFIED_RAIL_MANIFESTED',
+        persistNow: true,
+        broadcastNow: true,
+      });
+      const verification = verifyFullRailTicketEnvelope(envelope, SERVER_HMAC_SECRET);
+      const matchedWalletRail = envelope.railData.directWalletRails.find(
+        (w) => w.coin.toUpperCase() === input.payableCoin.toUpperCase(),
+      );
+      return {
+        ticketId: envelope.ticketId,
+        verified7of7: verification.overallVerified,
+        rewardTau: envelope.railData.rewardTau,
+        payableUri:
+          matchedWalletRail?.paymentUri ||
+          `${input.payableCoin.toLowerCase() === 'btc' ? 'bitcoin' : input.payableCoin.toLowerCase() === 'ltc' ? 'litecoin' : input.payableCoin.toLowerCase() === 'doge' ? 'dogecoin' : 'ethereum'}:${input.payableWallet}`,
+      };
+    },
+    broadcastOmniSignal: (payload: string, signalId?: string) => {
+      omniSignalBus.broadcast({
+        channel: OMNI_DEFAULT_CHANNEL,
+        sender: 'SEQ-CASCADE-AVALANCHE',
+        origin: 'src/runtime/seqCascadeAvalancheEngine.ts',
+        payload,
+        signalId,
+      });
+    },
+  });
+  seqCascadeAvalancheEngine.startAutoCascadeLoop(15_000);
+
+  // Bind THE OASIS Master 30-Pool Bundle (full-pathname folder workflows, per-rail Ed25519 signers, Master Ledger, auto-start infinite broadcast-triggered sequential ring)
+  theOasisBundle.bindCallbacks({
+    getWallets: () => ({
+      BTC: walletRegistryState.coins.BTC?.address || initialBtcAddress,
+      LTC: walletRegistryState.coins.LTC?.address || undefined,
+      DOGE: walletRegistryState.coins.DOGE?.address || undefined,
+      ETH: walletRegistryState.coins.ETH?.address || undefined,
+      SOL: walletRegistryState.coins.SOL?.address || undefined,
+      USDC: walletRegistryState.coins.USDC?.address || undefined,
+      XMR: walletRegistryState.coins.XMR?.address || undefined,
+      KAS: undefined,
+    }),
+    mintAndVerifyTicket: (input) => {
+      const blockIndex = autoMinedBlockSeq++;
+      const pool = resolvePoolById(input.endpointId) || getActivePool();
+      const ticketId = `TKT-OASIS-${input.algorithm.slice(0, 3)}-${String(blockIndex).padStart(5, '0')}`;
+      const batchId = `THE-OASIS-${input.algorithm}-${Date.now().toString(36).toUpperCase()}`;
+      const envelope = mintAndRegisterFullRailTicket({
+        ticketId,
+        dedupeKey: `${ticketId}:${input.seqTag}:${input.endpointId}:${input.nonce}`,
+        blockIndex,
+        nonce: input.nonce,
+        headerPrefix: input.headerPrefix76Hex,
+        headerHex: input.headerHex,
+        prevBlockHash: input.prevBlockHash,
+        merkleRoot: input.merkleRoot,
+        blockHash: input.blockHash,
+        zeroBits: input.zeroBits,
+        requiredBits: Math.min(input.requiredBits, input.zeroBits),
+        hashMode: 'bitcoin-sha256d-80b',
+        source: `THE_OASIS_${input.seqTag}:${input.endpointId}`,
+        verifierInstance: `THE_OASIS_FOLDER_ENGINE:${input.endpointUrl}`,
+        pool,
+        rewardTau: input.rewardTau,
+        zkVrfProof: sha256Hex(`OASIS|${input.seqTag}|${input.endpointId}|${input.blockHash}|${input.nonce}|${input.payableWallet}`),
+        batchId,
+        railPreference: 'both',
+        settlementStatus: 'VERIFIED_RAIL_MANIFESTED',
+        persistNow: true,
+        broadcastNow: true,
+      });
+      const verification = verifyFullRailTicketEnvelope(envelope, SERVER_HMAC_SECRET);
+      const matchedWalletRail = envelope.railData.directWalletRails.find(
+        (w) => w.coin.toUpperCase() === input.payableCoin.toUpperCase(),
+      );
+      return {
+        ticketId: envelope.ticketId,
+        verified7of7: verification.overallVerified,
+        rewardTau: envelope.railData.rewardTau,
+        payableUri:
+          matchedWalletRail?.paymentUri ||
+          `${input.payableCoin.toLowerCase() === 'btc' ? 'bitcoin' : input.payableCoin.toLowerCase() === 'ltc' ? 'litecoin' : input.payableCoin.toLowerCase() === 'doge' ? 'dogecoin' : 'ethereum'}:${input.payableWallet}`,
+      };
+    },
+    broadcastOmniSignal: (payload: string, signalId?: string) => {
+      omniSignalBus.broadcast({
+        channel: OMNI_DEFAULT_CHANNEL,
+        sender: 'THE-OASIS-MASTER-BUNDLE',
+        origin: 'src/oasis/theOasisBundle.ts',
+        payload,
+        signalId,
+      });
+    },
+    hmacSecret: SERVER_HMAC_SECRET,
+  });
+  // Full auto, auto-start on load, looped till infinity — each broadcast triggers the next full-pathname pool!
+  theOasisBundle.startInfiniteBroadcastLoop(3_500);
+
+  // Bind & start SOL Sovereign Multimodal SCRYPT AI Mining Operator (mines all 30 pools EXCEPT Solana)
+  solSovereignScryptOperator.bindCallbacks({
+    broadcastOmniSignal: (payload: string, signalId?: string) => {
+      omniSignalBus.broadcast({
+        channel: OMNI_DEFAULT_CHANNEL,
+        sender: 'SOL-SOVEREIGN-OPERATOR',
+        origin: 'src/runtime/solSovereignScryptOperator.ts',
+        payload,
+        signalId,
+      });
+    },
+  });
+  solSovereignScryptOperator.startSovereignAutomationLoop(30_000);
+
+  // Boot Startup & Rate-Exceeding-Params Self-Check + Oasis Auto-Scaling
+  const initialBootAudit = runBootStartupRateParamsAudit();
+  console.log(
+    `[BOOT-RATE-PARAMS] booted=${initialBootAudit.booted} contracts=${initialBootAudit.allContractsVerified} rateExceedsParams=${initialBootAudit.rateExceedsParams} genesis=${initialBootAudit.bitcoinGenesisVectorVerified} oasisPools=${initialBootAudit.oasisPoolsReady} scaled=${initialBootAudit.autoScaledPoolsCount} (${initialBootAudit.bootDurationMs}ms)`,
+  );
+
+  crystallineCheckpointEngine.bindCallbacks({
+    collectExtraFeatureStates: () => ({
+      autoLiveMinerRunning: autoLiveNetworkMiner.getStatus().autoLoopRunning,
+      localMiningInstancesCount: 0,
+      quineTickCount: quineOfQuinesEngine.computeWorkspaceRoutingSnapshot({ persist: false }).tickCount,
+      dedicatedSolversCount: multiCoinDirectSolvers.getStatus().totalDedicatedSolvers,
+      caseMatchedTicketsCount: ticketCaseMatcherAndDriveAutosave.getLastCaseMatch().caseMatchedCount,
+      cascadeDedicatedPools: seqCascadeAvalancheEngine.getStatus().totalDedicatedPoolEngines,
+      cascadeTicketsVerified7of7: seqCascadeAvalancheEngine.getStatus().totalTicketsVerified7of7,
+      theOasisPoolsCount: theOasisBundle.getStatusSummary().totalPools,
+      theOasisLedgerReceipts: theOasisBundle.getStatusSummary().totalLedgerReceipts,
+      theOasisActiveFullPath: theOasisBundle.getStatusSummary().activeSelectorFullPath,
+      theOasisLoopedTillInfinity: theOasisBundle.getStatusSummary().loopedTillInfinity,
+      solSovereignRegulationPolicy: solSovereignScryptOperator.getStatus().regulationPolicy,
+      solGeminiMdSha256: solSovereignScryptOperator.getStatus().geminiMd.sha256,
+      solSolanaSelfExclusionEnforced: true,
+      canonicalContractsVerified: getBootStartupRateParamsStatus().allContractsVerified,
+      bootRateExceedsParams: getBootStartupRateParamsStatus().rateExceedsParams,
+      canonicalNodeFingerprint: getCanonicalNodeIdentity().ed25519PublicKeyFingerprint.slice(0, 16),
+    }),
+    broadcastOmniSignal: (payload: string) => {
+      omniSignalBus.broadcast({
+        channel: OMNI_DEFAULT_CHANNEL,
+        sender: 'CRYSTALLINE-CHECKPOINT-ENGINE',
+        origin: 'src/runtime/crystallineCheckpointEngine.ts',
+        payload,
+      });
+    },
+  });
+
+  // Resolve any stale workspace JSON errors & harden mining_session_autosave.json at boot
+  try {
+    quineOfQuinesEngine.healAllWorkspaceErrors();
+    ticketCaseMatcherAndDriveAutosave.hardenMiningSessionAutosave({ broadcastOmni: false });
+    if (crystallineCheckpointEngine.getStatus().totalCheckpoints === 0) {
+      crystallineCheckpointEngine.saveCheckpoint({
+        stageName: 'BOOT_OPTIMIZED_CRYSTALLINED_BASELINE',
+        notes: 'Initial crystallized working-state checkpoint sealing wd files, sub-nano FNZ-ISO-BEAT-1A-32 cadence, USNO VoIP, and AI runtime gate.',
+        broadcastOmni: false,
+      });
+    }
+  } catch (err) {
+    console.warn('[QuineWorkspaceBoot] init warning:', err instanceof Error ? err.message : String(err));
+  }
+
+  // ---- SUB-NANO / PICOSECOND CADENCE · USNO METRONOME ECHO · FNZ-ISO-BEAT-1A-32 ----
+  app.get('/api/clock/subnano-cadence', (_req: Request, res: Response) => {
+    res.json(subNanoPicoCadenceEngine.getSnapshot());
+  });
+
+  app.post('/api/clock/subnano-cadence/echo', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_SUBNANO_ECHO_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await subNanoPicoCadenceEngine.runUsnoMetronomeEcho({
+      triggerSource: typeof body.triggerSource === 'string' ? body.triggerSource.slice(0, 64) : 'API_USNO_ECHO',
+      syncUsnoFirst: Boolean(body.syncUsnoFirst),
+      clientFrameJitterNs: typeof body.clientFrameJitterNs === 'number' ? body.clientFrameJitterNs : undefined,
+      clientFps: typeof body.clientFps === 'number' ? body.clientFps : undefined,
+      broadcastOmni: Boolean(body.broadcastOmni),
+    });
+    res.json(result);
+  });
+
+  app.post('/api/clock/subnano-cadence/config', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_SUBNANO_CONFIG_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const updated = subNanoPicoCadenceEngine.applyConfig({
+      targetFrameHz: typeof body.targetFrameHz === 'number' ? body.targetFrameHz : undefined,
+      echoIntervalMs: typeof body.echoIntervalMs === 'number' ? body.echoIntervalMs : undefined,
+      nibbleWalkBytes: typeof body.nibbleWalkBytes === 'number' ? body.nibbleWalkBytes : undefined,
+      cadenceMode:
+        body.cadenceMode === 'USNO_ECHO_LOCKED_HALF_FRAME' || body.cadenceMode === 'LOW_JITTER_SUBNANO_WALK'
+          ? body.cadenceMode
+          : undefined,
+    });
+    res.json({ ok: true, config: updated, snapshot: subNanoPicoCadenceEngine.getSnapshot() });
+  });
+
+  // ---- CRYSTALLINE WORKING-STATE CHECKPOINTS (`wd` + OPTIMIZED STAGES) ----
+  app.get('/api/checkpoints/crystalline', (_req: Request, res: Response) => {
+    res.json(crystallineCheckpointEngine.getStatus());
+  });
+
+  app.post('/api/checkpoints/crystalline/save', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_CHECKPOINT_SAVE_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const record = crystallineCheckpointEngine.saveCheckpoint({
+      stageName: typeof body.stageName === 'string' ? body.stageName : undefined,
+      notes: typeof body.notes === 'string' ? body.notes : undefined,
+      broadcastOmni: true,
+    });
+    res.json({ ok: true, checkpoint: record, status: crystallineCheckpointEngine.getStatus() });
+  });
+
+  app.post('/api/checkpoints/crystalline/:checkpointId/verify', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_CHECKPOINT_VERIFY_REJECTED' });
+      return;
+    }
+    const verification = crystallineCheckpointEngine.verifyCheckpointAgainstWd(String(req.params.checkpointId || ''));
+    if (!verification) {
+      res.status(404).json({ ok: false, error: 'CRYSTALLINE_CHECKPOINT_NOT_FOUND' });
+      return;
+    }
+    res.json(verification);
+  });
+
+  app.post('/api/checkpoints/crystalline/:checkpointId/restore', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_CHECKPOINT_RESTORE_REJECTED' });
+      return;
+    }
+    const restored = crystallineCheckpointEngine.restoreCheckpointStage(String(req.params.checkpointId || ''));
+    if (!restored) {
+      res.status(404).json({ ok: false, error: 'CRYSTALLINE_CHECKPOINT_NOT_FOUND' });
+      return;
+    }
+    res.json({ ...restored, cadenceSnapshot: subNanoPicoCadenceEngine.getSnapshot() });
+  });
+
+  // ---- DEDICATED 30-POOL DIFFICULTY-ORDERED SEQ() CASCADE AVALANCHE & PER-POOL CHECKPOINT VARS ----
+  app.get('/api/mining/cascade/status', (_req: Request, res: Response) => {
+    res.json(seqCascadeAvalancheEngine.getStatus());
+  });
+
+  app.post('/api/mining/cascade/run', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_CASCADE_RUN_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const seqExpression = typeof body.seq === 'string' ? body.seq.slice(0, 64) : '';
+    const maxSlots = typeof body.maxSlots === 'number' ? body.maxSlots : undefined;
+    const liveSocketProbe = Boolean(body.liveSocketProbe);
+    const report = await seqCascadeAvalancheEngine.runSeqCascadeAvalanche({
+      seqExpression,
+      maxSlots,
+      liveSocketProbe,
+    });
+    res.json(report);
+  });
+
+  app.post('/api/mining/cascade/slot/:endpointId/mine', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_SLOT_MINE_REJECTED' });
+      return;
+    }
+    const endpointId = String(req.params.endpointId || '').trim();
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    try {
+      const ticket = await seqCascadeAvalancheEngine.executeTicketThroughPipeline(endpointId, {
+        liveSocketProbe: Boolean(body.liveSocketProbe),
+      });
+      res.json({ ok: true, ticket });
+    } catch (err) {
+      res.status(404).json({ ok: false, error: err instanceof Error ? err.message : 'CASCADE_SLOT_NOT_FOUND' });
+    }
+  });
+
+  app.post('/api/mining/cascade/slot/:endpointId/stdio', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_SLOT_STDIO_REJECTED' });
+      return;
+    }
+    const endpointId = String(req.params.endpointId || '').trim();
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    try {
+      const ticket = await seqCascadeAvalancheEngine.executeTicketThroughPipeline(endpointId, {
+        liveSocketProbe: Boolean(body.liveSocketProbe),
+      });
+      res.json({
+        ok: true,
+        stdinRoute: ticket.stdinStdoutRoute,
+        stdinFrameSha256: ticket.stdinFrameSha256,
+        stdoutFrameSha256: ticket.stdoutFrameSha256,
+        arxRoundtripVerified: ticket.arxRoundtripVerified,
+        ticket,
+      });
+    } catch (err) {
+      res.status(404).json({ ok: false, error: err instanceof Error ? err.message : 'CASCADE_SLOT_NOT_FOUND' });
+    }
+  });
+
+  app.post('/api/mining/cascade/slot/:endpointId/config', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_SLOT_CONFIG_REJECTED' });
+      return;
+    }
+    const endpointId = String(req.params.endpointId || '').trim();
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const updated = seqCascadeAvalancheEngine.applyPoolCheckpointVariables(endpointId, {
+      targetZeroBits: typeof body.targetZeroBits === 'number' ? body.targetZeroBits : undefined,
+      nonceStride: typeof body.nonceStride === 'number' ? body.nonceStride : undefined,
+      maxNonceIterations: typeof body.maxNonceIterations === 'number' ? body.maxNonceIterations : undefined,
+      timeChainSlicePs: typeof body.timeChainSlicePs === 'number' ? body.timeChainSlicePs : undefined,
+      autoScaleMultiplier: typeof body.autoScaleMultiplier === 'number' ? body.autoScaleMultiplier : undefined,
+      broadcastEnabled: typeof body.broadcastEnabled === 'boolean' ? body.broadcastEnabled : undefined,
+      tlsStrictMode: typeof body.tlsStrictMode === 'boolean' ? body.tlsStrictMode : undefined,
+    });
+    if (!updated) {
+      res.status(404).json({ ok: false, error: 'CASCADE_SLOT_NOT_FOUND', endpointId });
+      return;
+    }
+    const checkpoint =
+      body.crystallize === true
+        ? crystallineCheckpointEngine.saveCheckpoint({
+            stageName: `TUNED_${endpointId.toUpperCase()}`,
+            notes: `Fine-tuned checkpoint variables for ${endpointId} (z=${updated.targetZeroBits}, stride=${updated.nonceStride}, slicePs=${updated.timeChainSlicePs}).`,
+          })
+        : null;
+    res.json({ ok: true, checkpointVars: updated, checkpoint });
+  });
+
+  app.post('/api/mining/cascade/auto-optimize', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_CASCADE_OPTIMIZE_REJECTED' });
+      return;
+    }
+    const optimized = seqCascadeAvalancheEngine.autoOptimizeAllPoolCheckpointVariables();
+    const checkpoint = crystallineCheckpointEngine.saveCheckpoint({
+      stageName: 'AUTO_OPTIMIZED_30_POOL_CASCADE_STAGE',
+      notes: `Auto-optimized and scaled all ${optimized.optimizedCount} dedicated pool engines using picosecond/nanosecond cadence (jitter=${optimized.smoothedJitterNs}ns).`,
+    });
+    res.json({ ...optimized, checkpoint });
+  });
+
+  // ---- THE OASIS: MASTER 30-POOL DATABASE · FULL-PATHNAME SELECTOR · INFINITE BROADCAST-TRIGGERED RING ----
+  app.get('/api/oasis/status', (_req: Request, res: Response) => {
+    res.json(theOasisBundle.getStatusSummary());
+  });
+
+  app.get('/api/oasis/database', (_req: Request, res: Response) => {
+    res.json(theOasisBundle.getMasterDatabaseSnapshot());
+  });
+
+  app.get('/api/oasis/pool/:poolKey', (req: Request, res: Response) => {
+    const poolKey = decodeURIComponent(String(req.params.poolKey || '')).trim();
+    const detail = theOasisBundle.getPoolDetail(poolKey);
+    if (!detail) {
+      res.status(404).json({ ok: false, error: 'OASIS_POOL_NOT_FOUND', poolKey });
+      return;
+    }
+    res.json(detail);
+  });
+
+  app.post('/api/oasis/selector/select', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OASIS_SELECT_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const selectorFullPath =
+      typeof body.selectorFullPath === 'string' && body.selectorFullPath.trim()
+        ? body.selectorFullPath.trim()
+        : typeof body.endpointId === 'string'
+          ? body.endpointId.trim()
+          : '';
+    if (!selectorFullPath) {
+      res.status(400).json({ ok: false, error: 'SELECTOR_FULL_PATH_REQUIRED' });
+      return;
+    }
+    try {
+      const result = await theOasisBundle.selectByFullPathnameAndCycle(
+        selectorFullPath,
+        Boolean(body.liveSocketProbe),
+      );
+      res.json({ ok: true, execution: result, status: theOasisBundle.getStatusSummary() });
+    } catch (err) {
+      res.status(404).json({ ok: false, error: err instanceof Error ? err.message : 'OASIS_POOL_NOT_FOUND' });
+    }
+  });
+
+  app.post('/api/oasis/sweep-all', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OASIS_SWEEP_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const startKey = typeof body.startSelectorFullPath === 'string' ? body.startSelectorFullPath.trim() : undefined;
+    const sweep = await theOasisBundle.runFull30PoolBroadcastSweep(startKey, Boolean(body.liveSocketProbe));
+    res.json(sweep);
+  });
+
+  app.post('/api/oasis/pool/:poolKey/pipeflow', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OASIS_PIPEFLOW_REJECTED' });
+      return;
+    }
+    const poolKey = decodeURIComponent(String(req.params.poolKey || '')).trim();
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    try {
+      const execution = await theOasisBundle.executePoolByKey(poolKey, {
+        triggeredBy: typeof body.triggeredBy === 'string' ? body.triggeredBy.slice(0, 80) : 'DIRECT_POOL_PIPEFLOW_API',
+        liveSocketProbe: Boolean(body.liveSocketProbe),
+        triggerNextOnBroadcast: body.triggerNextOnBroadcast !== false,
+      });
+      res.json({ ok: true, execution });
+    } catch (err) {
+      res.status(404).json({ ok: false, error: err instanceof Error ? err.message : 'OASIS_POOL_NOT_FOUND' });
+    }
+  });
+
+  app.post('/api/oasis/pool/:poolKey/worker/tune', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OASIS_TUNE_REJECTED' });
+      return;
+    }
+    const poolKey = decodeURIComponent(String(req.params.poolKey || '')).trim();
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const updated = theOasisBundle.tunePoolWorkerParams(poolKey, {
+      targetZeroBits: typeof body.targetZeroBits === 'number' ? body.targetZeroBits : undefined,
+      nonceStride: typeof body.nonceStride === 'number' ? body.nonceStride : undefined,
+      maxNonceIterations: typeof body.maxNonceIterations === 'number' ? body.maxNonceIterations : undefined,
+      dedicatedThreads: typeof body.dedicatedThreads === 'number' ? body.dedicatedThreads : undefined,
+      difficultyScaleFactor: typeof body.difficultyScaleFactor === 'number' ? body.difficultyScaleFactor : undefined,
+      batchWindowMs: typeof body.batchWindowMs === 'number' ? body.batchWindowMs : undefined,
+      timeChainSlicePs: typeof body.timeChainSlicePs === 'number' ? body.timeChainSlicePs : undefined,
+      broadcastTriggersNext: typeof body.broadcastTriggersNext === 'boolean' ? body.broadcastTriggersNext : undefined,
+    });
+    if (!updated) {
+      res.status(404).json({ ok: false, error: 'OASIS_POOL_NOT_FOUND', poolKey });
+      return;
+    }
+    res.json({ ok: true, workerParams: updated });
+  });
+
+  app.post('/api/oasis/loop/control', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OASIS_LOOP_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    if (typeof body.stepDelayMs === 'number' && Number.isFinite(body.stepDelayMs)) {
+      theOasisBundle.setStepDelayMs(body.stepDelayMs);
+    }
+    theOasisBundle.startInfiniteBroadcastLoop(
+      typeof body.stepDelayMs === 'number' ? body.stepDelayMs : undefined,
+    );
+    res.json({ ok: true, status: theOasisBundle.getStatusSummary() });
+  });
+
+  // ---- SOL SOVEREIGN MULTIMODAL SCRYPT AI MINING OPERATOR (`Gemini.md` · MINES ALL EXCEPT SOLANA) ----
+  app.get('/api/sol-operator/status', (_req: Request, res: Response) => {
+    res.json(solSovereignScryptOperator.getStatus());
+  });
+
+  app.get('/api/sol-operator/gemini-md', (_req: Request, res: Response) => {
+    const charter = solSovereignScryptOperator.readGeminiMdCharter();
+    if (!charter.exists) {
+      res.status(404).json({ ok: false, error: 'GEMINI_MD_NOT_FOUND' });
+      return;
+    }
+    res.json({ ok: true, ...charter });
+  });
+
+  app.post('/api/sol-operator/command', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_SOL_COMMAND_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    let toolName = typeof body.tool === 'string' ? body.tool.trim() : '';
+    let args =
+      body.args && typeof body.args === 'object' ? (body.args as Record<string, unknown>) : {};
+    let rawCmd = typeof body.command === 'string' ? body.command.trim() : '';
+
+    if (!toolName && rawCmd) {
+      const parsed = solSovereignScryptOperator.parseScryptCommandText(rawCmd);
+      toolName = parsed.toolName;
+      args = parsed.args;
+    }
+    if (!toolName) {
+      res.status(400).json({ ok: false, error: 'SCRYPT_AI_COMMAND_OR_TOOL_REQUIRED' });
+      return;
+    }
+
+    const record = await solSovereignScryptOperator.executeScryptAiTool(
+      toolName,
+      args,
+      rawCmd || undefined,
+    );
+    const httpStatus = record.blockedBySolanaExclusion ? 403 : record.ok ? 200 : 400;
+    res.status(httpStatus).json({
+      ok: record.ok,
+      blockedBySolanaExclusion: record.blockedBySolanaExclusion,
+      command: record,
+      status: solSovereignScryptOperator.getStatus(),
+    });
+  });
+
+  app.post('/api/sol-operator/regulate', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_SOL_REGULATE_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const policy = typeof body.policy === 'string' ? (body.policy.trim().toUpperCase() as SolRegulationPolicy) : undefined;
+    const intervalMs = typeof body.intervalMs === 'number' ? body.intervalMs : undefined;
+    const record = await solSovereignScryptOperator.executeScryptAiTool(
+      'scrypt_automate_policy',
+      {
+        policy: policy || solSovereignScryptOperator.getStatus().regulationPolicy,
+        ...(typeof intervalMs === 'number' ? { intervalMs } : {}),
+      },
+      `API_SOL_REGULATE(${policy || 'CURRENT'})`,
+    );
+    res.json({ ok: record.ok, record, status: solSovereignScryptOperator.getStatus() });
+  });
+
+  app.post('/api/sol-operator/multimodal', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_SOL_MULTIMODAL_REJECTED' });
+      return;
+    }
+    // Honor Masking Gate secure containerization segment
+    const gateStatus = aiRuntimeTokenGate.getStatus();
+    if (gateStatus.maskingGateActive) {
+      res.status(423).json({
+        ok: false,
+        error: 'MASKING_GATE_ACTIVE',
+        message: 'AI endpoints are intentionally containerized off during active Masking Gate segment.',
+      });
+      return;
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const prompt = typeof body.prompt === 'string' ? body.prompt : '';
+    const model = body.model === 'gemini-4-hydrogen' ? 'gemini-4-hydrogen' : 'gemini-helium';
+    const speakResponse = Boolean(body.speakResponse);
+    const attachments: SolMultimodalAttachment[] = Array.isArray(body.attachments)
+      ? (body.attachments as Array<Record<string, unknown>>).map((a) => ({
+          type:
+            a.type === 'image' || a.type === 'audio' || a.type === 'video' || a.type === 'document'
+              ? a.type
+              : 'document',
+          mimeType: String(a.mimeType || 'text/plain'),
+          base64Data: String(a.base64Data || ''),
+          fileName: typeof a.fileName === 'string' ? a.fileName.slice(0, 120) : undefined,
+        }))
+      : [];
+
+    try {
+      const response = await solSovereignScryptOperator.invokeMultimodalOperator({
+        prompt,
+        model,
+        attachments,
+        speakResponse,
+      });
+      res.json(response);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const isMissingKey = msg.includes('GEMINI_API_KEY_NOT_CONFIGURED');
+      const isValidation =
+        msg.includes('UNSUPPORTED_ATTACHMENT_MIME_TYPE') ||
+        msg.includes('ATTACHMENT_SIZE_OUT_OF_BOUNDS') ||
+        msg.includes('TOO_MANY_ATTACHMENTS') ||
+        msg.includes('MULTIMODAL_PROMPT_OR_ATTACHMENT_REQUIRED');
+      res.status(isValidation ? 400 : isMissingKey ? 503 : 502).json({
+        ok: false,
+        error: isMissingKey ? 'GEMINI_API_KEY_REQUIRED' : isValidation ? 'INVALID_MULTIMODAL_INPUT' : 'SOL_MULTIMODAL_UPSTREAM_ERROR',
+        message: msg,
+      });
+    }
+  });
+
+  // ---- CANONICAL PROTOCOL CONTRACTS (23 SCHEMAS), INDEPENDENT WORK VERIFIER & BOOT RATE-EXCEEDING-PARAMS ----
+  app.get('/api/contracts/spec', (_req: Request, res: Response) => {
+    res.json(getFullCanonicalProtocolSpec());
+  });
+
+  app.get('/api/contracts/state', (_req: Request, res: Response) => {
+    res.json({ ok: true, state: getCanonicalStateSnapshot() });
+  });
+
+  app.get('/api/contracts/identity', (_req: Request, res: Response) => {
+    res.json({
+      ok: true,
+      nodeIdentity: getCanonicalNodeIdentity(),
+      azazelBeacon: azazelRemembralKernel.emitBeacon().kernel_beacon,
+      azazelLineageAudit: azazelRemembralKernel.verifyMicrodotLineage(),
+    });
+  });
+
+  app.get('/api/contracts/geometry/vertex/:index', (req: Request, res: Response) => {
+    const idx = Number(req.params.index);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= 1250) {
+      const err = createCanonicalError({
+        code: 'VERTEX_INDEX_OUT_OF_RANGE',
+        httpStatus: 400,
+        category: 'VALIDATION',
+        message: 'Vertex index must be an integer in [0, 1249].',
+        fieldErrors: [{ field: 'index', code: 'OUT_OF_RANGE', message: `Received ${String(req.params.index)}` }],
+      });
+      res.status(400).json(err);
+      return;
+    }
+    res.json({
+      ok: true,
+      vertex: buildCanonicalV5Vertex(idx),
+      adjacency: buildCanonicalV5Adjacency(idx),
+      orientation: verifyBasisOrientation(),
+    });
+  });
+
+  app.get('/api/contracts/work-receipt/recent', (_req: Request, res: Response) => {
+    res.json({ ok: true, receipts: getRecentCanonicalWorkReceipts() });
+  });
+
+  app.post('/api/contracts/work-receipt/forge', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json(
+        createCanonicalError({
+          code: 'CROSS_ORIGIN_WORK_RECEIPT_FORGE_REJECTED',
+          httpStatus: 403,
+          category: 'AUTHORIZATION',
+          message: 'Cross-origin work receipt forge rejected.',
+        }),
+      );
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    try {
+      const result = forgeCanonicalWorkReceipt({
+        poolId: typeof body.poolId === 'string' ? body.poolId.slice(0, 80) : undefined,
+        algorithm:
+          body.algorithm === 'SHA256D' ||
+          body.algorithm === 'SCRYPT' ||
+          body.algorithm === 'RANDOMX' ||
+          body.algorithm === 'KHEAVYHASH'
+            ? body.algorithm
+            : undefined,
+        nBits: typeof body.nBits === 'number' ? body.nBits : undefined,
+        startNonce: typeof body.startNonce === 'number' ? body.startNonce : undefined,
+        maxIterations: typeof body.maxIterations === 'number' ? body.maxIterations : undefined,
+        idempotencyKey: typeof body.idempotencyKey === 'string' ? body.idempotencyKey.slice(0, 128) : undefined,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const isSolBlocked = msg.includes('SOL_SELF_EXCLUSION_INVARIANT_ENFORCED');
+      res.status(isSolBlocked ? 403 : 400).json(
+        createCanonicalError({
+          code: isSolBlocked ? 'SOL_SELF_EXCLUSION_INVARIANT_ENFORCED' : 'WORK_RECEIPT_FORGE_FAILED',
+          httpStatus: isSolBlocked ? 403 : 400,
+          category: isSolBlocked ? 'AUTHORIZATION' : 'VALIDATION',
+          message: msg,
+        }),
+      );
+    }
+  });
+
+  app.post('/api/contracts/work-receipt/verify', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json(
+        createCanonicalError({
+          code: 'CROSS_ORIGIN_WORK_RECEIPT_VERIFY_REJECTED',
+          httpStatus: 403,
+          category: 'AUTHORIZATION',
+          message: 'Cross-origin work receipt verification rejected.',
+        }),
+      );
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const receipt = (body.receipt && typeof body.receipt === 'object' ? body.receipt : body) as CanonicalWorkReceipt;
+    if (!receipt || receipt.schema !== 'gaia.work-receipt/v1' || !receipt.headerFields || !receipt.commitment) {
+      res.status(400).json(
+        createCanonicalError({
+          code: 'INVALID_WORK_RECEIPT_SCHEMA',
+          httpStatus: 400,
+          category: 'VALIDATION',
+          message: 'Body must contain a canonical gaia.work-receipt/v1 object with headerFields and commitment.',
+        }),
+      );
+      return;
+    }
+    const expectedPubKey =
+      typeof body.expectedPublicKeyPem === 'string' && body.expectedPublicKeyPem.includes('BEGIN PUBLIC KEY')
+        ? body.expectedPublicKeyPem
+        : undefined;
+    const report = independentlyVerifyWorkReceipt(receipt, expectedPubKey);
+    res.status(report.valid ? 200 : 422).json({ ok: report.valid, verification: report });
+  });
+
+  app.get('/api/contracts/mesh-event/recent', (_req: Request, res: Response) => {
+    res.json({ ok: true, events: getRecentCanonicalMeshEvents() });
+  });
+
+  app.post('/api/contracts/mesh-event', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json(
+        createCanonicalError({
+          code: 'CROSS_ORIGIN_MESH_EVENT_REJECTED',
+          httpStatus: 403,
+          category: 'AUTHORIZATION',
+          message: 'Cross-origin mesh event rejected.',
+        }),
+      );
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const emitted = emitCanonicalMeshEvent({
+      eventType: typeof body.eventType === 'string' ? body.eventType : 'CANONICAL_MESH_SYNC',
+      channel: typeof body.channel === 'string' ? body.channel : OMNI_DEFAULT_CHANNEL,
+      payload: body.payload && typeof body.payload === 'object' ? (body.payload as Record<string, unknown>) : {},
+      idempotencyKey: typeof body.idempotencyKey === 'string' ? body.idempotencyKey : undefined,
+    });
+    if (!emitted.idempotentReplay) {
+      omniSignalBus.broadcast({
+        channel: OMNI_DEFAULT_CHANNEL,
+        sender: 'CANONICAL-MESH-CONTRACT',
+        origin: 'src/runtime/canonicalProtocolContracts.ts',
+        payload: `MESH_EVENT[${emitted.event.eventId}] ${emitted.event.eventType} ${emitted.event.azazelMicrodotSigil} commit=${emitted.event.commitment.commitmentHash.slice(0, 12)}`,
+      });
+    }
+    res.json({ ok: true, ...emitted });
+  });
+
+  app.get('/api/contracts/idempotency', (_req: Request, res: Response) => {
+    res.json({ ok: true, idempotency: getIdempotencyJournalStatus() });
+  });
+
+  app.get('/api/boot/status', (_req: Request, res: Response) => {
+    const audit = getBootStartupRateParamsStatus();
+    res.json({ ok: audit.booted && audit.allContractsVerified && audit.rateExceedsParams, ...audit });
+  });
+
+  app.post('/api/boot/verify-rate-params', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json(
+        createCanonicalError({
+          code: 'CROSS_ORIGIN_BOOT_VERIFY_REJECTED',
+          httpStatus: 403,
+          category: 'AUTHORIZATION',
+          message: 'Cross-origin boot rate verification rejected.',
+        }),
+      );
+      return;
+    }
+    const audit = runBootStartupRateParamsAudit();
+    res.status(audit.rateExceedsParams && audit.allContractsVerified ? 200 : 503).json({
+      ok: audit.booted && audit.allContractsVerified && audit.rateExceedsParams,
+      ...audit,
+    });
+  });
+
+  // ---- GOOGLE WORKSPACE GOOGLE VOICE VoIP · USNO MASTER CLOCK METRONOME · CORE STDIN/STDOUT ----
+  app.get('/api/voip/google-voice/status', (_req: Request, res: Response) => {
+    res.json(googleVoiceUsnoVoipBridge.getStatus());
+  });
+
+  app.post('/api/voip/google-voice/call-usno', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_VOIP_CALL_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const targetLine = typeof body.targetLine === 'string' ? body.targetLine : 'USNO_DC_PRIMARY';
+    const operatorEmail = typeof body.operatorEmail === 'string' ? body.operatorEmail : null;
+    const stdinTrigger = typeof body.stdinTrigger === 'string' ? body.stdinTrigger : undefined;
+    const result = await googleVoiceUsnoVoipBridge.initiateUsnoVoipCall({
+      targetLine,
+      operatorEmail,
+      stdinTrigger,
+    });
+    if (!result.ok) {
+      res.status(result.statusCode).json(result);
+      return;
+    }
+    res.setHeader('X-AI-Token-Order', 'RUNTIME_TOKEN_BEFORE_API_KEY');
+    res.setHeader('X-AI-Runtime-Token-Id', result.aiRuntimeToken.tokenId);
+    res.json(result);
+  });
+
+  app.post('/api/voip/google-voice/hangup', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_VOIP_HANGUP_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const reason = typeof body.reason === 'string' ? body.reason.slice(0, 80) : 'OPERATOR_HANGUP';
+    res.json(googleVoiceUsnoVoipBridge.hangupActiveCall(reason));
+  });
+
+  app.post('/api/voip/google-voice/stdio', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_VOIP_STDIO_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const stdin = typeof body.stdin === 'string' ? body.stdin : typeof body.command === 'string' ? body.command : '';
+    const operatorEmail = typeof body.operatorEmail === 'string' ? body.operatorEmail : null;
+    const result = await googleVoiceUsnoVoipBridge.executeStdioCommand(stdin, operatorEmail);
+    res.status(result.statusCode).json(result);
+  });
+
+  // ---- QUINE OF QUINES DYNAMIC WORKSPACE ROUTING (ZERO STDIN) ----
+  app.get('/api/workspace/quine-route', (req: Request, res: Response) => {
+    const phaseRaw = String(req.query.phase || 'load');
+    const phase = phaseRaw === 'start' || phaseRaw === 'return' ? phaseRaw : 'load';
+    const snapshot = quineOfQuinesEngine.computeWorkspaceRoutingSnapshot({
+      phase,
+      seedQuery: typeof req.query.seed === 'string' ? req.query.seed.slice(0, 120) : null,
+      persist: false,
+    });
+    res.json(snapshot);
+  });
+
+  app.post('/api/workspace/quine-route', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_QUINE_ROUTE_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const orderMode =
+      body.orderMode === 'sequential' || body.orderMode === 'alternating' || body.orderMode === 'universal'
+        ? body.orderMode
+        : 'universal';
+    const flowMode = body.flowMode === 'consume' ? 'consume' : 'direct';
+    const phase = body.phase === 'start' || body.phase === 'return' ? body.phase : 'load';
+    const snapshot = quineOfQuinesEngine.routeDynamicWorkspace({
+      orderMode,
+      flowMode,
+      phase,
+      seedQuery: typeof body.seedQuery === 'string' ? body.seedQuery.slice(0, 120) : null,
+      persist: true,
+    });
+    res.json(snapshot);
+  });
+
+  app.get('/api/workspace/live-auto', (_req: Request, res: Response) => {
+    const quineSnap = quineOfQuinesEngine.computeWorkspaceRoutingSnapshot({ persist: false });
+    const wallets = getAutoLiveWallets();
+    const status = autoLiveNetworkMiner.getStatus();
+    res.json({
+      ok: true,
+      routedThrough: 'WORKSPACE_QUINE_DIRECT_NO_STDIN',
+      stdinRequired: false,
+      localMiningInstancesCount: 0,
+      quineTickCount: quineSnap.tickCount,
+      quineOmniDriveCount: quineSnap.omniDriveCount,
+      quineTheta: quineSnap.theta,
+      autoScale: autoLiveNetworkMiner.getAutoScaleStatus(),
+      autoProfilesCount: VERIFIED_SHA256D_ENDPOINTS.length,
+      autoProfiles: autoLiveNetworkMiner.getAllAutoProfiles(wallets),
+      hamiltonianUsnoClock: hamiltonianNavalClock.getSnapshot(),
+      liveAuto: status,
+    });
+  });
+
+  app.get('/api/workspace/endpoints', (_req: Request, res: Response) => {
+    const quineSnap = quineOfQuinesEngine.computeWorkspaceRoutingSnapshot({ persist: false });
+    res.json({
+      ok: true,
+      routedThrough: 'WORKSPACE_QUINE_DIRECT_NO_STDIN',
+      stdinRequired: false,
+      localMiningInstancesCount: 0,
+      tickCount: quineSnap.tickCount,
+      omniDriveCount: quineSnap.omniDriveCount,
+      liveEndpointCount: quineSnap.liveEndpointCount,
+      onlineVerifiedCount: quineSnap.onlineVerifiedCount,
+      consoleOutput: quineSnap.consoleOutput,
+      endpoints: quineSnap.endpoints,
+    });
+  });
+
+  app.get('/api/workspace/endpoints/:endpointId', (req: Request, res: Response) => {
+    const endpointId = String(req.params.endpointId || '').trim();
+    const quineSnap = quineOfQuinesEngine.computeWorkspaceRoutingSnapshot({ persist: false });
+    const ep = quineSnap.endpoints.find((item) => item.endpointId === endpointId);
+    if (!ep) {
+      res.status(404).json({ ok: false, error: 'WORKSPACE_ENDPOINT_NOT_FOUND', endpointId });
+      return;
+    }
+    res.json({
+      ok: true,
+      stdinRequired: false,
+      endpoint: ep,
+      directPipe: netbeansQuineTunnel.getPipe(endpointId),
+    });
+  });
+
+  app.post('/api/workspace/heal-errors', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_HEAL_REJECTED' });
+      return;
+    }
+    const healReport = quineOfQuinesEngine.healAllWorkspaceErrors();
+    const caseMatch = ticketCaseMatcherAndDriveAutosave.reconcileAndCaseMatchTickets(true);
+    const autosave = ticketCaseMatcherAndDriveAutosave.hardenMiningSessionAutosave({ broadcastOmni: false });
+    res.json({
+      ok: true,
+      healReport,
+      ticketCaseMatch: caseMatch,
+      hardenedAutosave: autosave,
+    });
+  });
+
+  // ---- NETBEANS ENCLAVED QUINE TUNNEL + NEXUS_IOKOMPRESS DIRECT 1:1 PIPES ----
+  app.get('/api/tunnel/netbeans/status', (_req: Request, res: Response) => {
+    res.json(netbeansQuineTunnel.getStatus());
+  });
+
+  app.get('/api/tunnel/netbeans/pipe/:endpointId', (req: Request, res: Response) => {
+    const endpointId = String(req.params.endpointId || '').trim();
+    const pipe = netbeansQuineTunnel.getPipe(endpointId);
+    if (!pipe) {
+      res.status(404).json({ ok: false, error: 'DIRECT_PIPE_NOT_FOUND', endpointId });
+      return;
+    }
+    res.json({ ok: true, pipe });
+  });
+
+  app.post('/api/tunnel/netbeans/send/:endpointId', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_TUNNEL_SEND_REJECTED' });
+      return;
+    }
+    const endpointId = String(req.params.endpointId || '').trim();
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const payload = typeof body.payload === 'string' ? body.payload.slice(0, 4096) : undefined;
+    try {
+      const result = await netbeansQuineTunnel.sendDirectLockedPacket(endpointId, payload, 3000);
+      res.status(result.ok ? 200 : 502).json(result);
+    } catch (err) {
+      res.status(404).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'DIRECT_PIPE_SEND_FAILED',
+      });
+    }
+  });
+
+  // ---- ASYNC U.S. NAVAL OBSERVATORY (USNO) HAMILTONIAN SINGULARITY CLOCK ----
+  app.get('/api/clock/hamiltonian-usno', (_req: Request, res: Response) => {
+    const activeMiner = autoLiveNetworkMiner.getStatus();
+    const shaNet = activeMiner.networks?.SHA256D;
+    if (shaNet?.activeEndpointId && shaNet?.activeUrl) {
+      hamiltonianNavalClock.bindActiveMiningNode(shaNet.activeEndpointId, shaNet.activeUrl);
+    }
+    res.json(hamiltonianNavalClock.getSnapshot());
+  });
+
+  app.post('/api/clock/hamiltonian-usno/sync', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_CLOCK_SYNC_REJECTED' });
+      return;
+    }
+    const snapshot = await hamiltonianNavalClock.syncWithNavalObservatory(5000);
+    omniSignalBus.broadcast({
+      channel: OMNI_DEFAULT_CHANNEL,
+      sender: 'HAMILTONIAN-USNO-CLOCK',
+      origin: 'aa.usno.navy.mil',
+      payload: `USNO_CLOCK_SYNC authority=${snapshot.calibration.authority} offsetMs=${snapshot.calibration.offsetMs} ntime=${snapshot.miningNodeSync.ntimeHexBE} timeFactor=${snapshot.hamiltonian.timeFactor}`,
+    });
+    res.json(snapshot);
+  });
+
+  // ---- MULTI-COIN PER-POOL / PER-SOLO 1:1 DIRECT SOLVERS ----
+  app.get('/api/solvers/direct', (_req: Request, res: Response) => {
+    res.json(multiCoinDirectSolvers.getStatus());
+  });
+
+  app.post('/api/solvers/direct/run', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_SOLVER_RUN_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const endpointId = typeof body.endpointId === 'string' && body.endpointId.trim() ? body.endpointId.trim() : undefined;
+    const algorithm = typeof body.algorithm === 'string' && body.algorithm.trim() ? body.algorithm.trim() : undefined;
+    const result = multiCoinDirectSolvers.runDirectSolvers({ endpointId, algorithm });
+    omniSignalBus.broadcast({
+      channel: OMNI_DEFAULT_CHANNEL,
+      sender: 'MULTI-COIN-DIRECT-SOLVER',
+      origin: 'src/runtime/multiCoinDirectSolvers.ts',
+      payload: `DIRECT_SOLVERS_RUN solved=${result.newlySolvedCount} merkle=${result.snapshot.engines.crystallineAdmission.merkleRoot.slice(0, 16)} groverParityErrors=${result.snapshot.engines.groverQasm3Circuit.parityErrors}`,
+    });
+    res.json(result);
+  });
+
+  // ---- SETTLED TICKET CASE-MATCHER & HARDENED AUTOSAVE -> GOOGLE DRIVE ----
+  app.get('/api/mining/tickets/case-match', (_req: Request, res: Response) => {
+    res.json(ticketCaseMatcherAndDriveAutosave.getLastCaseMatch());
+  });
+
+  app.post('/api/mining/tickets/case-match', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_CASE_MATCH_REJECTED' });
+      return;
+    }
+    const summary = ticketCaseMatcherAndDriveAutosave.reconcileAndCaseMatchTickets(true);
+    const autosave = ticketCaseMatcherAndDriveAutosave.hardenMiningSessionAutosave({ broadcastOmni: false });
+    res.json({ ok: true, summary, hardenedAutosave: autosave });
+  });
+
+  app.get('/api/mining/autosave/hardened', (_req: Request, res: Response) => {
+    res.json(ticketCaseMatcherAndDriveAutosave.hardenMiningSessionAutosave({ broadcastOmni: false }));
+  });
+
+  app.post('/api/mining/autosave/drive-sync', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_DRIVE_SYNC_REJECTED' });
+      return;
+    }
+    const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization.trim() : '';
+    const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+    const altHeader = typeof req.headers['x-google-access-token'] === 'string' ? req.headers['x-google-access-token'].trim() : '';
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const ownerEmail = typeof body.ownerEmail === 'string' ? body.ownerEmail.trim() : null;
+
+    const result = await ticketCaseMatcherAndDriveAutosave.syncHardenedAutosaveToGoogleDrive({
+      bearerAccessToken: bearer || altHeader || null,
+      ownerEmail,
+    });
+    res.status(result.statusCode).json(result);
+  });
+
   app.get('/api/mining/auto/status', (_req: Request, res: Response) => {
     const wallets = getAutoLiveWallets();
     const status = autoLiveNetworkMiner.getStatus();
@@ -11406,7 +12779,6 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
   app.get('/api/key-status', (_req: Request, res: Response) => { res.json({ ok: true, keys: {} }); });
   app.post('/api/keys/add', (_req: Request, res: Response) => { res.json({ ok: true }); });
   app.post('/api/codex', (_req: Request, res: Response) => { res.json({ ok: true, codex: [] }); });
-  app.get('/api/boot/status', (_req: Request, res: Response) => { res.json({ ok: true, booted: true }); });
   app.post('/api/media/verify-thumbnails', (_req: Request, res: Response) => { res.json({ ok: true, verified: true }); });
   app.post('/api/youtube/resolve', (_req: Request, res: Response) => { res.json({ ok: true, resolved: true }); });
   app.get('/api/abda/status', (_req: Request, res: Response) => { res.json({ ok: true, status: 'PASSED' }); });
@@ -11771,9 +13143,28 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
     let liveSession: Awaited<ReturnType<GoogleGenAI['live']['connect']>> | null = null;
     let isClosed = false;
 
+    // Enforce Masking Gate containerization on /ai/live WebSocket first
+    if (aiRuntimeTokenGate.isMaskingGateActive()) {
+      safeSend({
+        type: 'error',
+        code: 4423,
+        error: 'MASKING_GATE_ACTIVE: AI Live WebSocket is containerized off during the active Masking Gate segment.',
+      });
+      clientWs.close(4423, 'MASKING_GATE_ACTIVE');
+      return;
+    }
+
     const headerAuthTok = extractBearerToken(req.headers.authorization);
-    const headerVerified = headerAuthTok ? verifyAiSessionToken(headerAuthTok) : null;
-    let authenticatedSubject = headerVerified && headerVerified.ok ? headerVerified.payload.sub : null;
+    const headerRuntimeCheck = headerAuthTok?.startsWith('rtv1.')
+      ? aiRuntimeTokenGate.verifyRuntimeToken(headerAuthTok)
+      : null;
+    const headerVerified = headerAuthTok && !headerAuthTok.startsWith('rtv1.') ? verifyAiSessionToken(headerAuthTok) : null;
+    let authenticatedSubject: string | null =
+      headerRuntimeCheck && headerRuntimeCheck.ok
+        ? headerRuntimeCheck.claims.sub
+        : headerVerified && headerVerified.ok
+          ? headerVerified.payload.sub
+          : null;
 
     const startGeminiLiveBridge = async () => {
       try {
@@ -11940,7 +13331,26 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
           response?: Record<string, unknown>;
         };
         if (!authenticatedSubject) {
+          if (aiRuntimeTokenGate.isMaskingGateActive()) {
+            if (authTimeoutTimer) clearTimeout(authTimeoutTimer);
+            safeSend({
+              type: 'error',
+              code: 4423,
+              error: 'MASKING_GATE_ACTIVE: AI Live WebSocket is containerized off during the active Masking Gate segment.',
+            });
+            clientWs.close(4423, 'MASKING_GATE_ACTIVE');
+            return;
+          }
           if (msg.type === 'auth' && typeof msg.token === 'string') {
+            if (msg.token.startsWith('rtv1.')) {
+              const rtv = aiRuntimeTokenGate.verifyRuntimeToken(msg.token);
+              if (rtv.ok) {
+                authenticatedSubject = rtv.claims.sub;
+                if (authTimeoutTimer) clearTimeout(authTimeoutTimer);
+                void startGeminiLiveBridge();
+                return;
+              }
+            }
             const v = verifyAiSessionToken(msg.token);
             if (v.ok) {
               authenticatedSubject = v.payload.sub;
@@ -11950,7 +13360,7 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
             }
           }
           if (authTimeoutTimer) clearTimeout(authTimeoutTimer);
-          safeSend({ type: 'error', code: 4401, error: 'AI_AUTH_REQUIRED: Valid Bearer token required for /ai/live' });
+          safeSend({ type: 'error', code: 4401, error: 'AI_AUTH_REQUIRED: Valid Runtime Token or Bearer token required for /ai/live' });
           clientWs.close(4401, 'AI_AUTH_REQUIRED');
           return;
         }

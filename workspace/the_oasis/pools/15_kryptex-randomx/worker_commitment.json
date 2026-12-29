@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-15-kryptex-randomx",
+  "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A/gaia_xmr",
+  "endpointId": "kryptex-randomx",
+  "params": {
+    "workerId": "oasis-wkr-15-kryptex-randomx",
+    "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A/gaia_xmr",
+    "workerPassword": "x",
+    "algorithm": "RANDOMX",
+    "maxDifficultyRank": 230,
+    "difficultyScaleFactor": 2,
+    "targetZeroBits": 8,
+    "nonceStride": 5,
+    "maxNonceIterations": 36000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1800,
+    "timeChainSlicePs": 33833,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "fb46e3cdc3b946e599f341d36d0abe9bb7c8169a866860f6862a037be3631791",
+  "workUnitId": "wrk_15_kryptex-randomx_my8veizo_54fe",
+  "committedAtIso": "2026-12-29T15:38:04.836Z",
+  "sourceFullPath": "src/oasis/pools/15_kryptex-randomx/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/15_kryptex-randomx/workflow.ts"
+}

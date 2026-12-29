@@ -1,0 +1,378 @@
+{
+  "schema": "gaia.sol-sovereign-scrypt-operator/v1",
+  "regulationPolicy": "MAX_YIELD_SCRYPT_PRIORITY",
+  "autonomousLoopIntervalMs": 30000,
+  "totalCommandsExecuted": 6,
+  "totalSolanaBlocksEnforced": 1,
+  "totalMultimodalTurns": 1,
+  "totalRegulationCycles": 2,
+  "lastMultimodalTurnAtIso": "2026-12-29T16:42:41.516Z",
+  "updatedAtIso": "2026-12-29T16:42:41.516Z",
+  "commandHistory": [
+    {
+      "commandId": "sol_cmd_my8xpk9w_f28a",
+      "toolName": "scrypt_get_mining_telemetry",
+      "rawCommand": "GEMINI_TOOL_CALL:scrypt_get_mining_telemetry",
+      "args": {
+        "includePools": false
+      },
+      "ok": true,
+      "blockedBySolanaExclusion": false,
+      "summary": "Telemetry OK: 30 non-Solana pools active (5 SCRYPT), 144 Oasis receipts, 0 Solana mining.",
+      "result": {
+        "operator": "SOL_SOVEREIGN_MULTIMODAL_OPERATOR",
+        "solanaSelfExclusionActive": true,
+        "solanaMiningInstancesCount": 0,
+        "localMiningInstancesCount": 0,
+        "permittedAlgorithms": [
+          "SCRYPT",
+          "SHA256D",
+          "RANDOMX",
+          "KHEAVYHASH"
+        ],
+        "regulationPolicy": "MAX_YIELD_SCRYPT_PRIORITY",
+        "geminiMdSha256": "92d6d3a33bc1442455e298a11ea0ce43dca606e509189b375388dd20530eb0e4",
+        "scryptPoolCount": 5,
+        "scryptPoolFullPaths": [
+          "src/oasis/pools/26_viabtc-scrypt/pipeflow.ts",
+          "src/oasis/pools/27_f2pool-scrypt-na/pipeflow.ts",
+          "src/oasis/pools/28_powerpool-scrypt-eu/pipeflow.ts",
+          "src/oasis/pools/29_zpool-scrypt/pipeflow.ts",
+          "src/oasis/pools/30_nicehash-scrypt/pipeflow.ts"
+        ],
+        "oasis": {
+          "totalPools": 30,
+          "activeSelectorFullPath": "src/oasis/pools/03_public-pool-solo/pipeflow.ts",
+          "nextSelectorFullPath": "src/oasis/pools/04_ocean-xyz/pipeflow.ts",
+          "totalExecutions": 144,
+          "totalLedgerReceipts": 144,
+          "totalVerified7of7": 144,
+          "totalPayableRewardTau": 3.0967,
+          "infinityCyclesCompleted": 5,
+          "stepDelayMs": 2800
+        },
+        "cascade": {
+          "totalDedicatedPoolEngines": 30,
+          "totalTicketsVerified7of7": 5,
+          "totalPayableRewardTau": 0.085,
+          "configuredWallets": {
+            "BTC": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+            "LTC": "M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn",
+            "DOGE": "DR6sU4RvmHS625NSfBKBCNRCxACqkUXVXQ",
+            "ETH": "0xd15e96f8b715Fc2d8a4D33498Cc1D8DF6b7ce5b0",
+            "SOL": "3XkzUZk9shG3kzo8S95cAdGTnpBAGLHVpEycXVfkwY99",
+            "USDC": "0x8f17d60a93D65044F32269C6f4cAe46912f85730",
+            "XMR": null,
+            "KAS": null
+          }
+        },
+        "cadence": {
+          "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@696.09:1A-06:B3C937BC",
+          "smoothedJitterNs": 70999
+        }
+      },
+      "executedAtIso": "2026-12-29T16:42:38.949Z",
+      "elapsedNs": 920229
+    },
+    {
+      "commandId": "sol_cmd_my8xpk9s_b16e",
+      "toolName": "scrypt_audit_solana_exclusion",
+      "rawCommand": "GEMINI_TOOL_CALL:scrypt_audit_solana_exclusion",
+      "args": {
+        "candidateTarget": "SOL"
+      },
+      "ok": true,
+      "blockedBySolanaExclusion": false,
+      "summary": "SOL_SELF_EXCLUSION_INVARIANT_ENFORCED: Constitutional Self-Exclusion Invariant: SOL has sovereign authority to mine everything (SCRYPT, SHA256D, RANDOMX, KHEAVYHASH) EXCEPT herself — Solana (SOL).",
+      "result": {
+        "permitted": false,
+        "normalizedTarget": "SOL",
+        "code": "SOL_SELF_EXCLUSION_INVARIANT_ENFORCED",
+        "reason": "Constitutional Self-Exclusion Invariant: SOL has sovereign authority to mine everything (SCRYPT, SHA256D, RANDOMX, KHEAVYHASH) EXCEPT herself — Solana (SOL).",
+        "permittedAlgorithms": [
+          "SCRYPT",
+          "SHA256D",
+          "RANDOMX",
+          "KHEAVYHASH"
+        ],
+        "forbiddenSelfIdentity": "SOL / SOLANA"
+      },
+      "executedAtIso": "2026-12-29T16:42:38.944Z",
+      "elapsedNs": 89388
+    },
+    {
+      "commandId": "sol_cmd_my8xpi1j_5fe0",
+      "toolName": "scrypt_automate_policy",
+      "rawCommand": "API_SOL_REGULATE(MAX_YIELD_SCRYPT_PRIORITY)",
+      "args": {
+        "policy": "MAX_YIELD_SCRYPT_PRIORITY"
+      },
+      "ok": true,
+      "blockedBySolanaExclusion": false,
+      "summary": "Autonomous policy set to MAX_YIELD_SCRYPT_PRIORITY (interval=30000ms) and regulated 30 pools.",
+      "result": {
+        "policy": "MAX_YIELD_SCRYPT_PRIORITY",
+        "autonomousLoopIntervalMs": 30000,
+        "regulationCycle": {
+          "cycleId": "sol_reg_my8xpi2x_2906",
+          "policy": "MAX_YIELD_SCRYPT_PRIORITY",
+          "solanaMiningInstancesCount": 0,
+          "localMiningInstancesCount": 0,
+          "smoothedJitterNs": 76018,
+          "poolsRegulated": 30,
+          "stepDelayMsApplied": 2800,
+          "oasisVerified7of7": 143,
+          "oasisTotalExecutions": 143,
+          "summary": "SOL regulated 30/30 non-Solana pools (MAX_YIELD_SCRYPT_PRIORITY, jitter=76018ns, step=2800ms, trigger=SOL_POLICY_DIRECTIVE).",
+          "regulatedAtIso": "2026-12-29T16:42:36.105Z"
+        }
+      },
+      "executedAtIso": "2026-12-29T16:42:36.110Z",
+      "elapsedNs": 54810838
+    },
+    {
+      "commandId": "sol_cmd_my8xphzw_0c4d",
+      "toolName": "scrypt_mine_target",
+      "rawCommand": "scrypt.mine(\"ckpool-solo-global\")",
+      "args": {
+        "target": "ckpool-solo-global"
+      },
+      "ok": true,
+      "blockedBySolanaExclusion": false,
+      "summary": "Mined 01_ckpool-solo-global (SHA256D, 10z, 7/7=true, receipt=rcpt_01_ckpool-solo-global_00008_db40).",
+      "result": {
+        "mode": "SOL_SINGLE_POOL_MINE",
+        "solanaExcluded": true,
+        "folderName": "01_ckpool-solo-global",
+        "selectorFullPath": "src/oasis/pools/01_ckpool-solo-global/pipeflow.ts",
+        "nextPoolPipeflowFullPath": "src/oasis/pools/02_ckpool-solo-eu/pipeflow.ts",
+        "receipt": {
+          "receiptId": "rcpt_01_ckpool-solo-global_00008_db40",
+          "ledgerSequence": 143,
+          "poolLedgerSequence": 8,
+          "endpointId": "ckpool-solo-global",
+          "folderName": "01_ckpool-solo-global",
+          "poolOrderIndex": 1,
+          "ticketId": "TKT-OASIS-SHA-00170",
+          "verified7of7": true,
+          "signerId": "BTC_MAINNET_SIGNER",
+          "signerPublicKeySpkiDerHex": "302a300506032b6570032100b1bafead54fb576e745fe01eec290b4e6eb4221995e597fd1cb0eb005c9e4ca8",
+          "packageSha256": "422b33a689f91ba6ef7909f81811ddc8490cc0f43197286924021db216e166d1",
+          "ed25519SignatureHex": "24fff2b77095b83ea79b4b4667864f1e6bf7c83641b69012d25c9db316cde9b4b2e15e15556197bfa924f6eb5ed36851bd72f9f50f27c01fed7b7f4a0ced3407",
+          "ed25519Verified": true,
+          "hmacSealHex": "d57357be0a5310e00a2ec6597373ed8a642d4e27746e19be51870ce72cd22d80",
+          "payableCoin": "BTC",
+          "payableWallet": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+          "payableUri": "bitcoin:34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu?amount=0.00000067",
+          "rewardTau": 0.0238,
+          "railSlice": {
+            "index": 0,
+            "railId": "btc-mainnet",
+            "symbol": "BTC",
+            "network": "Bitcoin Mainnet",
+            "allocationRatio": 0.4,
+            "percentageLabel": "40.00%",
+            "readable": true,
+            "defined": true,
+            "sourceLink": {
+              "modulePath": "src/runtime/sha256dRailRegistry.ts",
+              "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+              "apiEndpoint": "/api/rails/registry",
+              "walletRegistryKey": "walletRegistryState.coins.BTC"
+            }
+          },
+          "railManifestSliceCount": 6,
+          "blockHash": "003509cd8162c47463e03c785c248eb3dfd45960dca88a2cd88e438c348b207f",
+          "algorithmNativeDigestHex": "003509cd8162c47463e03c785c248eb3dfd45960dca88a2cd88e438c348b207f",
+          "nonce": 10282158,
+          "zeroBits": 10,
+          "workerId": "oasis-wkr-01-ckpool-solo-global",
+          "workerCommitmentSha256": "d0d7858fa1e1eefec8277cb61069689b58ff878ea0a6c2622068d223d17cfec2",
+          "stdinFrameSha256": "dbe0f43db9bbfe4b477c08c67af5b9248a8c6b5ba0591dc79477c6812e936254",
+          "stdoutFrameSha256": "f0d5c9c51e867703db48ca0496eb811330e053efe748009bef782e912dae59a7",
+          "arxRoundtripVerified": true,
+          "recordedAtIso": "2026-12-29T16:42:36.040Z",
+          "ledgerFilePath": "workspace/the_oasis/pools/01_ckpool-solo-global/ledger.json"
+        },
+        "checkpoint": {
+          "checkpointId": "oasis_cp_01_ckpool-solo-global_0008_8fc2",
+          "poolCheckpointSeq": 8,
+          "endpointId": "ckpool-solo-global",
+          "folderName": "01_ckpool-solo-global",
+          "receiptId": "rcpt_01_ckpool-solo-global_00008_db40",
+          "ticketId": "TKT-OASIS-SHA-00170",
+          "parentCheckpointSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "checkpointSealSha256": "c51079db9a3454f51099f68ed3dcf2550a2658a4d38f72bf1d8935addbff59e8",
+          "blake2bMerkleRoot": "c0214036f92dd7b520e20426cc51880b5460fa387a4cdfce0ba770da45ca54f5",
+          "workerParams": {
+            "workerId": "oasis-wkr-01-ckpool-solo-global",
+            "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+            "workerPassword": "x",
+            "algorithm": "SHA256D",
+            "maxDifficultyRank": 549,
+            "difficultyScaleFactor": 4,
+            "targetZeroBits": 10,
+            "nonceStride": 12,
+            "maxNonceIterations": 72000,
+            "dedicatedThreads": 6,
+            "batchWindowMs": 1200,
+            "timeChainSlicePs": 33833,
+            "autoScaleEnabled": true,
+            "tlsStrictMode": false,
+            "broadcastTriggersNext": true
+          },
+          "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@696.08:1A-0C:5BFFDC87",
+          "createdAtIso": "2026-12-29T16:42:36.040Z",
+          "checkpointsFilePath": "workspace/the_oasis/pools/01_ckpool-solo-global/checkpoints.json"
+        }
+      },
+      "executedAtIso": "2026-12-29T16:42:36.046Z",
+      "elapsedNs": 49752800
+    },
+    {
+      "commandId": "sol_cmd_my8xphzn_1cb8",
+      "toolName": "scrypt_mine_target",
+      "rawCommand": "scrypt.mine(\"SOLANA\")",
+      "args": {
+        "target": "SOLANA"
+      },
+      "ok": false,
+      "blockedBySolanaExclusion": true,
+      "summary": "BLOCKED (SOL_SELF_EXCLUSION_INVARIANT_ENFORCED): Refused to mine \"SOLANA\" (Solana self-exclusion).",
+      "result": {
+        "error": "SOL_SELF_EXCLUSION_INVARIANT_ENFORCED",
+        "blockedTarget": "SOLANA",
+        "reason": "Constitutional Self-Exclusion Invariant: SOL has sovereign authority to mine everything (SCRYPT, SHA256D, RANDOMX, KHEAVYHASH) EXCEPT herself — Solana (SOL).",
+        "permittedAlgorithms": [
+          "SCRYPT",
+          "SHA256D",
+          "RANDOMX",
+          "KHEAVYHASH"
+        ]
+      },
+      "executedAtIso": "2026-12-29T16:42:35.988Z",
+      "elapsedNs": 232034
+    },
+    {
+      "commandId": "sol_cmd_my8xphsj_d688",
+      "toolName": "scrypt_mine_target",
+      "rawCommand": "scrypt.mine(\"SCRYPT\")",
+      "args": {
+        "target": "SCRYPT"
+      },
+      "ok": true,
+      "blockedBySolanaExclusion": false,
+      "summary": "Mined all 5 SCRYPT pools (7/7=5/5, +0.1025 TAU, Solana excluded).",
+      "result": {
+        "mode": "SOL_ALGORITHM_FAMILY_MINE_SCRYPT",
+        "algorithm": "SCRYPT",
+        "solanaExcluded": true,
+        "poolsMined": 5,
+        "verified7of7Count": 5,
+        "totalRewardTau": 0.1025,
+        "executions": [
+          {
+            "folderName": "26_viabtc-scrypt",
+            "selectorFullPath": "src/oasis/pools/26_viabtc-scrypt/pipeflow.ts",
+            "receiptId": "rcpt_26_viabtc-scrypt_00005_0ea7",
+            "ticketId": "TKT-OASIS-SCR-00164",
+            "verified7of7": true,
+            "signerId": "LTC_DOGE_SCRYPT_SIGNER",
+            "ed25519Verified": true,
+            "payableCoin": "LTC",
+            "payableUri": "litecoin:M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn?amount=0.000571",
+            "rewardTau": 0.0237,
+            "zeroBits": 11,
+            "algorithmNativeDigestHex": "03ed5f9c6e48b8a2c0a35dc2c6c50193e5a8bbb2121ee62a1c28d1ad2e106ead"
+          },
+          {
+            "folderName": "27_f2pool-scrypt-na",
+            "selectorFullPath": "src/oasis/pools/27_f2pool-scrypt-na/pipeflow.ts",
+            "receiptId": "rcpt_27_f2pool-scrypt-na_00005_8b9c",
+            "ticketId": "TKT-OASIS-SCR-00165",
+            "verified7of7": true,
+            "signerId": "LTC_DOGE_SCRYPT_SIGNER",
+            "ed25519Verified": true,
+            "payableCoin": "LTC",
+            "payableUri": "litecoin:M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn?amount=0.000476",
+            "rewardTau": 0.0217,
+            "zeroBits": 10,
+            "algorithmNativeDigestHex": "e3822b4e01a3eebaef47319208af4117bebeaae8b3b5428dcb8f325ef2428c5c"
+          },
+          {
+            "folderName": "28_powerpool-scrypt-eu",
+            "selectorFullPath": "src/oasis/pools/28_powerpool-scrypt-eu/pipeflow.ts",
+            "receiptId": "rcpt_28_powerpool-scrypt-eu_00005_cf6b",
+            "ticketId": "TKT-OASIS-SCR-00166",
+            "verified7of7": true,
+            "signerId": "LTC_DOGE_SCRYPT_SIGNER",
+            "ed25519Verified": true,
+            "payableCoin": "LTC",
+            "payableUri": "litecoin:M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn?amount=0.000381",
+            "rewardTau": 0.0177,
+            "zeroBits": 8,
+            "algorithmNativeDigestHex": "56e46bf1917c10ebdfac8a7fe91b52123b47ddbff9852f7aa67e4b510f82f8a6"
+          },
+          {
+            "folderName": "29_zpool-scrypt",
+            "selectorFullPath": "src/oasis/pools/29_zpool-scrypt/pipeflow.ts",
+            "receiptId": "rcpt_29_zpool-scrypt_00005_9cca",
+            "ticketId": "TKT-OASIS-SCR-00167",
+            "verified7of7": true,
+            "signerId": "LTC_DOGE_SCRYPT_SIGNER",
+            "ed25519Verified": true,
+            "payableCoin": "LTC",
+            "payableUri": "litecoin:M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn?amount=0.000476",
+            "rewardTau": 0.0197,
+            "zeroBits": 9,
+            "algorithmNativeDigestHex": "1a0454505d0bef71c230763aa08f66d138ea53fd9a4e6e2ae73a1b6c3557f5a8"
+          },
+          {
+            "folderName": "30_nicehash-scrypt",
+            "selectorFullPath": "src/oasis/pools/30_nicehash-scrypt/pipeflow.ts",
+            "receiptId": "rcpt_30_nicehash-scrypt_00005_8db3",
+            "ticketId": "TKT-OASIS-SCR-00168",
+            "verified7of7": true,
+            "signerId": "LTC_DOGE_SCRYPT_SIGNER",
+            "ed25519Verified": true,
+            "payableCoin": "LTC",
+            "payableUri": "litecoin:M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn?amount=0.000476",
+            "rewardTau": 0.0197,
+            "zeroBits": 9,
+            "algorithmNativeDigestHex": "01d13cd4c627006448a68b2aefdb223eeb9cc771f866b11c4c77fb11179b3fc8"
+          }
+        ]
+      },
+      "executedAtIso": "2026-12-29T16:42:35.946Z",
+      "elapsedNs": 215003899
+    }
+  ],
+  "regulationHistory": [
+    {
+      "cycleId": "sol_reg_my8xpi2x_2906",
+      "policy": "MAX_YIELD_SCRYPT_PRIORITY",
+      "solanaMiningInstancesCount": 0,
+      "localMiningInstancesCount": 0,
+      "smoothedJitterNs": 76018,
+      "poolsRegulated": 30,
+      "stepDelayMsApplied": 2800,
+      "oasisVerified7of7": 143,
+      "oasisTotalExecutions": 143,
+      "summary": "SOL regulated 30/30 non-Solana pools (MAX_YIELD_SCRYPT_PRIORITY, jitter=76018ns, step=2800ms, trigger=SOL_POLICY_DIRECTIVE).",
+      "regulatedAtIso": "2026-12-29T16:42:36.105Z"
+    },
+    {
+      "cycleId": "sol_reg_my8xp7wg_0f1e",
+      "policy": "MAX_YIELD_SCRYPT_PRIORITY",
+      "solanaMiningInstancesCount": 0,
+      "localMiningInstancesCount": 0,
+      "smoothedJitterNs": 106414,
+      "poolsRegulated": 30,
+      "stepDelayMsApplied": 2800,
+      "oasisVerified7of7": 133,
+      "oasisTotalExecutions": 133,
+      "summary": "SOL regulated 30/30 non-Solana pools (MAX_YIELD_SCRYPT_PRIORITY, jitter=106414ns, step=2800ms, trigger=SOL_BOOT_AUTO_REGULATION).",
+      "regulatedAtIso": "2026-12-29T16:42:22.913Z"
+    }
+  ]
+}

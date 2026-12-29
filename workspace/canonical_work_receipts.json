@@ -1,0 +1,130 @@
+[
+  {
+    "schema": "gaia.work-receipt/v1",
+    "receiptId": "WR-SHA256D-MY8YD5EB-06be9fa3",
+    "idempotencyKey": "0f2aa2a0e98f63dfbba739c510d0567e3ceb386f1b866358cc0284c36d8bf81c",
+    "poolId": "ckpool-solo-global",
+    "algorithm": "SHA256D",
+    "solanaExcluded": true,
+    "nodeIdentity": {
+      "schema": "gaia.node-identity/v1",
+      "nodeId": "89bb97e5-3a20-44b9-ac1b-79bbf7f84b6d",
+      "azazelInstanceId": "NODE-66A7EU",
+      "azazelOriginSeedHash": "4C6FBAF8",
+      "ed25519PublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEASP5iCNcO22twKhMtGK2wnJOxbI3An+z1b1hioRGcJpU=\n-----END PUBLIC KEY-----\n",
+      "ed25519PublicKeyFingerprint": "a9f49af2881124f9356625217c6a990525481d60adb9cc03f9c1ceb905943a6a",
+      "hostname": "localhost",
+      "port": 3000,
+      "createdAtIso": "2026-12-29T17:00:59.378Z"
+    },
+    "headerFields": {
+      "version": 536870912,
+      "prevBlockHashBE": "760a81f9d28d1016d170bab645f3acaee666faf7626efd4dbe244d030aed01c7",
+      "merkleRootBE": "6fa67262ec010d20aff279c7ea2b89f20ed8d06f57944013195c22be75e49925",
+      "timestamp": 1798563659,
+      "nBits": 537919487,
+      "nonce": 14
+    },
+    "headerHex80B": "00000020c701ed0a034d24be4dfd6e62f7fa66e6aeacf345b6ba70d116108dd2f9810a762599e475be225c19134094576fd0d80ef2892beac779f2af200d01ec6272a66f4be7336bffff0f200e000000",
+    "nonceUint32": 14,
+    "nonceHexLE": "0e000000",
+    "nBitsHex": "200fffff",
+    "targetHex64BE": "0fffff0000000000000000000000000000000000000000000000000000000000",
+    "digest": {
+      "algorithm": "SHA256D",
+      "conventionId": "SHA256D_BITCOIN_80B_V1",
+      "wireDigestHexLE": "54a3489909ab6dcccec73279f2ed9512478d1166e6020dcbbb6af0fda39fbe06",
+      "displayDigestHexBE": "06be9fa3fdf06abbcb0d02e666118d471295edf27932c7cecc6dab099948a354",
+      "leadingZeroBits": 5
+    },
+    "targetResult": {
+      "schema": "gaia.target-result/v1",
+      "algorithm": "SHA256D",
+      "displayDigestHexBE": "06be9fa3fdf06abbcb0d02e666118d471295edf27932c7cecc6dab099948a354",
+      "targetHex64BE": "0fffff0000000000000000000000000000000000000000000000000000000000",
+      "meetsTarget": true,
+      "leadingZeroBits": 5,
+      "targetDifficulty": 0,
+      "achievedDifficulty": 0,
+      "headroomRatio": 2.3722,
+      "verdict": "TARGET_MET"
+    },
+    "azazelMicrodotSigil": "μDot[4C6F.7.A7EU.105B33C5]",
+    "azazelFnv1a32": "50464BC2",
+    "emittedAtIso": "2026-12-29T17:00:59.411Z",
+    "commitment": {
+      "schema": "gaia.commitment-scheme/v1",
+      "domain": "WORK_RECEIPT_V1",
+      "saltHex": "732723d88149b2faf20a2171e9cbafc5",
+      "canonicalPayloadSha256": "f62a4ed87f6941504afa47bfa2826b868590fb0352c951f7c1f1ac2602548129",
+      "commitmentHash": "4160f68303d1a17e0a41cea8443583fae7c6c693f6e25e53c0e0d98dd87e2ed2",
+      "ed25519SignatureHex": "088a9c98b2dd616fb6070eb534db5478efe340582ff4122c14eb8ce9f0a431413b91de3be9abc19a76cd5d4120d65f3442c75cbceb9322f267bc3a8b691c5303",
+      "signerPublicKeyFingerprint": "a9f49af2881124f9356625217c6a990525481d60adb9cc03f9c1ceb905943a6a",
+      "signerPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEASP5iCNcO22twKhMtGK2wnJOxbI3An+z1b1hioRGcJpU=\n-----END PUBLIC KEY-----\n"
+    }
+  },
+  {
+    "schema": "gaia.work-receipt/v1",
+    "receiptId": "WR-SCRYPT-MY8YDIV9-0e93216e",
+    "idempotencyKey": "f28d85f7f266a6d383b3c33edcf36fd42532de730bdf9f3e05faab344b2f86dd",
+    "poolId": "viabtc-scrypt",
+    "algorithm": "SCRYPT",
+    "solanaExcluded": true,
+    "nodeIdentity": {
+      "schema": "gaia.node-identity/v1",
+      "nodeId": "89bb97e5-3a20-44b9-ac1b-79bbf7f84b6d",
+      "azazelInstanceId": "NODE-66A7EU",
+      "azazelOriginSeedHash": "4C6FBAF8",
+      "ed25519PublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEASP5iCNcO22twKhMtGK2wnJOxbI3An+z1b1hioRGcJpU=\n-----END PUBLIC KEY-----\n",
+      "ed25519PublicKeyFingerprint": "a9f49af2881124f9356625217c6a990525481d60adb9cc03f9c1ceb905943a6a",
+      "hostname": "localhost",
+      "port": 3000,
+      "createdAtIso": "2026-12-29T17:00:59.378Z"
+    },
+    "headerFields": {
+      "version": 536870912,
+      "prevBlockHashBE": "fb8c1db59b4802f831bdeb16214cbcbe3be9197382fe15c7613191d5909a005b",
+      "merkleRootBE": "ff7d4329d9329cf333fd4d75285c6b3da70158acbcb582d6bb28feacda8bf576",
+      "timestamp": 1798563676,
+      "nBits": 537919487,
+      "nonce": 7
+    },
+    "headerHex80B": "000000205b009a90d5913161c715fe827319e93bbebc4c2116ebbd31f802489bb51d8cfb76f58bdaacfe28bbd682b5bcac5801a73d6b5c28754dfd33f39c32d929437dff5ce7336bffff0f2007000000",
+    "nonceUint32": 7,
+    "nonceHexLE": "07000000",
+    "nBitsHex": "200fffff",
+    "targetHex64BE": "0fffff0000000000000000000000000000000000000000000000000000000000",
+    "digest": {
+      "algorithm": "SCRYPT",
+      "conventionId": "SCRYPT_LTC_DOGE_N1024_R1_P1_V1",
+      "wireDigestHexLE": "e6220365138a703a50cb287508f06fdf8e2bb67950b38dd8cbd808336e21930e",
+      "displayDigestHexBE": "0e93216e3308d8cbd88db35079b62b8edf6ff0087528cb503a708a13650322e6",
+      "leadingZeroBits": 4
+    },
+    "targetResult": {
+      "schema": "gaia.target-result/v1",
+      "algorithm": "SCRYPT",
+      "displayDigestHexBE": "0e93216e3308d8cbd88db35079b62b8edf6ff0087528cb503a708a13650322e6",
+      "targetHex64BE": "0fffff0000000000000000000000000000000000000000000000000000000000",
+      "meetsTarget": true,
+      "leadingZeroBits": 4,
+      "targetDifficulty": 0.00001525,
+      "achievedDifficulty": 0.00001675,
+      "headroomRatio": 1.0977,
+      "verdict": "TARGET_MET"
+    },
+    "azazelMicrodotSigil": "μDot[4C6F.57.A7EU.D042C9BA]",
+    "azazelFnv1a32": "0A930B95",
+    "emittedAtIso": "2026-12-29T17:01:16.869Z",
+    "commitment": {
+      "schema": "gaia.commitment-scheme/v1",
+      "domain": "WORK_RECEIPT_V1",
+      "saltHex": "943ef3ecfea5bf029b715015be58d29b",
+      "canonicalPayloadSha256": "733248acade597096d6938bf0ec558e3b4d50677ac38a19935cf3d3de39103b2",
+      "commitmentHash": "61bbe2a656cf47d7104e9b22ceac3160df3bde8494f7bb67ebf3f313a87d1a17",
+      "ed25519SignatureHex": "ce5e81be2b4be4aef039c267d469568f483e99fb58be9589b46d25d6c7e5294690f6707032a6d2ac437b40b9b89fd1203518657b28488778d976b8280ddfd008",
+      "signerPublicKeyFingerprint": "a9f49af2881124f9356625217c6a990525481d60adb9cc03f9c1ceb905943a6a",
+      "signerPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEASP5iCNcO22twKhMtGK2wnJOxbI3An+z1b1hioRGcJpU=\n-----END PUBLIC KEY-----\n"
+    }
+  }
+]

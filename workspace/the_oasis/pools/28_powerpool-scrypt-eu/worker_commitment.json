@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-28-powerpool-scrypt-eu",
+  "workerLogin": "M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn.gaia_scrypt",
+  "endpointId": "powerpool-scrypt-eu",
+  "params": {
+    "workerId": "oasis-wkr-28-powerpool-scrypt-eu",
+    "workerLogin": "M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn.gaia_scrypt",
+    "workerPassword": "x",
+    "algorithm": "SCRYPT",
+    "maxDifficultyRank": 104,
+    "difficultyScaleFactor": 2.25,
+    "targetZeroBits": 8,
+    "nonceStride": 3,
+    "maxNonceIterations": 27000,
+    "dedicatedThreads": 8,
+    "batchWindowMs": 1500,
+    "timeChainSlicePs": 34333,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "d2e7108994d8663f08cc43f2f0b76041399bf5375c95abc75bb4ff6d61114d53",
+  "workUnitId": "wrk_28_powerpool-scrypt-eu_my8xphuz_9633",
+  "committedAtIso": "2026-12-29T16:42:35.819Z",
+  "sourceFullPath": "src/oasis/pools/28_powerpool-scrypt-eu/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/28_powerpool-scrypt-eu/workflow.ts"
+}

@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-12-zpool-sha256",
+  "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+  "endpointId": "zpool-sha256",
+  "params": {
+    "workerId": "oasis-wkr-12-zpool-sha256",
+    "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+    "workerPassword": "c=BTC",
+    "algorithm": "SHA256D",
+    "maxDifficultyRank": 338,
+    "difficultyScaleFactor": 2.5,
+    "targetZeroBits": 9,
+    "nonceStride": 1,
+    "maxNonceIterations": 45000,
+    "dedicatedThreads": 6,
+    "batchWindowMs": 1600,
+    "timeChainSlicePs": 34333,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "ecf21b9b7705b17ecf0f0f637f0b310c3664b6d800a560e7290f4d89c23aeded",
+  "workUnitId": "wrk_12_zpool-sha256_my8ydlkd_8ea3",
+  "committedAtIso": "2026-12-29T17:01:20.365Z",
+  "sourceFullPath": "src/oasis/pools/12_zpool-sha256/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/12_zpool-sha256/workflow.ts"
+}

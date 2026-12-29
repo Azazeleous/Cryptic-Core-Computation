@@ -34,6 +34,29 @@ import {
   renderStandaloneOllamaLaunchPage,
 } from './src/runtime/panelStdioNodeRouter.ts';
 import { ensureOllamaNativeDaemonRunning } from './src/runtime/nativeBinaryLauncher.ts';
+import { quineOfQuinesEngine } from './src/runtime/quineOfQuinesEngine.ts';
+import { netbeansQuineTunnel } from './src/runtime/netbeansQuineTunnel.ts';
+import { hamiltonianNavalClock } from './src/runtime/hamiltonianNavalClock.ts';
+import { multiCoinDirectSolvers } from './src/runtime/multiCoinDirectSolvers.ts';
+import { ticketCaseMatcherAndDriveAutosave } from './src/runtime/ticketCaseMatcherAndDriveAutosave.ts';
+import { aiRuntimeTokenGate } from './src/runtime/aiRuntimeTokenGate.ts';
+import { googleVoiceUsnoVoipBridge } from './src/runtime/googleVoiceUsnoVoipBridge.ts';
+import { subNanoPicoCadenceEngine } from './src/runtime/subNanoPicoCadenceEngine.ts';
+import { crystallineCheckpointEngine } from './src/runtime/crystallineCheckpointEngine.ts';
+import {
+  emitCanonicalMeshEvent,
+  forgeCanonicalWorkReceipt,
+  getBootStartupRateParamsStatus,
+  getCanonicalNodeIdentity,
+  getCanonicalStateSnapshot,
+  getFullCanonicalProtocolSpec,
+  independentlyVerifyWorkReceipt,
+  runBootStartupRateParamsAudit,
+  type CanonicalWorkReceipt,
+} from './src/runtime/canonicalProtocolContracts.ts';
+import { seqCascadeAvalancheEngine } from './src/runtime/seqCascadeAvalancheEngine.ts';
+import { theOasisBundle } from './src/oasis/theOasisBundle.ts';
+import { solSovereignScryptOperator } from './src/runtime/solSovereignScryptOperator.ts';
 
 const PORT = Number(process.env['ROUTER_PORT'] || process.env['PORT'] || 8080);
 const HOST = process.env['ROUTER_HOST'] || '127.0.0.1';
@@ -85,7 +108,7 @@ export function createStandaloneApkRouterApp(): express.Express {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Credentials', 'true');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-AI-Runtime-Token, X-Requested-With');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     }
     if (req.method === 'OPTIONS') {
@@ -227,6 +250,40 @@ export function createStandaloneApkRouterApp(): express.Express {
     });
   });
 
+  // Bind Quine workspace router, NetBeans tunnel, USNO clock, solvers & ticket case-matcher on APK daemon
+  quineOfQuinesEngine.bindRuntimeEngines(liveEndpointEngineRegistry, autoLiveNetworkMiner);
+  netbeansQuineTunnel.bindEndpointRegistry(liveEndpointEngineRegistry);
+  multiCoinDirectSolvers.bindEndpointRegistry(liveEndpointEngineRegistry);
+
+  app.get('/api/workspace/quine-route', (_req: Request, res: Response) => {
+    res.json(quineOfQuinesEngine.computeWorkspaceRoutingSnapshot({ persist: false }));
+  });
+  app.get('/api/workspace/live-auto', (_req: Request, res: Response) => {
+    res.json({ ok: true, stdinRequired: false, liveAuto: autoLiveNetworkMiner.getStatus() });
+  });
+  app.get('/api/workspace/endpoints', (_req: Request, res: Response) => {
+    const snap = quineOfQuinesEngine.computeWorkspaceRoutingSnapshot({ persist: false });
+    res.json({ ok: true, stdinRequired: false, endpoints: snap.endpoints });
+  });
+  app.post('/api/workspace/heal-errors', (_req: Request, res: Response) => {
+    res.json({ ok: true, healReport: quineOfQuinesEngine.healAllWorkspaceErrors() });
+  });
+  app.get('/api/tunnel/netbeans/status', (_req: Request, res: Response) => {
+    res.json(netbeansQuineTunnel.getStatus());
+  });
+  app.get('/api/clock/hamiltonian-usno', (_req: Request, res: Response) => {
+    res.json(hamiltonianNavalClock.getSnapshot());
+  });
+  app.get('/api/solvers/direct', (_req: Request, res: Response) => {
+    res.json(multiCoinDirectSolvers.getStatus());
+  });
+  app.get('/api/mining/tickets/case-match', (_req: Request, res: Response) => {
+    res.json(ticketCaseMatcherAndDriveAutosave.getLastCaseMatch());
+  });
+  app.get('/api/mining/autosave/hardened', (_req: Request, res: Response) => {
+    res.json(ticketCaseMatcherAndDriveAutosave.hardenMiningSessionAutosave({ broadcastOmni: false }));
+  });
+
   // Dedicated standalone GitHub & Ollama launch pages
   app.get('/auth/github', (req: Request, res: Response) => {
     const safeRedirect = sanitizeSafeRelativeRedirect(req.query['redirect'], '/pwa/index.html');
@@ -261,6 +318,230 @@ export function createStandaloneApkRouterApp(): express.Express {
         note: daemon.error || (daemon.version ? `Version ${daemon.version}` : ''),
       }),
     );
+  });
+
+  // AI Runtime Token (before API keys), Masking Gate & Google Voice USNO VoIP Core Stdio routes
+  app.get('/api/ai/runtime-token/status', (_req: Request, res: Response) => {
+    res.json(aiRuntimeTokenGate.getStatus());
+  });
+  app.post('/api/ai/runtime-token/issue', (_req: Request, res: Response) => {
+    const issued = aiRuntimeTokenGate.issueRuntimeToken({ subject: 'apk-router-runtime', triggerSource: 'EXPLICIT_TOKEN_ENDPOINT' });
+    res.status(issued.ok ? 200 : 423).json(issued);
+  });
+  app.get('/api/ai/masking-gate', (_req: Request, res: Response) => {
+    res.json(aiRuntimeTokenGate.getStatus());
+  });
+  app.post('/api/ai/masking-gate', (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const active = Boolean(body.active);
+    res.json(active ? aiRuntimeTokenGate.enterMaskingGate({ triggeredBy: 'apk-router' }) : aiRuntimeTokenGate.exitMaskingGate({ triggeredBy: 'apk-router' }));
+  });
+  app.get('/api/voip/google-voice/status', (_req: Request, res: Response) => {
+    res.json(googleVoiceUsnoVoipBridge.getStatus());
+  });
+  app.post('/api/voip/google-voice/call-usno', async (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await googleVoiceUsnoVoipBridge.initiateUsnoVoipCall({
+      targetLine: typeof body.targetLine === 'string' ? body.targetLine : 'USNO_DC_PRIMARY',
+      operatorEmail: typeof body.operatorEmail === 'string' ? body.operatorEmail : null,
+    });
+    res.status(result.ok ? 200 : result.statusCode).json(result);
+  });
+  app.post('/api/voip/google-voice/stdio', async (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const stdin = typeof body.stdin === 'string' ? body.stdin : '';
+    const result = await googleVoiceUsnoVoipBridge.executeStdioCommand(stdin);
+    res.status(result.statusCode).json(result);
+  });
+
+  // Sub-Nano / Picosecond Cadence (FNZ-ISO-BEAT-1A-32) & Crystalline Working-State Checkpoints
+  app.get('/api/clock/subnano-cadence', (_req: Request, res: Response) => {
+    res.json(subNanoPicoCadenceEngine.getSnapshot());
+  });
+  app.post('/api/clock/subnano-cadence/echo', async (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await subNanoPicoCadenceEngine.runUsnoMetronomeEcho({
+      triggerSource: 'APK_ROUTER_ECHO',
+      syncUsnoFirst: Boolean(body.syncUsnoFirst),
+    });
+    res.json(result);
+  });
+  app.get('/api/checkpoints/crystalline', (_req: Request, res: Response) => {
+    res.json(crystallineCheckpointEngine.getStatus());
+  });
+  app.post('/api/checkpoints/crystalline/save', (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const record = crystallineCheckpointEngine.saveCheckpoint({
+      stageName: typeof body.stageName === 'string' ? body.stageName : undefined,
+      notes: typeof body.notes === 'string' ? body.notes : undefined,
+      broadcastOmni: false,
+    });
+    res.json({ ok: true, checkpoint: record, status: crystallineCheckpointEngine.getStatus() });
+  });
+  app.post('/api/checkpoints/crystalline/:checkpointId/verify', (req: Request, res: Response) => {
+    const v = crystallineCheckpointEngine.verifyCheckpointAgainstWd(String(req.params.checkpointId || ''));
+    if (!v) {
+      res.status(404).json({ ok: false, error: 'CRYSTALLINE_CHECKPOINT_NOT_FOUND' });
+      return;
+    }
+    res.json(v);
+  });
+  app.post('/api/checkpoints/crystalline/:checkpointId/restore', (req: Request, res: Response) => {
+    const r = crystallineCheckpointEngine.restoreCheckpointStage(String(req.params.checkpointId || ''));
+    if (!r) {
+      res.status(404).json({ ok: false, error: 'CRYSTALLINE_CHECKPOINT_NOT_FOUND' });
+      return;
+    }
+    res.json(r);
+  });
+
+  // 30-Pool Difficulty-Ordered seq() Cascade Avalanche routes
+  app.get('/api/mining/cascade/status', (_req: Request, res: Response) => {
+    res.json(seqCascadeAvalancheEngine.getStatus());
+  });
+  app.post('/api/mining/cascade/run', async (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const report = await seqCascadeAvalancheEngine.runSeqCascadeAvalanche({
+      seqExpression: typeof body.seq === 'string' ? body.seq.slice(0, 64) : '',
+      maxSlots: typeof body.maxSlots === 'number' ? body.maxSlots : undefined,
+      liveSocketProbe: Boolean(body.liveSocketProbe),
+    });
+    res.json(report);
+  });
+  app.post('/api/mining/cascade/auto-optimize', (_req: Request, res: Response) => {
+    const optimized = seqCascadeAvalancheEngine.autoOptimizeAllPoolCheckpointVariables();
+    const checkpoint = crystallineCheckpointEngine.saveCheckpoint({
+      stageName: 'AUTO_OPTIMIZED_30_POOL_CASCADE_STAGE',
+      notes: 'Auto-optimized via standalone APK router.',
+      broadcastOmni: false,
+    });
+    res.json({ ...optimized, checkpoint });
+  });
+
+  // THE OASIS 30-Pool Master Database & Infinite Broadcast-Triggered Ring routes
+  app.get('/api/oasis/status', (_req: Request, res: Response) => {
+    res.json(theOasisBundle.getStatusSummary());
+  });
+  app.get('/api/oasis/database', (_req: Request, res: Response) => {
+    res.json(theOasisBundle.getMasterDatabaseSnapshot());
+  });
+  app.get('/api/oasis/pool/:poolKey', (req: Request, res: Response) => {
+    const detail = theOasisBundle.getPoolDetail(decodeURIComponent(String(req.params.poolKey || '')).trim());
+    if (!detail) {
+      res.status(404).json({ ok: false, error: 'OASIS_POOL_NOT_FOUND' });
+      return;
+    }
+    res.json(detail);
+  });
+  app.post('/api/oasis/selector/select', async (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const key = typeof body.selectorFullPath === 'string' ? body.selectorFullPath.trim() : String(body.endpointId || '').trim();
+    if (!key) {
+      res.status(400).json({ ok: false, error: 'SELECTOR_FULL_PATH_REQUIRED' });
+      return;
+    }
+    try {
+      const execution = await theOasisBundle.selectByFullPathnameAndCycle(key, Boolean(body.liveSocketProbe));
+      res.json({ ok: true, execution, status: theOasisBundle.getStatusSummary() });
+    } catch (err) {
+      res.status(404).json({ ok: false, error: err instanceof Error ? err.message : 'OASIS_POOL_NOT_FOUND' });
+    }
+  });
+  app.post('/api/oasis/sweep-all', async (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const sweep = await theOasisBundle.runFull30PoolBroadcastSweep(
+      typeof body.startSelectorFullPath === 'string' ? body.startSelectorFullPath.trim() : undefined,
+      Boolean(body.liveSocketProbe),
+    );
+    res.json(sweep);
+  });
+
+  // SOL Sovereign Multimodal SCRYPT AI Mining Operator routes
+  app.get('/api/sol-operator/status', (_req: Request, res: Response) => {
+    res.json(solSovereignScryptOperator.getStatus());
+  });
+  app.get('/api/sol-operator/gemini-md', (_req: Request, res: Response) => {
+    const charter = solSovereignScryptOperator.readGeminiMdCharter();
+    res.status(charter.exists ? 200 : 404).json({ ok: charter.exists, ...charter });
+  });
+  app.post('/api/sol-operator/command', async (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const rawCmd = typeof body.command === 'string' ? body.command.trim() : '';
+    const parsed = rawCmd ? solSovereignScryptOperator.parseScryptCommandText(rawCmd) : null;
+    const tool = typeof body.tool === 'string' && body.tool.trim() ? body.tool.trim() : parsed?.toolName || '';
+    const args = body.args && typeof body.args === 'object' ? (body.args as Record<string, unknown>) : parsed?.args || {};
+    if (!tool) {
+      res.status(400).json({ ok: false, error: 'SCRYPT_AI_COMMAND_OR_TOOL_REQUIRED' });
+      return;
+    }
+    const record = await solSovereignScryptOperator.executeScryptAiTool(tool, args, rawCmd || undefined);
+    res.status(record.blockedBySolanaExclusion ? 403 : record.ok ? 200 : 400).json({
+      ok: record.ok,
+      blockedBySolanaExclusion: record.blockedBySolanaExclusion,
+      command: record,
+    });
+  });
+
+  // Canonical Protocol Contracts & Boot Startup Rate-Exceeding-Params routes
+  app.get('/api/contracts/spec', (_req: Request, res: Response) => {
+    res.json(getFullCanonicalProtocolSpec());
+  });
+  app.get('/api/contracts/state', (_req: Request, res: Response) => {
+    res.json({ ok: true, state: getCanonicalStateSnapshot() });
+  });
+  app.get('/api/contracts/identity', (_req: Request, res: Response) => {
+    res.json({ ok: true, nodeIdentity: getCanonicalNodeIdentity() });
+  });
+  app.post('/api/contracts/work-receipt/forge', (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    try {
+      const result = forgeCanonicalWorkReceipt({
+        poolId: typeof body.poolId === 'string' ? body.poolId.slice(0, 80) : undefined,
+        algorithm:
+          body.algorithm === 'SHA256D' ||
+          body.algorithm === 'SCRYPT' ||
+          body.algorithm === 'RANDOMX' ||
+          body.algorithm === 'KHEAVYHASH'
+            ? body.algorithm
+            : undefined,
+        nBits: typeof body.nBits === 'number' ? body.nBits : undefined,
+        idempotencyKey: typeof body.idempotencyKey === 'string' ? body.idempotencyKey.slice(0, 128) : undefined,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      res.status(msg.includes('SOL_SELF_EXCLUSION') ? 403 : 400).json({ ok: false, error: msg });
+    }
+  });
+  app.post('/api/contracts/work-receipt/verify', (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const receipt = (body.receipt && typeof body.receipt === 'object' ? body.receipt : body) as CanonicalWorkReceipt;
+    if (!receipt || receipt.schema !== 'gaia.work-receipt/v1') {
+      res.status(400).json({ ok: false, error: 'INVALID_WORK_RECEIPT_SCHEMA' });
+      return;
+    }
+    const report = independentlyVerifyWorkReceipt(receipt);
+    res.status(report.valid ? 200 : 422).json({ ok: report.valid, verification: report });
+  });
+  app.post('/api/contracts/mesh-event', (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    res.json({
+      ok: true,
+      ...emitCanonicalMeshEvent({
+        eventType: typeof body.eventType === 'string' ? body.eventType : 'CANONICAL_MESH_SYNC',
+        channel: typeof body.channel === 'string' ? body.channel : 'gaia_azazel_signal',
+        payload: body.payload && typeof body.payload === 'object' ? (body.payload as Record<string, unknown>) : {},
+        idempotencyKey: typeof body.idempotencyKey === 'string' ? body.idempotencyKey : undefined,
+      }),
+    });
+  });
+  app.get('/api/boot/status', (_req: Request, res: Response) => {
+    const audit = getBootStartupRateParamsStatus();
+    res.json({ ok: audit.booted && audit.allContractsVerified && audit.rateExceedsParams, ...audit });
+  });
+  app.post('/api/boot/verify-rate-params', (_req: Request, res: Response) => {
+    const audit = runBootStartupRateParamsAudit();
+    res.json({ ok: audit.booted && audit.allContractsVerified && audit.rateExceedsParams, ...audit });
   });
 
   // Serve built static /pwa/index.html if present (Termux local hosting)

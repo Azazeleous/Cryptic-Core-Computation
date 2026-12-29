@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-09-viabtc-btc",
+  "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+  "endpointId": "viabtc-btc",
+  "params": {
+    "workerId": "oasis-wkr-09-viabtc-btc",
+    "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+    "workerPassword": "x",
+    "algorithm": "SHA256D",
+    "maxDifficultyRank": 341,
+    "difficultyScaleFactor": 2.5,
+    "targetZeroBits": 9,
+    "nonceStride": 16,
+    "maxNonceIterations": 45000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1600,
+    "timeChainSlicePs": 33833,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "d743914c446359a4eea5f57d1ce6cb805218df195949d300cc258693a5052f23",
+  "workUnitId": "wrk_09_viabtc-btc_my8veism_0bd8",
+  "committedAtIso": "2026-12-29T15:38:04.582Z",
+  "sourceFullPath": "src/oasis/pools/09_viabtc-btc/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/09_viabtc-btc/workflow.ts"
+}

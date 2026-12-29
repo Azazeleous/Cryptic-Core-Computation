@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-16-minepoolis-randomx",
+  "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A.gaia_xmr",
+  "endpointId": "minepoolis-randomx",
+  "params": {
+    "workerId": "oasis-wkr-16-minepoolis-randomx",
+    "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A.gaia_xmr",
+    "workerPassword": "x",
+    "algorithm": "RANDOMX",
+    "maxDifficultyRank": 229,
+    "difficultyScaleFactor": 2,
+    "targetZeroBits": 8,
+    "nonceStride": 16,
+    "maxNonceIterations": 36000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1800,
+    "timeChainSlicePs": 34333,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "0eb732eb36d5e0a27d5e66c910a15b9c048e82aebf8e136ae02cf1e27e0838bf",
+  "workUnitId": "wrk_16_minepoolis-randomx_my8vej0p_c3dc",
+  "committedAtIso": "2026-12-29T15:38:04.873Z",
+  "sourceFullPath": "src/oasis/pools/16_minepoolis-randomx/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/16_minepoolis-randomx/workflow.ts"
+}

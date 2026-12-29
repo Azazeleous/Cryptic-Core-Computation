@@ -1,0 +1,169 @@
+{
+  "schema": "gaia.google-voice-usno-voip/v1",
+  "updatedAtIso": "2026-12-29T09:08:29.961Z",
+  "totalCallsInitiated": 1,
+  "activeCall": {
+    "callId": "gvoice_usno_b9c8143b8618",
+    "state": "ACTIVE_CALL_CONFIRMED",
+    "targetLine": {
+      "id": "USNO_DC_PRIMARY",
+      "label": "USNO Master Clock · Washington, D.C. (Primary)",
+      "location": "Washington, D.C.",
+      "displayNumber": "+1 (202) 762-1401",
+      "e164": "+12027621401",
+      "googleVoiceDialUrl": "https://voice.google.com/u/0/calls?a=nc,%2B12027621401",
+      "telUri": "tel:+12027621401",
+      "authority": "U.S. Naval Observatory (USNO)",
+      "sourceUrl": "https://www.cnmoc.usff.navy.mil/Organization/United-States-Naval-Observatory/",
+      "metronomeHz": 1
+    },
+    "operatorEmail": "machackabook@gmail.com",
+    "transportMode": "GOOGLE_VOICE_WORKSPACE_DIRECT_HANDOFF_PLUS_USNO_METRONOME",
+    "sipWebhookDispatched": false,
+    "sipWebhookStatus": null,
+    "initiatedAtIso": "2026-12-29T09:08:29.849Z",
+    "endedAtIso": null,
+    "startTimeClock": {
+      "locked": true,
+      "startUtcIso": "2026-12-29T09:08:29.134Z",
+      "calibratedEpochMs": 1798535309134,
+      "julianDate": 2461403.880893,
+      "usnoSynced": true,
+      "authority": "USNO_NAVAL_OBSERVATORY",
+      "offsetMs": -712,
+      "rttMs": 267,
+      "ntimeHexBE": "6b33788d",
+      "metronomeBpm": 60,
+      "tickIntervalMs": 1000
+    },
+    "miningConfirmation": {
+      "confirmed": true,
+      "automatedMiningRunning": true,
+      "localMiningInstancesCount": 0,
+      "activeNetworksCount": 4,
+      "activeSha256Endpoint": "stratum+tcp://solo.ckpool.org:3333",
+      "totalBroadcastedShares": 4
+    },
+    "aiAccessConfirmation": {
+      "confirmed": true,
+      "tokenId": "rtk_3519a461ce01585e",
+      "issuedBeforeApiKey": true,
+      "expiresAtIso": "2026-12-29T13:08:29.847Z",
+      "maskingGateActive": false
+    },
+    "stdioPipeReceipt": {
+      "stdinFrameSha256": "354d04012998693171d10f8ebcb029267c67ee6ef94a165bd9d628a6d1043f0f",
+      "stdoutFrameSha256": "2095a87f327f68bdeb471fcc284b9699d68d5571b102450c32bc99e875247bdc",
+      "arxRoundtripVerified": true,
+      "pipeRoute": "stdin -> core_router -> netbeans_iokompress -> observatory_voip_clock -> stdout"
+    }
+  },
+  "recentCalls": [
+    {
+      "callId": "gvoice_usno_b9c8143b8618",
+      "state": "ACTIVE_CALL_CONFIRMED",
+      "targetLine": {
+        "id": "USNO_DC_PRIMARY",
+        "label": "USNO Master Clock · Washington, D.C. (Primary)",
+        "location": "Washington, D.C.",
+        "displayNumber": "+1 (202) 762-1401",
+        "e164": "+12027621401",
+        "googleVoiceDialUrl": "https://voice.google.com/u/0/calls?a=nc,%2B12027621401",
+        "telUri": "tel:+12027621401",
+        "authority": "U.S. Naval Observatory (USNO)",
+        "sourceUrl": "https://www.cnmoc.usff.navy.mil/Organization/United-States-Naval-Observatory/",
+        "metronomeHz": 1
+      },
+      "operatorEmail": "machackabook@gmail.com",
+      "transportMode": "GOOGLE_VOICE_WORKSPACE_DIRECT_HANDOFF_PLUS_USNO_METRONOME",
+      "sipWebhookDispatched": false,
+      "sipWebhookStatus": null,
+      "initiatedAtIso": "2026-12-29T09:08:29.849Z",
+      "endedAtIso": null,
+      "startTimeClock": {
+        "locked": true,
+        "startUtcIso": "2026-12-29T09:08:29.134Z",
+        "calibratedEpochMs": 1798535309134,
+        "julianDate": 2461403.880893,
+        "usnoSynced": true,
+        "authority": "USNO_NAVAL_OBSERVATORY",
+        "offsetMs": -712,
+        "rttMs": 267,
+        "ntimeHexBE": "6b33788d",
+        "metronomeBpm": 60,
+        "tickIntervalMs": 1000
+      },
+      "miningConfirmation": {
+        "confirmed": true,
+        "automatedMiningRunning": true,
+        "localMiningInstancesCount": 0,
+        "activeNetworksCount": 4,
+        "activeSha256Endpoint": "stratum+tcp://solo.ckpool.org:3333",
+        "totalBroadcastedShares": 4
+      },
+      "aiAccessConfirmation": {
+        "confirmed": true,
+        "tokenId": "rtk_3519a461ce01585e",
+        "issuedBeforeApiKey": true,
+        "expiresAtIso": "2026-12-29T13:08:29.847Z",
+        "maskingGateActive": false
+      },
+      "stdioPipeReceipt": {
+        "stdinFrameSha256": "354d04012998693171d10f8ebcb029267c67ee6ef94a165bd9d628a6d1043f0f",
+        "stdoutFrameSha256": "2095a87f327f68bdeb471fcc284b9699d68d5571b102450c32bc99e875247bdc",
+        "arxRoundtripVerified": true,
+        "pipeRoute": "stdin -> core_router -> netbeans_iokompress -> observatory_voip_clock -> stdout"
+      }
+    }
+  ],
+  "recentStdioFrames": [
+    {
+      "sequence": 4,
+      "timestampIso": "2026-12-29T09:08:29.960Z",
+      "direction": "STDOUT_FROM_OBSERVATORY_VOIP",
+      "pipeRoute": "stdin -> core_router -> netbeans_iokompress -> observatory_voip_clock -> stdout",
+      "text": "USNO_CLOCK authority=USNO_NAVAL_OBSERVATORY usnoSynced=true utc=2026-12-29T09:08:29.047Z offsetMs=-913 jd=2461403.880892 ntime=0x6b33788d metronome=60BPM",
+      "frameSha256": "f2d731a6365b3102a97d22bafcc5b5567512c5a43662d040cf0f024460b6606a",
+      "arxRoundtripVerified": true,
+      "encoding": "C",
+      "originalBytes": 153,
+      "transferredBytes": 148
+    },
+    {
+      "sequence": 3,
+      "timestampIso": "2026-12-29T09:08:29.867Z",
+      "direction": "STDIN_TO_OBSERVATORY_VOIP",
+      "pipeRoute": "stdin -> core_router -> netbeans_iokompress -> observatory_voip_clock -> stdout",
+      "text": "CLOCK",
+      "frameSha256": "07b17456168777a259c9963d59438cfbbfc06e62eb293ae6886b165a78123b19",
+      "arxRoundtripVerified": true,
+      "encoding": "R",
+      "originalBytes": 5,
+      "transferredBytes": 5
+    },
+    {
+      "sequence": 2,
+      "timestampIso": "2026-12-29T09:08:29.849Z",
+      "direction": "STDOUT_FROM_OBSERVATORY_VOIP",
+      "pipeRoute": "stdin -> core_router -> netbeans_iokompress -> observatory_voip_clock -> stdout",
+      "text": "STDOUT_OBSERVATORY_CONFIRMED callId=gvoice_usno_b9c8143b8618 line=+12027621401 authority=USNO_NAVAL_OBSERVATORY usnoSynced=true startUtc=2026-12-29T09:08:29.134Z offsetMs=-712 ntime=0x6b33788d miningRunning=true aiRuntimeTokenId=rtk_3519a461ce01585e",
+      "frameSha256": "2095a87f327f68bdeb471fcc284b9699d68d5571b102450c32bc99e875247bdc",
+      "arxRoundtripVerified": true,
+      "encoding": "C",
+      "originalBytes": 249,
+      "transferredBytes": 213
+    },
+    {
+      "sequence": 1,
+      "timestampIso": "2026-12-29T09:08:29.578Z",
+      "direction": "STDIN_TO_OBSERVATORY_VOIP",
+      "pipeRoute": "stdin -> core_router -> netbeans_iokompress -> observatory_voip_clock -> stdout",
+      "text": "STDIN_VOIP_DIAL provider=GOOGLE_VOICE_WORKSPACE target=+12027621401 line=USNO_DC_PRIMARY confirm=MINING+AI_RUNTIME_TOKEN+START_CLOCK",
+      "frameSha256": "354d04012998693171d10f8ebcb029267c67ee6ef94a165bd9d628a6d1043f0f",
+      "arxRoundtripVerified": true,
+      "encoding": "C",
+      "originalBytes": 132,
+      "transferredBytes": 130
+    }
+  ]
+}

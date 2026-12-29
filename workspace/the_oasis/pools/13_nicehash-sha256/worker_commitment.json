@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-13-nicehash-sha256",
+  "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+  "endpointId": "nicehash-sha256",
+  "params": {
+    "workerId": "oasis-wkr-13-nicehash-sha256",
+    "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+    "workerPassword": "x",
+    "algorithm": "SHA256D",
+    "maxDifficultyRank": 337,
+    "difficultyScaleFactor": 2.5,
+    "targetZeroBits": 9,
+    "nonceStride": 15,
+    "maxNonceIterations": 45000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1600,
+    "timeChainSlicePs": 33833,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "057af6657d53787c33109a588b794f90158cf01d45c4e92d0898e07c363d7fd9",
+  "workUnitId": "wrk_13_nicehash-sha256_my8veixh_3a44",
+  "committedAtIso": "2026-12-29T15:38:04.757Z",
+  "sourceFullPath": "src/oasis/pools/13_nicehash-sha256/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/13_nicehash-sha256/workflow.ts"
+}

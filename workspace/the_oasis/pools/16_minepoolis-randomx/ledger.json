@@ -1,0 +1,59 @@
+{
+  "schema": "gaia.oasis.pool-ledger/v1",
+  "endpointId": "minepoolis-randomx",
+  "folderName": "16_minepoolis-randomx",
+  "signerId": "XMR_RANDOMX_SIGNER",
+  "totalReceiptsRecorded": 1,
+  "totalRewardTau": 0.0234,
+  "updatedAtIso": "2026-12-29T15:38:04.903Z",
+  "receipts": [
+    {
+      "receiptId": "rcpt_16_minepoolis-randomx_00001_df37",
+      "ledgerSequence": 25,
+      "poolLedgerSequence": 1,
+      "endpointId": "minepoolis-randomx",
+      "folderName": "16_minepoolis-randomx",
+      "poolOrderIndex": 16,
+      "ticketId": "TKT-OASIS-RAN-00188",
+      "verified7of7": true,
+      "signerId": "XMR_RANDOMX_SIGNER",
+      "signerPublicKeySpkiDerHex": "302a300506032b65700321005ea350443efe87ddb199df18ac5dba380e73509ec3851adbc30e356ae1fc582a",
+      "packageSha256": "4cb5d57452c995f177756368cee719e762e45a9e3a8fdb7c36913d0df9d1b8fa",
+      "ed25519SignatureHex": "ec196492cc16a5188f14f5ee081ae381f91bf40051e0ed27b63e57ce255e2c92c147b5f12651f3c7a991d91614e73a2a8bd4e8fb30647bf6a8dc3223d2cd5f0f",
+      "ed25519Verified": true,
+      "hmacSealHex": "393b163841ce159e4f6b6fba2dc9f33ae28d55c34b54d3fd7ea4d16b21b50bbc",
+      "payableCoin": "BTC",
+      "payableWallet": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+      "payableUri": "bitcoin:34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu?amount=0.00000067",
+      "rewardTau": 0.0234,
+      "railSlice": {
+        "index": 0,
+        "railId": "btc-mainnet",
+        "symbol": "BTC",
+        "network": "Bitcoin Mainnet",
+        "allocationRatio": 0.4,
+        "percentageLabel": "40.00%",
+        "readable": true,
+        "defined": true,
+        "sourceLink": {
+          "modulePath": "src/runtime/sha256dRailRegistry.ts",
+          "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+          "apiEndpoint": "/api/rails/registry",
+          "walletRegistryKey": "walletRegistryState.coins.BTC"
+        }
+      },
+      "railManifestSliceCount": 6,
+      "blockHash": "0015ec7b4d09b594e77701ea131f4bea186a68ded4fae5d742673f50de924b20",
+      "algorithmNativeDigestHex": "ad4328ae9a7adb4605cbaf4fe6493027415ee6fe48b32ab7c225c5f2c80f687c",
+      "nonce": 9272824,
+      "zeroBits": 11,
+      "workerId": "oasis-wkr-16-minepoolis-randomx",
+      "workerCommitmentSha256": "0eb732eb36d5e0a27d5e66c910a15b9c048e82aebf8e136ae02cf1e27e0838bf",
+      "stdinFrameSha256": "dc1fe35b8cfa40bfce1866d0fb6ed8c7018a41dad60ea0716cd627e99ea972d0",
+      "stdoutFrameSha256": "2c6c4d32e831eb4e4510c01d03b1030426822151ad1f86a3e12659b3ca7771d7",
+      "arxRoundtripVerified": true,
+      "recordedAtIso": "2026-12-29T15:38:04.903Z",
+      "ledgerFilePath": "workspace/the_oasis/pools/16_minepoolis-randomx/ledger.json"
+    }
+  ]
+}

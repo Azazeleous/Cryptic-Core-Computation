@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-25-nicehash-kheavyhash",
+  "workerLogin": "kaspa:qypnd6836h3w5e5r6v6s2s7m9f7z2a4c3e8g7h6j5k4l3m2n1p0q9r8s7t6u5.gaia_kas",
+  "endpointId": "nicehash-kheavyhash",
+  "params": {
+    "workerId": "oasis-wkr-25-nicehash-kheavyhash",
+    "workerLogin": "kaspa:qypnd6836h3w5e5r6v6s2s7m9f7z2a4c3e8g7h6j5k4l3m2n1p0q9r8s7t6u5.gaia_kas",
+    "workerPassword": "x",
+    "algorithm": "KHEAVYHASH",
+    "maxDifficultyRank": 150,
+    "difficultyScaleFactor": 1.75,
+    "targetZeroBits": 8,
+    "nonceStride": 14,
+    "maxNonceIterations": 31500,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1500,
+    "timeChainSlicePs": 33833,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "d1280ed9b4813528dee46b04958fb5f14e30412e4b1d897645d8ea44ca2b79b8",
+  "workUnitId": "wrk_25_nicehash-kheavyhash_my8vejbb_3182",
+  "committedAtIso": "2026-12-29T15:38:05.255Z",
+  "sourceFullPath": "src/oasis/pools/25_nicehash-kheavyhash/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/25_nicehash-kheavyhash/workflow.ts"
+}

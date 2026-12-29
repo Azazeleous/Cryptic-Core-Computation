@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-10-powerpool-sha256-eu",
+  "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+  "endpointId": "powerpool-sha256-eu",
+  "params": {
+    "workerId": "oasis-wkr-10-powerpool-sha256-eu",
+    "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+    "workerPassword": "x",
+    "algorithm": "SHA256D",
+    "maxDifficultyRank": 340,
+    "difficultyScaleFactor": 2.5,
+    "targetZeroBits": 9,
+    "nonceStride": 10,
+    "maxNonceIterations": 45000,
+    "dedicatedThreads": 6,
+    "batchWindowMs": 1600,
+    "timeChainSlicePs": 34333,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "8293c93b1c122efa9cb0460d14e11fc2dcf83ddb31f3c834622eff180f1c0757",
+  "workUnitId": "wrk_10_powerpool-sha256-eu_my8ydh64_c09b",
+  "committedAtIso": "2026-12-29T17:01:14.668Z",
+  "sourceFullPath": "src/oasis/pools/10_powerpool-sha256-eu/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/10_powerpool-sha256-eu/workflow.ts"
+}

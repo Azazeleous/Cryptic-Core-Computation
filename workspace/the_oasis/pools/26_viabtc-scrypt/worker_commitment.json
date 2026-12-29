@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-26-viabtc-scrypt",
+  "workerLogin": "M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn.gaia_scrypt",
+  "endpointId": "viabtc-scrypt",
+  "params": {
+    "workerId": "oasis-wkr-26-viabtc-scrypt",
+    "workerLogin": "M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn.gaia_scrypt",
+    "workerPassword": "x",
+    "algorithm": "SCRYPT",
+    "maxDifficultyRank": 106,
+    "difficultyScaleFactor": 2.25,
+    "targetZeroBits": 8,
+    "nonceStride": 13,
+    "maxNonceIterations": 27000,
+    "dedicatedThreads": 8,
+    "batchWindowMs": 1500,
+    "timeChainSlicePs": 34333,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "f8ca52a40976c2840af2d1bb89ccc50637b0a105d81ae0afac0e49fc9673ab65",
+  "workUnitId": "wrk_26_viabtc-scrypt_my8xphsn_f038",
+  "committedAtIso": "2026-12-29T16:42:35.734Z",
+  "sourceFullPath": "src/oasis/pools/26_viabtc-scrypt/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/26_viabtc-scrypt/workflow.ts"
+}

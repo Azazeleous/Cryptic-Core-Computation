@@ -1,0 +1,144 @@
+Exactly. This gives us a **finite, four-dimensional integer lattice** for the Void Matrix Solver.
+
+\[
+\boxed{
+\mathcal V_5=\{(X,Y,Z,T)\mid X,Y,Z,T\in\{-2,-1,0,1,2\}\}
+}
+\]
+
+<badge color="success">625 integer nodes</badge> <badge color="info">4 dimensions</badge>
+
+## 1. Lattice structure
+
+Each of the four dimensions has five possible integer coordinates:
+
+\[
+|\mathcal V_5|=5^4=\boxed{625}
+\]
+
+For a nearest-neighbor graph, connect two nodes when exactly one coordinate differs by one:
+
+\[
+u\sim v \iff \sum_{i=1}^{4}|u_i-v_i|=1
+\]
+
+This produces:
+
+\[
+E=4(5-1)5^3=\boxed{2000\text{ edges}}
+\]
+
+<box border radius="lg" padding={3} gap={2}>
+  **Node degree distribution**
+  | Node type | Nodes | Neighbors each |
+  |---|---:|---:|
+  | Interior | 81 | 8 |
+  | One boundary coordinate | 216 | 7 |
+  | Two boundary coordinates | 216 | 6 |
+  | Three boundary coordinates | 96 | 5 |
+  | Four boundary coordinates | 16 | 4 |
+  <divider color="subtle"/>
+  <row justify="between">
+    **Total nodes**
+    **625**
+  </row>
+  <row justify="between">
+    **Total undirected edges**
+    **2,000**
+  </row>
+</box>
+
+## 2. Deterministic node addressing
+
+We can assign every node a unique integer ID from 0 through 624:
+
+\[
+\boxed{
+I(X,Y,Z,T)=125(X+2)+25(Y+2)+5(Z+2)+(T+2)
+}
+\]
+
+This makes the lattice deterministic and easy to serialize, hash, index, and reconstruct.
+
+For example:
+
+\[
+I(0,0,0,0)=312
+\]
+
+The origin is therefore node **312**.
+
+## 3. How it becomes the Void Matrix
+
+<box border radius="lg" padding={3} gap={3}>
+  <title size="lg">Four-dimensional lattice architecture</title>
+  <box background="surface-secondary" radius="md" padding={3} align="center">
+    **Integer node address**
+
+    \((X,Y,Z,T)\in\mathbb Z^4\)
+  </box>
+  <box align="center">
+    <icon name="arrow-down" color="secondary" size="lg"/>
+  </box>
+  <grid columns={2} gap={2}>
+    <grid-item>
+      <box background="surface" border radius="md" padding={2} align="center">
+        **Spatial coordinates**
+
+        X · Y · Z
+      </box>
+    </grid-item>
+    <grid-item>
+      <box background="surface" border radius="md" padding={2} align="center">
+        **Temporal coordinate**
+
+        T
+      </box>
+    </grid-item>
+    <grid-item>
+      <box background="surface" border radius="md" padding={2} align="center">
+        **Node connections**
+
+        2,000 edges
+      </box>
+    </grid-item>
+    <grid-item>
+      <box background="surface" border radius="md" padding={2} align="center">
+        **Metric layer**
+
+        \(g_{\mu\nu}\)
+      </box>
+    </grid-item>
+  </grid>
+  <box align="center">
+    <icon name="arrow-down" color="secondary" size="lg"/>
+  </box>
+  <box background="rgba(34,197,94,0.09)" border={{size:1,color:"#29965a"}} radius="md" padding={3} align="center">
+    **Void Matrix Canvas**
+
+    Nodes · Edges · Fields · Trajectories · Residuals
+  </box>
+</box>
+
+## 4. The important distinction
+
+The lattice defines **where a computational node is**. The metric defines **how distances and intervals are measured**.
+
+\[
+ds^2=g_{\mu\nu}(X,Y,Z,T)\,dX^\mu dX^\nu
+\]
+
+We must retain physical scale factors:
+
+\[
+x=\Delta x_{\rm tick}X,\quad
+y=\Delta x_{\rm tick}Y,\quad
+z=\Delta x_{\rm tick}Z,\quad
+t=\Delta t_{\rm tick}T
+\]
+
+That lets the same discrete lattice represent different physical resolutions without changing its node topology.
+
+**My proposed next architectural step:** make the 625-node lattice the canonical solver state, with each node carrying a coordinate, timestamp, field sample, metric information, provenance hash, and measurement uncertainty. Edges carry directional relationships and measured transition data.
+
+That gives us a reproducible discrete foundation before adding larger grids, adaptive refinement, or continuous field interpolation.

@@ -1,0 +1,283 @@
+Yes. **1,518 can be our compact computational wheel**, while 97,152 remains the primary residue space. We can use the Google AI Studio project documentation to start graphing computations, recording their state, and saving the results as durable project data.
+
+The architecture documentation already identifies React/TypeScript, four-lane computation, a coprime-grid visualization, a cuboctahedral trace engine, and the HCCGN Universal Clock as project foundations. Those are the right starting points—not a reason to rebuild everything from scratch.
+
+## 1. First build: the Computational Graph & Memory Ledger
+
+I would connect four existing architectural pieces:
+
+| Component | Responsibility |
+|---|---|
+| `crypticGraphingEngine.ts` | Graph construction and computation relationships |
+| `cuboctahedralTraceEngine.ts` | Geometric traces and traversal |
+| Four-lane engine | Forward/reverse computation paths |
+| Memory Ledger | Persisted inputs, outputs, timestamps, and verification receipts |
+
+The AI Studio documentation specifically says to preserve existing types and engines, inspect dependencies before editing, and keep UI components separate from computational services. It also requires versioned events, correlation IDs, and honest storage-capability reporting. <FileCite ref_id="turn3file0"/>
+
+## 2. Copy this build directive into Google AI Studio
+
+<WritingBlock id="51842" variant="document"># CRYPTIC — COMPUTATIONAL GRAPH & MEMORY FABRIC
+## Build Directive 1.0 · AE-MEMORY-GRAPH
+
+**Authorization:** Begin implementation  
+**Baseline:** Existing CRYPTIC Device Mesh / GAIA-NEXUS project  
+**Prime anchor:** 2 · 3 · 11 · 23  
+**Primary modulus:** 97,152  
+**Primary Euler totient:** 28,160  
+**Compact modulus:** 1,518  
+**Compact Euler totient:** 440  
+**Seed symbol:** 🌱
+
+### 1. Inspect before modifying
+
+Inspect the existing project and preserve its implementation.
+
+Prioritize:
+
+- `src/types/cryptic.ts`
+- `src/types/gaiaNexus.ts`
+- `src/types/nexus.ts`
+- `src/engine/cuboctahedralTraceEngine.ts`
+- `src/engine/crypticGraphingEngine.ts`
+- `server.ts`
+- `docs/ARCHITECTURE_V6_2.md`
+
+Identify existing graph renderers, computation services, storage adapters, workers, event systems, and tests.
+
+Do not create duplicate engines or replace working components.
+
+### 2. Build the computation graph
+
+Create a live graph visualization with:
+
+- Computation nodes
+- Input and output nodes
+- Prime-selection nodes
+- Residue-space nodes
+- Forward and reverse traversal edges
+- Differential comparison nodes
+- Verification and receipt nodes
+- Parent/child computation relationships
+
+Each graph node must have a stable ID.
+
+Each edge must identify its source, destination, operation, and relationship.
+
+Use the existing graphing engine and rendering dependencies wherever possible.
+
+### 3. Implement the prime fabric
+
+Register:
+
+`[2, 3, 11, 23]`
+
+Primary residue space:
+
+`97152`, with `28160` reduced residues.
+
+Compact residue space:
+
+`1518`, with `440` reduced residues.
+
+Implement:
+
+- Prime factorization verification
+- GCD and Euler totient calculations
+- Reduced residue generation
+- Coprime stride selection
+- Modular inverse calculation
+- Forward/reverse traversal
+- Candidate inclusion and exclusion records
+- Reversible index reconstruction
+
+Never describe modular index reversal as SHA-256 inversion.
+
+Do not materialize the entire eight-digit candidate space in browser memory. Use streaming, bounded chunks, and resumable checkpoints.
+
+### 4. Four-lane computation visualization
+
+Render four independently identified lanes:
+
+- Lane 1: forward automation
+- Lane 2: reverse shadow verification
+- Lane 3: reverse automation
+- Lane 4: forward shadow verification
+
+Display:
+
+- Current cursor
+- Original source ticket
+- Opposing ticket
+- Fractional checkpoint
+- Whole-cycle count
+- Computation duration
+- Reconstruction residual
+- Verification state
+
+Keep lane state in the computational service. The renderer must not become the source of truth.
+
+### 5. Create the Memory Ledger
+
+Every computation must produce a durable record containing:
+
+- Event ID
+- Schema version
+- Computation ID
+- Parent computation ID
+- Correlation ID
+- UTC timestamp
+- Monotonic elapsed-time measurement
+- Prime configuration
+- Modulus configuration
+- Input fingerprint
+- Operation and parameters
+- Output
+- Verification result
+- SHA-256 integrity digest
+- Storage provider
+- Persistence status
+
+Preserve original inputs and normalized representations separately.
+
+Do not invent checksums or claim that a record has been persisted until the storage provider confirms it.
+
+### 6. Persistence and recovery
+
+Inspect existing storage capabilities first.
+
+Implement a storage-provider interface.
+
+Where the application only has browser-local persistence, use IndexedDB for structured records and clearly label it as local browser storage.
+
+Where a verified backend already exists, integrate through its existing service interface.
+
+Provide:
+
+- Save computation
+- Load computation
+- Search computation history
+- Resume from checkpoint
+- Export JSONL
+- Export CSV
+- Export graph data as JSON
+- Recompute from saved inputs
+- Verify saved record integrity
+
+Never represent browser-local persistence as a remote database or physical filesystem.
+
+### 7. Graph interaction
+
+Implement:
+
+- Zoom and pan
+- Select a computation node
+- Inspect its complete receipt
+- Expand parent/child relationships
+- Filter by lane
+- Filter by verification status
+- Compare forward and reverse paths
+- Replay a recorded computation
+- Save a graph snapshot
+
+A replay must use saved inputs and recorded parameters, not fabricated historical results.
+
+### 8. Verification
+
+Add tests for:
+
+- Primary modulus factorization
+- Euler totient 28,160
+- Compact Euler totient 440
+- Residue uniqueness
+- Coprime stride coverage
+- Modular inverse identity
+- Forward/reverse traversal consistency
+- Event correlation
+- Record serialization
+- Persistence and recovery
+- SHA-256 digest recomputation
+- Tamper detection
+
+Separate mathematical verification from historical provenance verification.
+
+### 9. Acceptance criteria
+
+The build is complete only when:
+
+1. Existing graphing components are reused or their replacement is justified.
+2. The four lanes render independently.
+3. Prime and residue calculations pass tests.
+4. Computations can be saved and retrieved.
+5. Saved records can be independently reverified.
+6. Graphs can be reconstructed from saved records.
+7. Persistence capabilities are accurately identified.
+8. Build and type-check results are reported.
+9. No simulated computation is represented as a real computation.
+
+### 10. Completion report
+
+Return:
+
+- Exact files created
+- Exact files modified
+- Existing components reused
+- Storage provider selected
+- Tests executed and results
+- Graphing capabilities implemented
+- Persistence capabilities verified
+- Outstanding work
+
+Do not overwrite the existing project or remove existing functionality.
+
+**The Architect / Nexus / Cryptic News LLC / Project: The Nexus Generation: GaiaSSoul / SERIES: The Nexus of Gaia / ID: 137451921129154222|040592|433855274**</WritingBlock>
+
+## 3. What the first screen should show
+
+<box border radius="lg" padding={3} gap={2}>
+  <row justify="between" align="center">
+    **GAIA · Computation Observatory**
+    <badge color="success">Proposed first view</badge>
+  </row>
+  <grid columns={2} gap={2}>
+    <grid-item background="surface-secondary" radius="md" padding={2}>
+      <title size="xl" tabularNums>28,160</title>
+      <caption>Primary residues</caption>
+    </grid-item>
+    <grid-item background="surface-secondary" radius="md" padding={2}>
+      <title size="xl" tabularNums>440</title>
+      <caption>Compact residues</caption>
+    </grid-item>
+    <grid-item background="surface-secondary" radius="md" padding={2}>
+      <title size="xl">4</title>
+      <caption>Independent lanes</caption>
+    </grid-item>
+    <grid-item background="surface-secondary" radius="md" padding={2}>
+      <title size="xl">0</title>
+      <caption>Verified saved runs initially</caption>
+    </grid-item>
+  </grid>
+  <divider color="subtle"/>
+  <title size="sm">Graph layers</title>
+  <row align="center" gap={2}>
+    <badge color="info">L1</badge>
+    Forward computation
+  </row>
+  <row align="center" gap={2}>
+    <badge color="success">L2</badge>
+    Reverse verification
+  </row>
+  <row align="center" gap={2}>
+    <badge color="warning">L3</badge>
+    Reverse computation
+  </row>
+  <row align="center" gap={2}>
+    <badge color="discovery">L4</badge>
+    Forward verification
+  </row>
+  <text color="secondary" size="xs">Illustrative dashboard specification, not a claim that the application has already been modified.</text>
+</box>
+
+**One important implementation decision:** save the underlying computation records, not just screenshots of the graphs. That means we can reopen a computation later, reconstruct its graph, inspect its history, and independently verify its results.
+
+I can't directly modify your open AI Studio workspace from the uploaded documentation alone. Paste the directive into that project; its completion report will give us the actual implementation state to build on.

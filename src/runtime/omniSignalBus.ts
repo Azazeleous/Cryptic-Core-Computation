@@ -66,12 +66,22 @@ function sanitizeShortText(raw: unknown, fallback: string, maxLen: number): stri
   return cleaned ? cleaned.slice(0, maxLen) : fallback;
 }
 
+export type OmniSignalListener = (frame: OmniSignalFrame) => void;
+
 export class OmniSignalBus {
   private readonly clients = new Map<string, OmniClientConnection>();
   private readonly history: OmniSignalFrame[] = [];
   private readonly seenSignalIds = new Set<string>();
+  private readonly broadcastListeners = new Set<OmniSignalListener>();
   private readonly persistFile: string;
   private totalBroadcasts = 0;
+
+  public subscribe(listener: OmniSignalListener): () => void {
+    this.broadcastListeners.add(listener);
+    return () => {
+      this.broadcastListeners.delete(listener);
+    };
+  }
 
   constructor(persistFile?: string) {
     this.persistFile = persistFile || path.resolve(process.cwd(), 'workspace', 'omni_signal_bus.json');
@@ -329,6 +339,14 @@ export class OmniSignalBus {
         } catch {
           // ignore broken pipe
         }
+      }
+    }
+
+    for (const listener of this.broadcastListeners) {
+      try {
+        listener(frame);
+      } catch {
+        // isolate downstream subscriber errors from bus broadcast
       }
     }
 

@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-27-f2pool-scrypt-na",
+  "workerLogin": "M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn.gaia_scrypt",
+  "endpointId": "f2pool-scrypt-na",
+  "params": {
+    "workerId": "oasis-wkr-27-f2pool-scrypt-na",
+    "workerLogin": "M9r4sBcQGBMoh3V4s1xA2TGGF9EzxAcpBn.gaia_scrypt",
+    "workerPassword": "x",
+    "algorithm": "SCRYPT",
+    "maxDifficultyRank": 105,
+    "difficultyScaleFactor": 2.25,
+    "targetZeroBits": 8,
+    "nonceStride": 9,
+    "maxNonceIterations": 27000,
+    "dedicatedThreads": 8,
+    "batchWindowMs": 1500,
+    "timeChainSlicePs": 33833,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "5227ff329446c4ff9a8641e83d3dfb0d30f9ad6e2423c7822180b18c105ef1ac",
+  "workUnitId": "wrk_27_f2pool-scrypt-na_my8xphtw_588f",
+  "committedAtIso": "2026-12-29T16:42:35.780Z",
+  "sourceFullPath": "src/oasis/pools/27_f2pool-scrypt-na/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/27_f2pool-scrypt-na/workflow.ts"
+}

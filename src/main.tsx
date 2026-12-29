@@ -26,6 +26,8 @@ import { initAdamEngineV1Ui } from './adamEngineV1Ui.ts';
 import { initXtermGithubCordovaUi } from './xtermGithubCordovaUi.ts';
 import { initWorkspaceAndFreeAiUi } from './workspaceAndFreeAiUi.ts';
 import { initApkBridgeClient } from './runtime/apkBridgeClient.ts';
+import { initWorkspaceQuineHudUi } from './runtime/workspaceQuineHudUi.ts';
+import { initSubNanoRenderPacer } from './runtime/subNanoRenderPacer.ts';
 
 initApkBridgeClient();
 initGaiaDriveBridge();
@@ -46,6 +48,8 @@ try { initAdamAcceptanceDashboardUi(); } catch {}
 try { initAdamEngineV1Ui(); } catch {}
 try { initXtermGithubCordovaUi(); } catch {}
 try { initWorkspaceAndFreeAiUi(); } catch {}
+try { initWorkspaceQuineHudUi(); } catch {}
+try { initSubNanoRenderPacer(); } catch {}
 void gaiaLinearWorkflow;
 void aiInstancesCoordinator;
 void gaiaLiveVoice;

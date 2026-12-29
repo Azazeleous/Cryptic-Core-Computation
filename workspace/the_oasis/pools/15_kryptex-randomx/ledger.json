@@ -1,0 +1,59 @@
+{
+  "schema": "gaia.oasis.pool-ledger/v1",
+  "endpointId": "kryptex-randomx",
+  "folderName": "15_kryptex-randomx",
+  "signerId": "XMR_RANDOMX_SIGNER",
+  "totalReceiptsRecorded": 1,
+  "totalRewardTau": 0.0174,
+  "updatedAtIso": "2026-12-29T15:38:04.866Z",
+  "receipts": [
+    {
+      "receiptId": "rcpt_15_kryptex-randomx_00001_4d38",
+      "ledgerSequence": 24,
+      "poolLedgerSequence": 1,
+      "endpointId": "kryptex-randomx",
+      "folderName": "15_kryptex-randomx",
+      "poolOrderIndex": 15,
+      "ticketId": "TKT-OASIS-RAN-00187",
+      "verified7of7": true,
+      "signerId": "XMR_RANDOMX_SIGNER",
+      "signerPublicKeySpkiDerHex": "302a300506032b65700321005ea350443efe87ddb199df18ac5dba380e73509ec3851adbc30e356ae1fc582a",
+      "packageSha256": "8ce7c6164213631694b6dc332f42e47293310524532431f9e5023013adfcd325",
+      "ed25519SignatureHex": "28dc26a324dbd673d3c00c41a8c577e2e3f81adcea8ca77ff2269852ddfaae5a59d5454a6ecb0025314269c1c2523690913bc8a1a65da79b5eecbe4dbdfb2b0f",
+      "ed25519Verified": true,
+      "hmacSealHex": "9348d41b02738ce02c26dbccb4b9297075ea093e7e57db779ceebcd720ac0b80",
+      "payableCoin": "BTC",
+      "payableWallet": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+      "payableUri": "bitcoin:34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu?amount=0.00000044",
+      "rewardTau": 0.0174,
+      "railSlice": {
+        "index": 0,
+        "railId": "btc-mainnet",
+        "symbol": "BTC",
+        "network": "Bitcoin Mainnet",
+        "allocationRatio": 0.4,
+        "percentageLabel": "40.00%",
+        "readable": true,
+        "defined": true,
+        "sourceLink": {
+          "modulePath": "src/runtime/sha256dRailRegistry.ts",
+          "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+          "apiEndpoint": "/api/rails/registry",
+          "walletRegistryKey": "walletRegistryState.coins.BTC"
+        }
+      },
+      "railManifestSliceCount": 6,
+      "blockHash": "00d45be91428cb48d29db277c798dae58531f15cec74e88256ccea61e751b959",
+      "algorithmNativeDigestHex": "e01ac8f5ee44264c86bbbcec577b15e57a6ff31fca989d0f5d3484a931716b8d",
+      "nonce": 5679134,
+      "zeroBits": 8,
+      "workerId": "oasis-wkr-15-kryptex-randomx",
+      "workerCommitmentSha256": "fb46e3cdc3b946e599f341d36d0abe9bb7c8169a866860f6862a037be3631791",
+      "stdinFrameSha256": "127496005357a5530b64c499aa1a66571aade1f07e116b15d9d4ad4c6abfdb98",
+      "stdoutFrameSha256": "c1517e11b5de9fe02086f2060bbd3fcee27374eae48b3231e9f57b7a1764ede7",
+      "arxRoundtripVerified": true,
+      "recordedAtIso": "2026-12-29T15:38:04.866Z",
+      "ledgerFilePath": "workspace/the_oasis/pools/15_kryptex-randomx/ledger.json"
+    }
+  ]
+}

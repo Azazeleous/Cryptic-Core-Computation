@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-19-luxor-randomx",
+  "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A.gaia_xmr",
+  "endpointId": "luxor-randomx",
+  "params": {
+    "workerId": "oasis-wkr-19-luxor-randomx",
+    "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A.gaia_xmr",
+    "workerPassword": "x",
+    "algorithm": "RANDOMX",
+    "maxDifficultyRank": 226,
+    "difficultyScaleFactor": 2,
+    "targetZeroBits": 8,
+    "nonceStride": 4,
+    "maxNonceIterations": 36000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1800,
+    "timeChainSlicePs": 33833,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "8d42edacdf52e8145507e1d2d9ff7fb7d31e82bc4c614fd6166cc3644aca7de2",
+  "workUnitId": "wrk_19_luxor-randomx_my8vej4g_c719",
+  "committedAtIso": "2026-12-29T15:38:05.008Z",
+  "sourceFullPath": "src/oasis/pools/19_luxor-randomx/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/19_luxor-randomx/workflow.ts"
+}

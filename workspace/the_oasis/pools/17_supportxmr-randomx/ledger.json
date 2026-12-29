@@ -1,0 +1,59 @@
+{
+  "schema": "gaia.oasis.pool-ledger/v1",
+  "endpointId": "supportxmr-randomx",
+  "folderName": "17_supportxmr-randomx",
+  "signerId": "XMR_RANDOMX_SIGNER",
+  "totalReceiptsRecorded": 1,
+  "totalRewardTau": 0.0234,
+  "updatedAtIso": "2026-12-29T15:38:04.946Z",
+  "receipts": [
+    {
+      "receiptId": "rcpt_17_supportxmr-randomx_00001_5636",
+      "ledgerSequence": 26,
+      "poolLedgerSequence": 1,
+      "endpointId": "supportxmr-randomx",
+      "folderName": "17_supportxmr-randomx",
+      "poolOrderIndex": 17,
+      "ticketId": "TKT-OASIS-RAN-00189",
+      "verified7of7": true,
+      "signerId": "XMR_RANDOMX_SIGNER",
+      "signerPublicKeySpkiDerHex": "302a300506032b65700321005ea350443efe87ddb199df18ac5dba380e73509ec3851adbc30e356ae1fc582a",
+      "packageSha256": "af238d6dea7ccd3414ad9ced4ed35b2aff5221d47a743277a322842c3c1e9c8c",
+      "ed25519SignatureHex": "b73753e2acfd59920338e6c52d66fcd4b47bfcd333dfea615bc1ec5e01d5f2356896e03a72f25c38d53cacd30320682482414178140aad89f3702286768ade04",
+      "ed25519Verified": true,
+      "hmacSealHex": "cfe21603964180c9c2f90ee5a1933f1730d99147158b4a6733c0d47c26fa57a2",
+      "payableCoin": "BTC",
+      "payableWallet": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+      "payableUri": "bitcoin:34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu?amount=0.00000067",
+      "rewardTau": 0.0234,
+      "railSlice": {
+        "index": 0,
+        "railId": "btc-mainnet",
+        "symbol": "BTC",
+        "network": "Bitcoin Mainnet",
+        "allocationRatio": 0.4,
+        "percentageLabel": "40.00%",
+        "readable": true,
+        "defined": true,
+        "sourceLink": {
+          "modulePath": "src/runtime/sha256dRailRegistry.ts",
+          "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+          "apiEndpoint": "/api/rails/registry",
+          "walletRegistryKey": "walletRegistryState.coins.BTC"
+        }
+      },
+      "railManifestSliceCount": 6,
+      "blockHash": "00133849f1cea5b6b7996bd0ba4bea8fa0bcf1ddfc15fd8eb65896f9895c0585",
+      "algorithmNativeDigestHex": "1b6b3ba8dbee2b83597c01b2a180a465dc58740940ae9f231165d137a68f2269",
+      "nonce": 15114406,
+      "zeroBits": 11,
+      "workerId": "oasis-wkr-17-supportxmr-randomx",
+      "workerCommitmentSha256": "7fc4206579abba82da81f16820802f678a874c5b3b472da5c0b558999f8ea092",
+      "stdinFrameSha256": "8cac9d21c03d4d291c76bd389f078d705fe88a7027020ec305178773b5ffc0da",
+      "stdoutFrameSha256": "4fa03c63675f2a8e6997cd56cd5b2d8337bdf7a66faca7900c0ef622712954e5",
+      "arxRoundtripVerified": true,
+      "recordedAtIso": "2026-12-29T15:38:04.946Z",
+      "ledgerFilePath": "workspace/the_oasis/pools/17_supportxmr-randomx/ledger.json"
+    }
+  ]
+}

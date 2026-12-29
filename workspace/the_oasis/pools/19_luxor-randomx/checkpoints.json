@@ -1,0 +1,42 @@
+{
+  "schema": "gaia.oasis.pool-checkpoints/v1",
+  "endpointId": "luxor-randomx",
+  "folderName": "19_luxor-randomx",
+  "totalCheckpoints": 1,
+  "latestCheckpointId": "oasis_cp_19_luxor-randomx_0001_b620",
+  "latestSealSha256": "8d46ab289021e0f3b8f026c8a848aee10c4445c8fb884d903b25ed3aa4a679be",
+  "updatedAtIso": "2026-12-29T15:38:05.049Z",
+  "checkpoints": [
+    {
+      "checkpointId": "oasis_cp_19_luxor-randomx_0001_b620",
+      "poolCheckpointSeq": 1,
+      "endpointId": "luxor-randomx",
+      "folderName": "19_luxor-randomx",
+      "receiptId": "rcpt_19_luxor-randomx_00001_a9fc",
+      "ticketId": "TKT-OASIS-RAN-00191",
+      "parentCheckpointSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "checkpointSealSha256": "8d46ab289021e0f3b8f026c8a848aee10c4445c8fb884d903b25ed3aa4a679be",
+      "blake2bMerkleRoot": "83d20b77096d2fd33f20741029a9d73aa8cebc1ec0a222ce5badb3894194d33f",
+      "workerParams": {
+        "workerId": "oasis-wkr-19-luxor-randomx",
+        "workerLogin": "44AFFq5kSiGBoZ4NMDwYtN18obc8AemS33DBLWs3H7otXft3XjrpDtQGv7SqSsaBYBb98uNbr2VBBEt7f2wfn3RVGQBEP3A.gaia_xmr",
+        "workerPassword": "x",
+        "algorithm": "RANDOMX",
+        "maxDifficultyRank": 226,
+        "difficultyScaleFactor": 2,
+        "targetZeroBits": 8,
+        "nonceStride": 4,
+        "maxNonceIterations": 36000,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1800,
+        "timeChainSlicePs": 33833,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.13:1A-12:1EFA31C8",
+      "createdAtIso": "2026-12-29T15:38:05.049Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/19_luxor-randomx/checkpoints.json"
+    }
+  ]
+}

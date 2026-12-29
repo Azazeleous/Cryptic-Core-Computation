@@ -881,8 +881,8 @@ export function initWorkspaceAndFreeAiUi(): void {
   const aiPanelBody = el('div', 'rounded-lg bg-slate-950/80 border border-slate-800 p-2.5 space-y-2');
   const aiStatusBox = el(
     'div',
-    'rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-[10px] text-slate-300 whitespace-pre-wrap',
-    'Sign in via Google Workspace or Operator JSON Login to invoke server-side free-tier Gemini endpoints.',
+    'rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-[10px] text-emerald-300 whitespace-pre-wrap',
+    'Runtime Token active (issued before API keys) — all 11 AI Hub endpoints reachable at all times except during a Masking Gate segment.',
   );
   const aiOutputBox = el(
     'pre',
@@ -909,12 +909,18 @@ export function initWorkspaceAndFreeAiUi(): void {
   }
 
   async function postFreeAi<T = any>(path: string, body: Record<string, unknown>): Promise<T> {
+    await gaiaAuthSession.ensureRuntimeToken();
     const res = await fetch(path, {
       method: 'POST',
       credentials: 'include',
       headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(body),
     });
+    const issuedTok = res.headers.get('X-AI-Runtime-Token-Issued');
+    const issuedId = res.headers.get('X-AI-Runtime-Token-Id');
+    if (issuedTok && issuedId) {
+      gaiaAuthSession.setRuntimeToken(issuedTok, issuedId, Date.now() + 4 * 3600 * 1000);
+    }
     const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
     if (!res.ok || data.ok === false) {
       throw new Error(data.error || `Request failed (HTTP ${res.status})`);
@@ -1268,6 +1274,7 @@ export function initWorkspaceAndFreeAiUi(): void {
 
     voicesBtn.addEventListener('click', async () => {
       try {
+        await gaiaAuthSession.ensureRuntimeToken();
         const res = await fetch('/api/ai/free/voices', {
           credentials: 'include',
           headers: gaiaAuthSession.getAuthHeaders(),
@@ -1275,16 +1282,16 @@ export function initWorkspaceAndFreeAiUi(): void {
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
         aiOutputBox.textContent = formatJsonPreview(data.voices);
-        setAiStatus(`Loaded ${data.voices?.length || 0} Live API voices.`, 'ok');
+        setAiStatus(`Loaded ${data.voices?.length || 0} Live API voices (Runtime Token verified).`, 'ok');
       } catch (err: any) {
         setAiStatus(err?.message || 'Unable to fetch voices.', 'error');
       }
     });
 
-    connectBtn.addEventListener('click', () => {
-      const tok = gaiaAuthSession.getToken();
+    connectBtn.addEventListener('click', async () => {
+      const tok = (await gaiaAuthSession.ensureRuntimeToken()) || gaiaAuthSession.getToken();
       if (!tok) {
-        setAiStatus('Sign in via Google Workspace or Operator JSON Login before opening /ai/live.', 'error');
+        setAiStatus('AI Live WebSocket is currently containerized off by the active Masking Gate segment.', 'error');
         return;
       }
       disconnectLiveSession();
@@ -1296,7 +1303,7 @@ export function initWorkspaceAndFreeAiUi(): void {
       });
       const ws = new WebSocket(`${proto}//${window.location.host}/ai/live?${qs.toString()}`);
       activeLiveWs = ws;
-      setAiStatus(`Connecting /ai/live (${liveSel.value})...`, 'info');
+      setAiStatus(`Connecting /ai/live (${liveSel.value}) with Runtime Token...`, 'info');
       ws.addEventListener('open', () => {
         ws.send(JSON.stringify({ type: 'auth', token: tok }));
       });

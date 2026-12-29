@@ -1,0 +1,59 @@
+{
+  "schema": "gaia.oasis.pool-ledger/v1",
+  "endpointId": "viabtc-btc",
+  "folderName": "09_viabtc-btc",
+  "signerId": "BTC_MAINNET_SIGNER",
+  "totalReceiptsRecorded": 1,
+  "totalRewardTau": 0.02,
+  "updatedAtIso": "2026-12-29T15:38:04.613Z",
+  "receipts": [
+    {
+      "receiptId": "rcpt_09_viabtc-btc_00001_b68e",
+      "ledgerSequence": 18,
+      "poolLedgerSequence": 1,
+      "endpointId": "viabtc-btc",
+      "folderName": "09_viabtc-btc",
+      "poolOrderIndex": 9,
+      "ticketId": "TKT-OASIS-SHA-00181",
+      "verified7of7": true,
+      "signerId": "BTC_MAINNET_SIGNER",
+      "signerPublicKeySpkiDerHex": "302a300506032b6570032100cd461460f8b55e94bdb04b7006959e2216347fdc55b48ffa68d26471332c44b3",
+      "packageSha256": "b66b3f43c0df0ce52f436d3905d4efd9449ae4656bfaace29b511bceb24a92d7",
+      "ed25519SignatureHex": "c597bb487cd48ef4ea25c50b0dd09b8db22b115ba865652beef313520fe1b198752f457672ba5fe6dd35b04cb7fb42b4f99f041709b1ae2961bd347bcee0e106",
+      "ed25519Verified": true,
+      "hmacSealHex": "488c266e74af27e2bde13e984607b8b94afc3147a8b153a5206c3402e0894e75",
+      "payableCoin": "BTC",
+      "payableWallet": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+      "payableUri": "bitcoin:34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu?amount=0.00000056",
+      "rewardTau": 0.02,
+      "railSlice": {
+        "index": 0,
+        "railId": "btc-mainnet",
+        "symbol": "BTC",
+        "network": "Bitcoin Mainnet",
+        "allocationRatio": 0.4,
+        "percentageLabel": "40.00%",
+        "readable": true,
+        "defined": true,
+        "sourceLink": {
+          "modulePath": "src/runtime/sha256dRailRegistry.ts",
+          "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+          "apiEndpoint": "/api/rails/registry",
+          "walletRegistryKey": "walletRegistryState.coins.BTC"
+        }
+      },
+      "railManifestSliceCount": 6,
+      "blockHash": "00507cb9187599933580bef6773518d3d8c91bb45035be18b4b7d6925d23245d",
+      "algorithmNativeDigestHex": "00507cb9187599933580bef6773518d3d8c91bb45035be18b4b7d6925d23245d",
+      "nonce": 3656125,
+      "zeroBits": 9,
+      "workerId": "oasis-wkr-09-viabtc-btc",
+      "workerCommitmentSha256": "d743914c446359a4eea5f57d1ce6cb805218df195949d300cc258693a5052f23",
+      "stdinFrameSha256": "6903a374dba852757a2e2a0a524c3409c221d2e6ef290dcb89ff4624a4fc9777",
+      "stdoutFrameSha256": "2f1158b6da5b26618bfe658b2dfc1e233c1bb8f33ad637450fbc3a502d35b158",
+      "arxRoundtripVerified": true,
+      "recordedAtIso": "2026-12-29T15:38:04.613Z",
+      "ledgerFilePath": "workspace/the_oasis/pools/09_viabtc-btc/ledger.json"
+    }
+  ]
+}

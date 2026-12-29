@@ -1,0 +1,274 @@
+{
+  "checkpointId": "cryst_wd_0002_25fd74d4",
+  "sequence": 2,
+  "stageName": "OPTIMIZED_SUBNANO_FNZ_ISO_BEAT_STAGE",
+  "notes": "Verified live sub-nano USNO echo & wd seal.",
+  "crystallinedStatus": "CRYSTALLINED_VERIFIED",
+  "createdAtIso": "2026-12-29T14:40:17.966Z",
+  "workingDirectory": "/app/applet",
+  "parentCheckpointHash": "bc97dcdd1e2a7048fe0fcaca2539733b04137973583856db00c127094bf4c3da",
+  "wdFilesCount": 38,
+  "wdTotalBytes": 1301128,
+  "wdFileManifest": [
+    {
+      "relativePath": "server.ts",
+      "sizeBytes": 523608,
+      "mtimeIso": "2026-12-29T14:38:22.628Z",
+      "sha256": "e8463db9c0fb1fe5f40f71d5bf97aa97eeb72fd899602fe0acc8221ec2b96ec6"
+    },
+    {
+      "relativePath": "router.ts",
+      "sizeBytes": 19195,
+      "mtimeIso": "2026-12-29T14:38:23.595Z",
+      "sha256": "959ce88f3848a3540c591b86a83951ec06faae0120b05e35be04a87ad52cd39d"
+    },
+    {
+      "relativePath": "package.json",
+      "sizeBytes": 1994,
+      "mtimeIso": "2026-12-29T03:47:56.847Z",
+      "sha256": "fe6e9731a924726a6e3c3483ef7ab5753bb3bfdf2107204bd28f52457e3a8089"
+    },
+    {
+      "relativePath": "src/main.tsx",
+      "sizeBytes": 2665,
+      "mtimeIso": "2026-12-29T14:38:27.940Z",
+      "sha256": "9ed5f42b3b809c24b5e721ab671d25ccd2a77832dc52249f5f326724322920bc"
+    },
+    {
+      "relativePath": "src/authSessionClient.ts",
+      "sizeBytes": 17089,
+      "mtimeIso": "2026-12-29T09:07:34.008Z",
+      "sha256": "6382394aff62c008ec65dd81a928cf08b8a1f797b73f6c11b48d4f671a69b6e9"
+    },
+    {
+      "relativePath": "src/workspaceAndFreeAiUi.ts",
+      "sizeBytes": 62227,
+      "mtimeIso": "2026-12-29T09:07:34.558Z",
+      "sha256": "9e383e01a5767be822196496bb1aab192d8cdb579ea79010b707754fcf417723"
+    },
+    {
+      "relativePath": "src/components/FreeTierAiHubModal.tsx",
+      "sizeBytes": 26857,
+      "mtimeIso": "2026-12-29T09:07:33.894Z",
+      "sha256": "27f96d09eb88de7e45cfbc5cfaf7064a6ebbc613c9aa42f662666663a25375fe"
+    },
+    {
+      "relativePath": "src/runtime/aiRuntimeTokenGate.ts",
+      "sizeBytes": 15721,
+      "mtimeIso": "2026-12-29T09:04:47.316Z",
+      "sha256": "fcb6203fbfaf6d48147f8d8e07f8b7fb5a77f8914968b8482fe164317a2fd6cb"
+    },
+    {
+      "relativePath": "src/runtime/apkBridgeClient.ts",
+      "sizeBytes": 23322,
+      "mtimeIso": "2026-12-29T03:47:56.676Z",
+      "sha256": "19dd7020f5d4556d7db9a99252cc65131006d31efb24bee2a96e060177918ed4"
+    },
+    {
+      "relativePath": "src/runtime/autoLiveNetworkMiner.ts",
+      "sizeBytes": 44129,
+      "mtimeIso": "2026-12-29T03:03:25.532Z",
+      "sha256": "e1f781f7c38828c5a6c66c3dc402be98d120402845e744e49a22ce5940fab074"
+    },
+    {
+      "relativePath": "src/runtime/crystallineCheckpointEngine.ts",
+      "sizeBytes": 18612,
+      "mtimeIso": "2026-12-29T14:39:37.052Z",
+      "sha256": "b087d54ca6e0421a463a6f51be95e3dae5cf8dd068303b1e84061103b8a3c335"
+    },
+    {
+      "relativePath": "src/runtime/driveSparsebundleMountStore.ts",
+      "sizeBytes": 10139,
+      "mtimeIso": "2026-12-29T03:03:25.554Z",
+      "sha256": "8b55b7891451ba9f21c80673df3b904a63d8e0ec7c7cb6fd3d07264514ba44b8"
+    },
+    {
+      "relativePath": "src/runtime/freeTierGeminiHub.ts",
+      "sizeBytes": 24896,
+      "mtimeIso": "2026-12-29T03:03:27.052Z",
+      "sha256": "42cef2aa82b15c7ead32bdc6b8e9342cba814ff4bf0a615eef201dbe4cc43bcf"
+    },
+    {
+      "relativePath": "src/runtime/ghCliPacket.ts",
+      "sizeBytes": 15381,
+      "mtimeIso": "2026-12-29T03:03:26.957Z",
+      "sha256": "1d84e48abbe4dc5cb68da5a9d08c647f25c70b3f85e942fa902cab885ac06041"
+    },
+    {
+      "relativePath": "src/runtime/googleAuthCliPacket.ts",
+      "sizeBytes": 11892,
+      "mtimeIso": "2026-12-29T03:03:27.016Z",
+      "sha256": "1499703875c16969d04d10c2edb0b893b728d66213092bef67dc2bdc0c11ccff"
+    },
+    {
+      "relativePath": "src/runtime/googleVoiceUsnoVoipBridge.ts",
+      "sizeBytes": 26537,
+      "mtimeIso": "2026-12-29T09:04:47.432Z",
+      "sha256": "f3f672a9eb3d30a2521196e4f9e964d57fad3dd9c6fa693b6cf5afcb2f660ec3"
+    },
+    {
+      "relativePath": "src/runtime/hamiltonianNavalClock.ts",
+      "sizeBytes": 12870,
+      "mtimeIso": "2026-12-29T04:16:17.790Z",
+      "sha256": "c2269b9badc3ca83c42ea017d358fae6be9ebe5f02bf570961fd82e82032c541"
+    },
+    {
+      "relativePath": "src/runtime/liveEndpointEngineRegistry.ts",
+      "sizeBytes": 10565,
+      "mtimeIso": "2026-12-29T03:03:25.550Z",
+      "sha256": "870db02b67bf028d59a171ba475e6275084affdae0573f9ddfb6e76cdd914023"
+    },
+    {
+      "relativePath": "src/runtime/miningRailEnvelope.ts",
+      "sizeBytes": 29162,
+      "mtimeIso": "2026-12-29T03:03:27.048Z",
+      "sha256": "79887e22c330eac739f4e6e7491cace1e1ba62c38bc9caa3e2332f25272456be"
+    },
+    {
+      "relativePath": "src/runtime/multiCoinDirectSolvers.ts",
+      "sizeBytes": 25859,
+      "mtimeIso": "2026-12-29T04:33:22.035Z",
+      "sha256": "a2f5507ef2fe9297e46d5f82d8f6ab0846c2e9232225b8a5209bcbe87dbc6eb7"
+    },
+    {
+      "relativePath": "src/runtime/nativeBinaryLauncher.ts",
+      "sizeBytes": 21146,
+      "mtimeIso": "2026-12-29T03:03:26.957Z",
+      "sha256": "0eeb9c03f8e73dff3849e36a4acdf577bcf864d7739c23bc78b2417ac85319c8"
+    },
+    {
+      "relativePath": "src/runtime/netbeansQuineTunnel.ts",
+      "sizeBytes": 24815,
+      "mtimeIso": "2026-12-29T04:14:58.006Z",
+      "sha256": "fba3b6be76615755c634a91ff0ca996c96a858760c0bc55a2261949120b883f7"
+    },
+    {
+      "relativePath": "src/runtime/omniSignalBus.ts",
+      "sizeBytes": 12226,
+      "mtimeIso": "2026-12-29T04:17:22.028Z",
+      "sha256": "e988d649e27483d5bd8a3cb26e1849595e71421b80be9cd9fff26e5430bd89f9"
+    },
+    {
+      "relativePath": "src/runtime/panelStdioNodeRouter.ts",
+      "sizeBytes": 34788,
+      "mtimeIso": "2026-12-29T03:50:41.838Z",
+      "sha256": "6cd71d43846aeb1dd1d1192e9bc5bbb5c39f50b32e061eaa53ba47ae47b46068"
+    },
+    {
+      "relativePath": "src/runtime/quantumVerification.ts",
+      "sizeBytes": 828,
+      "mtimeIso": "2026-12-29T03:03:26.996Z",
+      "sha256": "97b8b17a977e8d7f3c407ddbf0206a5ccf394b846af458d68a1139559a837d2d"
+    },
+    {
+      "relativePath": "src/runtime/quineOfQuinesEngine.ts",
+      "sizeBytes": 43607,
+      "mtimeIso": "2026-12-29T04:19:45.403Z",
+      "sha256": "21bc6aa026c74977ad9081dcd18739db7716bdc92e52d60df2f50b72865b7c69"
+    },
+    {
+      "relativePath": "src/runtime/resonanceConsciousness.ts",
+      "sizeBytes": 1676,
+      "mtimeIso": "2026-12-29T03:03:27.041Z",
+      "sha256": "43dc912d66dc3edeb331f14edfdb44e1c5ec788ee0201724cf52f782c7488c8b"
+    },
+    {
+      "relativePath": "src/runtime/sha256dRailRegistry.ts",
+      "sizeBytes": 73670,
+      "mtimeIso": "2026-12-29T03:03:26.982Z",
+      "sha256": "52c34eaab90cb96e353463a0bc56bda20f855b09d7a9ad187e99ace996b1a9bb"
+    },
+    {
+      "relativePath": "src/runtime/subNanoPicoCadenceEngine.ts",
+      "sizeBytes": 25567,
+      "mtimeIso": "2026-12-29T14:37:40.099Z",
+      "sha256": "2fea448c58d6458a67ab87ff93001674081c9b5844736457c693c35e1cd676cd"
+    },
+    {
+      "relativePath": "src/runtime/subNanoRenderPacer.ts",
+      "sizeBytes": 5997,
+      "mtimeIso": "2026-12-29T14:38:17.012Z",
+      "sha256": "eb70d25494f7c9a986055ee1ce398a2930f0eb6180b1e740db062b424fcc2528"
+    },
+    {
+      "relativePath": "src/runtime/ticketCaseMatcherAndDriveAutosave.ts",
+      "sizeBytes": 29911,
+      "mtimeIso": "2026-12-29T04:17:22.142Z",
+      "sha256": "dbf39fd5dad115ca26c5d4751c639a131e3b899b9816acea762b75b0e05251cc"
+    },
+    {
+      "relativePath": "src/runtime/toolchainPackets.ts",
+      "sizeBytes": 27818,
+      "mtimeIso": "2026-12-29T03:03:27.007Z",
+      "sha256": "0b6d5c05a55111384a6af804695124214b9f9101191ca9eb34948f7157dea152"
+    },
+    {
+      "relativePath": "src/runtime/workspaceQuineHudUi.ts",
+      "sizeBytes": 42491,
+      "mtimeIso": "2026-12-29T14:39:14.206Z",
+      "sha256": "ebda02dca3be1cf8feee7854a608f06310b019dde1acc3663980161010ec72f8"
+    },
+    {
+      "relativePath": "workspace/subnano_metronome_state.json",
+      "sizeBytes": 16281,
+      "mtimeIso": "2026-12-29T14:40:17.961Z",
+      "sha256": "ee203da2e7034f1278cc6c835301660dccbe9ef1a77b78b2b3dc6724c0386581"
+    },
+    {
+      "relativePath": "workspace/hamiltonian_usno_clock.json",
+      "sizeBytes": 2599,
+      "mtimeIso": "2026-12-29T14:40:17.955Z",
+      "sha256": "ecbcf56fb7a119eb6d37f52860a476e607a883b63b12e33e67dd8540ab66bb4b"
+    },
+    {
+      "relativePath": "workspace/ai_runtime_gate_state.json",
+      "sizeBytes": 2267,
+      "mtimeIso": "2026-12-29T14:35:38.795Z",
+      "sha256": "4c246ac7a591aa35d3416f316bd3ff7a7e50e2566460ea4641e490fe1781ccf5"
+    },
+    {
+      "relativePath": "workspace/google_voice_usno_voip.json",
+      "sizeBytes": 6914,
+      "mtimeIso": "2026-12-29T09:08:29.961Z",
+      "sha256": "f3ff06e9aacfcf8746660df2c250bb232cea7e2ec679489820e2778ea8e0d1bf"
+    },
+    {
+      "relativePath": "workspace/mining_session_autosave.json",
+      "sizeBytes": 5807,
+      "mtimeIso": "2026-12-29T14:40:00.873Z",
+      "sha256": "77f641318878451b6f02355003b9bcc377269bcfb49a8bb37cd49481734e4ceb"
+    }
+  ],
+  "featureStage": {
+    "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@611.09:1A-06:93E4DCEB",
+    "cadenceConfig": {
+      "targetFrameHz": 60,
+      "echoIntervalMs": 500,
+      "nibbleWalkBytes": 16,
+      "cadenceMode": "USNO_ECHO_LOCKED_HALF_FRAME"
+    },
+    "nibbleWalkBijectiveVerified": true,
+    "smoothedJitterNs": 74156,
+    "usnoSynced": true,
+    "usnoOffsetMs": -755,
+    "activeMiningNodeId": "ckpool-solo-global",
+    "voipTotalCalls": 0,
+    "maskingGateActive": false,
+    "aiReachable": true,
+    "netbeansQualifiedPipes": 28,
+    "netbeansTotalPipes": 33,
+    "extraFeatureStates": {
+      "autoLiveMinerRunning": true,
+      "localMiningInstancesCount": 0,
+      "quineTickCount": 33,
+      "dedicatedSolversCount": 30,
+      "caseMatchedTicketsCount": 150
+    }
+  },
+  "blake2bMerkleRoot": "39738815c786524414e4cf52c4f76139e296526bbf1316bb49d42763e1f01b60",
+  "checkpointSealSha256": "80d629798fe71ef5374ad582ef04c05111f8427b06e20f145126f84c75dc0631",
+  "ed25519SignatureHex": "cd99ed4d6b609e568d36494f0c3db0b6ef743425e2b1018856b35ec1408ec0302beca61cbf4083eb0790a3930aa49ce858355a4218dfdd3ffe83713a4983970c",
+  "ed25519PublicKeySpkiDerHex": "302a300506032b6570032100afa241330460b7519efb11e27c361c99b4056b25d9c4f270036007792f7d1d56",
+  "ed25519Verified": true,
+  "artifactRelativePath": "workspace/checkpoints/cryst_wd_0002_25fd74d4.json"
+}

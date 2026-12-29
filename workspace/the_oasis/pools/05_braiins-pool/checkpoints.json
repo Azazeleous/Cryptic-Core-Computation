@@ -1,0 +1,73 @@
+{
+  "schema": "gaia.oasis.pool-checkpoints/v1",
+  "endpointId": "braiins-pool",
+  "folderName": "05_braiins-pool",
+  "totalCheckpoints": 2,
+  "latestCheckpointId": "oasis_cp_05_braiins-pool_0002_4c85",
+  "latestSealSha256": "e13f4035a4278751d9d0a9d853346afb1b31cd5bb0e89c19fb772cd9d88bc065",
+  "updatedAtIso": "2026-12-29T15:38:04.439Z",
+  "checkpoints": [
+    {
+      "checkpointId": "oasis_cp_05_braiins-pool_0002_4c85",
+      "poolCheckpointSeq": 2,
+      "endpointId": "braiins-pool",
+      "folderName": "05_braiins-pool",
+      "receiptId": "rcpt_05_braiins-pool_00002_91e8",
+      "ticketId": "TKT-OASIS-SHA-00177",
+      "parentCheckpointSha256": "ee030c26aa571d1ec82c26d73c8259d399d3864be61b166c836193b0b96b4076",
+      "checkpointSealSha256": "e13f4035a4278751d9d0a9d853346afb1b31cd5bb0e89c19fb772cd9d88bc065",
+      "blake2bMerkleRoot": "8f8662e15da4db09effab86e99a27a0d768c5df47ad693bc4f9b0364a9992442",
+      "workerParams": {
+        "workerId": "oasis-wkr-05-braiins-pool",
+        "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+        "workerPassword": "x",
+        "algorithm": "SHA256D",
+        "maxDifficultyRank": 345,
+        "difficultyScaleFactor": 2.5,
+        "targetZeroBits": 9,
+        "nonceStride": 11,
+        "maxNonceIterations": 45000,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1600,
+        "timeChainSlicePs": 33833,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.13:1A-12:1EFA31C8",
+      "createdAtIso": "2026-12-29T15:38:04.439Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/05_braiins-pool/checkpoints.json"
+    },
+    {
+      "checkpointId": "oasis_cp_05_braiins-pool_0001_8689",
+      "poolCheckpointSeq": 1,
+      "endpointId": "braiins-pool",
+      "folderName": "05_braiins-pool",
+      "receiptId": "rcpt_05_braiins-pool_00001_0cc1",
+      "ticketId": "TKT-OASIS-SHA-00163",
+      "parentCheckpointSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "checkpointSealSha256": "ee030c26aa571d1ec82c26d73c8259d399d3864be61b166c836193b0b96b4076",
+      "blake2bMerkleRoot": "c6c04fd0bf3f1a3e04540ca6e3caac3d42e96bcbe199716e5e8ffc7170086efa",
+      "workerParams": {
+        "workerId": "oasis-wkr-05-braiins-pool",
+        "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+        "workerPassword": "x",
+        "algorithm": "SHA256D",
+        "maxDifficultyRank": 345,
+        "difficultyScaleFactor": 2.5,
+        "targetZeroBits": 9,
+        "nonceStride": 11,
+        "maxNonceIterations": 45000,
+        "dedicatedThreads": 4,
+        "batchWindowMs": 1600,
+        "timeChainSlicePs": 33833,
+        "autoScaleEnabled": true,
+        "tlsStrictMode": false,
+        "broadcastTriggersNext": true
+      },
+      "fnzIsoBeatCode": "FNZ-ISO-BEAT-1A-32@651.08:1A-10:B609F0D6",
+      "createdAtIso": "2026-12-29T15:37:50.597Z",
+      "checkpointsFilePath": "workspace/the_oasis/pools/05_braiins-pool/checkpoints.json"
+    }
+  ]
+}

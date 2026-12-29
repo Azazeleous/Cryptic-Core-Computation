@@ -1,0 +1,59 @@
+{
+  "schema": "gaia.oasis.pool-ledger/v1",
+  "endpointId": "luxor-randomx",
+  "folderName": "19_luxor-randomx",
+  "signerId": "XMR_RANDOMX_SIGNER",
+  "totalReceiptsRecorded": 1,
+  "totalRewardTau": 0.0174,
+  "updatedAtIso": "2026-12-29T15:38:05.049Z",
+  "receipts": [
+    {
+      "receiptId": "rcpt_19_luxor-randomx_00001_a9fc",
+      "ledgerSequence": 28,
+      "poolLedgerSequence": 1,
+      "endpointId": "luxor-randomx",
+      "folderName": "19_luxor-randomx",
+      "poolOrderIndex": 19,
+      "ticketId": "TKT-OASIS-RAN-00191",
+      "verified7of7": true,
+      "signerId": "XMR_RANDOMX_SIGNER",
+      "signerPublicKeySpkiDerHex": "302a300506032b65700321005ea350443efe87ddb199df18ac5dba380e73509ec3851adbc30e356ae1fc582a",
+      "packageSha256": "eedc5de4bc9f0aa42484438a677657020b70778577a9621ff85d28d16387f46b",
+      "ed25519SignatureHex": "da2a14cdd5bdc574a378ab991e84a6337b24b68279b20b51d4121036cd4d1fa395732c274dccbc0590029bd39b77dd9851b32cd673062c1633ae652006edc302",
+      "ed25519Verified": true,
+      "hmacSealHex": "88eda549c1b93aa2c8ac01272cce75af961038455bcfe93bfbb666b5ca12e410",
+      "payableCoin": "BTC",
+      "payableWallet": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+      "payableUri": "bitcoin:34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu?amount=0.00000044",
+      "rewardTau": 0.0174,
+      "railSlice": {
+        "index": 0,
+        "railId": "btc-mainnet",
+        "symbol": "BTC",
+        "network": "Bitcoin Mainnet",
+        "allocationRatio": 0.4,
+        "percentageLabel": "40.00%",
+        "readable": true,
+        "defined": true,
+        "sourceLink": {
+          "modulePath": "src/runtime/sha256dRailRegistry.ts",
+          "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+          "apiEndpoint": "/api/rails/registry",
+          "walletRegistryKey": "walletRegistryState.coins.BTC"
+        }
+      },
+      "railManifestSliceCount": 6,
+      "blockHash": "00b5086960d1bbd8f248947e32c275e32a2cc6819f5cd7a64b10e465102c8f3f",
+      "algorithmNativeDigestHex": "9361aed33fe1841b0ce793533624fe4039f7a4fc85532b8523b4a95cf4d39da8",
+      "nonce": 7847267,
+      "zeroBits": 8,
+      "workerId": "oasis-wkr-19-luxor-randomx",
+      "workerCommitmentSha256": "8d42edacdf52e8145507e1d2d9ff7fb7d31e82bc4c614fd6166cc3644aca7de2",
+      "stdinFrameSha256": "108ff3d2d8064ed4d25e4df99245bacfe35fcb7ee9dc6674a2543a15fe9c6c4a",
+      "stdoutFrameSha256": "569ce697eb5de89c009a50ada9737b8a7d6316effa8c67d7e72fac614b25035e",
+      "arxRoundtripVerified": true,
+      "recordedAtIso": "2026-12-29T15:38:05.049Z",
+      "ledgerFilePath": "workspace/the_oasis/pools/19_luxor-randomx/ledger.json"
+    }
+  ]
+}

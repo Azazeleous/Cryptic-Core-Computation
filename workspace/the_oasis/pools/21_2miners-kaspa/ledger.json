@@ -1,0 +1,59 @@
+{
+  "schema": "gaia.oasis.pool-ledger/v1",
+  "endpointId": "2miners-kaspa",
+  "folderName": "21_2miners-kaspa",
+  "signerId": "KAS_KHEAVYHASH_SIGNER",
+  "totalReceiptsRecorded": 1,
+  "totalRewardTau": 0.0171,
+  "updatedAtIso": "2026-12-29T15:38:05.127Z",
+  "receipts": [
+    {
+      "receiptId": "rcpt_21_2miners-kaspa_00001_a0e7",
+      "ledgerSequence": 30,
+      "poolLedgerSequence": 1,
+      "endpointId": "2miners-kaspa",
+      "folderName": "21_2miners-kaspa",
+      "poolOrderIndex": 21,
+      "ticketId": "TKT-OASIS-KHE-00193",
+      "verified7of7": true,
+      "signerId": "KAS_KHEAVYHASH_SIGNER",
+      "signerPublicKeySpkiDerHex": "302a300506032b657003210007d5df1764224931e97f7f11b1db002eb39a355028bf16e2a8a2cd827a65952b",
+      "packageSha256": "e88abe73a4cdec7330417ce77807f46c0b0f96518072c70fa4b62902f65d15cd",
+      "ed25519SignatureHex": "5116fc4045dfbe00b8f110da4f43f7f08cca68af57c874735d826744a24a136690fbd0998e24fefc17e55bb32258fd97ee0d46ad8f409f5dda02ed1077fc580d",
+      "ed25519Verified": true,
+      "hmacSealHex": "e229aa498f2bc9bb3b71ecd0208813941e747eb969a7fa7609b661a66eaa1335",
+      "payableCoin": "BTC",
+      "payableWallet": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+      "payableUri": "bitcoin:34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu?amount=0.00000044",
+      "rewardTau": 0.0171,
+      "railSlice": {
+        "index": 0,
+        "railId": "btc-mainnet",
+        "symbol": "BTC",
+        "network": "Bitcoin Mainnet",
+        "allocationRatio": 0.4,
+        "percentageLabel": "40.00%",
+        "readable": true,
+        "defined": true,
+        "sourceLink": {
+          "modulePath": "src/runtime/sha256dRailRegistry.ts",
+          "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+          "apiEndpoint": "/api/rails/registry",
+          "walletRegistryKey": "walletRegistryState.coins.BTC"
+        }
+      },
+      "railManifestSliceCount": 6,
+      "blockHash": "00f78a34205f756a8e95da405c262d5d0a92a73fc642dd97b8b91852dd4d1d5c",
+      "algorithmNativeDigestHex": "212e79a1b3a4f901a2bcfb37a8c3878e6c273b11e4c51520245ec929ed4ed89b",
+      "nonce": 15809596,
+      "zeroBits": 8,
+      "workerId": "oasis-wkr-21-2miners-kaspa",
+      "workerCommitmentSha256": "997e898438dd31b1a10d4f31e79cec2b75cb86ccfcdaef7ad1fda6f655bec733",
+      "stdinFrameSha256": "e21f5b5fac1b5e2ec15fe96392667a79a520d96a2b13c7e72afa763af1b8730d",
+      "stdoutFrameSha256": "eb9b52ad35eac0eae2d46feedc2112279858d16d597ddce3fe7e85e8ee98b7fa",
+      "arxRoundtripVerified": true,
+      "recordedAtIso": "2026-12-29T15:38:05.127Z",
+      "ledgerFilePath": "workspace/the_oasis/pools/21_2miners-kaspa/ledger.json"
+    }
+  ]
+}

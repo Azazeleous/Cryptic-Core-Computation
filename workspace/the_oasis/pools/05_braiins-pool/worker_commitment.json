@@ -1,0 +1,27 @@
+{
+  "workerId": "oasis-wkr-05-braiins-pool",
+  "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+  "endpointId": "braiins-pool",
+  "params": {
+    "workerId": "oasis-wkr-05-braiins-pool",
+    "workerLogin": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_btc",
+    "workerPassword": "x",
+    "algorithm": "SHA256D",
+    "maxDifficultyRank": 345,
+    "difficultyScaleFactor": 2.5,
+    "targetZeroBits": 9,
+    "nonceStride": 11,
+    "maxNonceIterations": 45000,
+    "dedicatedThreads": 4,
+    "batchWindowMs": 1600,
+    "timeChainSlicePs": 33833,
+    "autoScaleEnabled": true,
+    "tlsStrictMode": false,
+    "broadcastTriggersNext": true
+  },
+  "commitmentSha256": "3e9794f5b62324726f87250489d1586538c351128d1b5f9aef8527789b4d4015",
+  "workUnitId": "wrk_05_braiins-pool_my8veins_14b7",
+  "committedAtIso": "2026-12-29T15:38:04.408Z",
+  "sourceFullPath": "src/oasis/pools/05_braiins-pool/worker.ts",
+  "nextCodeFullPath": "src/oasis/pools/05_braiins-pool/workflow.ts"
+}
