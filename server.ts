@@ -9333,6 +9333,17 @@ async function startServer() {
       KAS: undefined,
     }),
     mintAndVerifyTicket: (input) => {
+      if (input.algorithm !== 'SHA256D') {
+        throw new Error('OASIS_ALGORITHM_VERIFIER_UNAVAILABLE: no consensus verifier is registered for this algorithm.');
+      }
+      const proof = verifyBitcoinHeader80({
+        headerHex: input.headerHex,
+        expectedHeaderPrefix76Hex: input.headerPrefix76Hex,
+        expectedNonce: input.nonce,
+        expectedDisplayedHashHex: input.blockHash,
+        requiredLeadingZeroBits: input.requiredBits,
+      });
+      if (!proof.valid) throw new Error(`OASIS_INDEPENDENT_PROOF_REJECTED:${proof.reason || 'INVALID_PROOF'}`);
       const blockIndex = autoMinedBlockSeq++;
       const pool = resolvePoolById(input.endpointId) || getActivePool();
       const ticketId = `TKT-OASIS-${input.algorithm.slice(0, 3)}-${String(blockIndex).padStart(5, '0')}`;
@@ -9348,7 +9359,7 @@ async function startServer() {
         merkleRoot: input.merkleRoot,
         blockHash: input.blockHash,
         zeroBits: input.zeroBits,
-        requiredBits: Math.min(input.requiredBits, input.zeroBits),
+        requiredBits: input.requiredBits,
         hashMode: 'bitcoin-sha256d-80b',
         source: `THE_OASIS_${input.seqTag}:${input.endpointId}`,
         verifierInstance: `THE_OASIS_FOLDER_ENGINE:${input.endpointUrl}`,
