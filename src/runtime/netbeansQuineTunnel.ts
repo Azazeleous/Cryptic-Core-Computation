@@ -463,167 +463,84 @@ export class NetBeansEnclavedQuineTunnelManager {
    * and inbound `stdout` packets in NetBeans Enclaved Tunnel + `nexus_iokompress`.
    */
   public async sendDirectLockedPacket(
-    endpointId: string,
-    outboundJsonLine?: string,
-    timeoutMs = 3000,
+    endpointId: string, outboundJsonLine?: string, timeoutMs = 3000,
   ): Promise<{
-    ok: boolean;
-    endpointId: string;
-    lockedServer: string;
-    pipeMode: 'DIRECT_1_TO_1_UNAGGREGATED_OPEN';
-    rttMs: number;
-    stdinFrame: NexusIoKompressFrame;
-    stdoutFrame: NexusIoKompressFrame | null;
-    rawServerResponse: string | null;
-    error?: string;
+    ok: boolean; transportConnected: boolean; protocolResponseReceived: boolean;
+    protocolAccepted: boolean; endpointId: string; lockedServer: string;
+    pipeMode: 'DIRECT_1_TO_1_UNAGGREGATED_OPEN'; rttMs: number;
+    stdinFrame: NexusIoKompressFrame; stdoutFrame: NexusIoKompressFrame | null;
+    rawServerResponse: string | null; error?: string;
   }> {
     this.syncPipesFromRegistry();
     const pipe = this.pipes.get(endpointId);
-    if (!pipe) {
-      throw new Error(`Unknown or unallowlisted endpointId: ${endpointId}`);
-    }
-
+    if (!pipe) throw new Error(`Unknown or unallowlisted endpointId: ${endpointId}`);
     const lockedServer = `${pipe.lockedHost}:${pipe.lockedPort}`;
-    const payloadToSend =
-      outboundJsonLine && outboundJsonLine.trim()
-        ? outboundJsonLine.trim()
-        : pipe.algorithm === 'RANDOMX'
-          ? JSON.stringify({ id: 1, jsonrpc: '2.0', method: 'keepalived', params: { id: 'gaia-netbeans-enclave' } })
-          : JSON.stringify({ id: 1, method: 'mining.subscribe', params: ['gaia-netbeans-enclave/1.0'] });
-
+    const payloadToSend = outboundJsonLine?.trim() || JSON.stringify({
+      id: 1, method: 'mining.subscribe', params: ['GAIA-NEXUS-OASIS/1.0'],
+    });
+    let expectedId: string | number | null = null;
+    try { expectedId = (JSON.parse(payloadToSend) as { id?: string | number }).id ?? null; }
+    catch {
+      return { ok:false, transportConnected:false, protocolResponseReceived:false, protocolAccepted:false,
+        endpointId, lockedServer, pipeMode:'DIRECT_1_TO_1_UNAGGREGATED_OPEN', rttMs:0,
+        stdinFrame:this.recordPacket(endpointId,'STDIN_OUTBOUND',payloadToSend)!, stdoutFrame:null,
+        rawServerResponse:null, error:'STRATUM_REQUEST_MUST_BE_JSON' };
+    }
     const stdinFrame = this.recordPacket(endpointId, 'STDIN_OUTBOUND', payloadToSend)!;
     const t0 = Date.now();
-
-    // HTTP/HTTPS endpoints (e.g. GitHub API / Google Drive / Ollama) use direct HTTPS HEAD/GET
     if (pipe.protocol.toUpperCase().includes('HTTP')) {
-      const targetUrl = `https://${pipe.lockedHost}`;
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-      try {
-        const res = await fetch(targetUrl, { method: 'HEAD', signal: ctrl.signal });
-        const rttMs = Date.now() - t0;
-        const banner = `HTTP/${res.status} ${res.statusText} (${pipe.lockedHost})`;
-        const stdoutFrame = this.recordPacket(endpointId, 'STDOUT_INBOUND', banner);
-        pipe.lastRoundtripMs = rttMs;
-        pipe.lastServerBanner = banner;
-        pipe.lastKeepAliveAt = new Date().toISOString();
-        pipe.keepAliveCount += 1;
-        pipe.netQualificationState = 'QUALIFIED_PERSISTENT';
-        this.persistSnapshot();
-        return {
-          ok: true,
-          endpointId,
-          lockedServer,
-          pipeMode: 'DIRECT_1_TO_1_UNAGGREGATED_OPEN',
-          rttMs,
-          stdinFrame,
-          stdoutFrame,
-          rawServerResponse: banner,
-        };
-      } catch (err) {
-        const rttMs = Date.now() - t0;
-        return {
-          ok: false,
-          endpointId,
-          lockedServer,
-          pipeMode: 'DIRECT_1_TO_1_UNAGGREGATED_OPEN',
-          rttMs,
-          stdinFrame,
-          stdoutFrame: null,
-          rawServerResponse: null,
-          error: err instanceof Error ? err.message : 'DIRECT_HTTPS_PIPE_ERROR',
-        };
-      } finally {
-        clearTimeout(timer);
-      }
+      return { ok:false, transportConnected:false, protocolResponseReceived:false, protocolAccepted:false,
+        endpointId, lockedServer, pipeMode:'DIRECT_1_TO_1_UNAGGREGATED_OPEN', rttMs:Date.now()-t0,
+        stdinFrame, stdoutFrame:null, rawServerResponse:null, error:'HTTP_PROBE_IS_NOT_A_STRATUM_SHARE_ACK' };
     }
-
-    // Raw TCP / TLS Stratum direct 1:1 open pipe to locked mining server
     return new Promise((resolve) => {
-      let settled = false;
-      let receivedChunks = '';
+      let settled = false, transportConnected = false, protocolResponseReceived = false, received = '';
       const sock: net.Socket | tls.TLSSocket = pipe.tls
-        ? tls.connect({ host: pipe.lockedHost, port: pipe.lockedPort, servername: pipe.lockedHost, rejectUnauthorized: true })
-        : net.createConnection({ host: pipe.lockedHost, port: pipe.lockedPort });
-
-      const finish = (ok: boolean, rawResp: string | null, errMsg?: string) => {
+        ? tls.connect({ host:pipe.lockedHost, port:pipe.lockedPort, servername:pipe.lockedHost, rejectUnauthorized:true })
+        : net.createConnection({ host:pipe.lockedHost, port:pipe.lockedPort });
+      const finish = (accepted:boolean, raw:string|null, error?:string) => {
         if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        try {
-          sock.destroy();
-        } catch {
-          // ignore
-        }
-        const rttMs = Date.now() - t0;
+        settled = true; clearTimeout(timer);
+        try { sock.destroy(); } catch { /* already closed */ }
+        const rttMs = Date.now()-t0;
         pipe.lastRoundtripMs = rttMs;
-        pipe.lastKeepAliveAt = new Date().toISOString();
-        pipe.keepAliveCount += 1;
-        let stdoutFrame: NexusIoKompressFrame | null = null;
-        if (rawResp) {
-          pipe.lastServerBanner = rawResp.slice(0, 220);
+        if (accepted) {
+          pipe.lastKeepAliveAt = new Date().toISOString();
+          pipe.keepAliveCount += 1;
           pipe.netQualificationState = 'QUALIFIED_PERSISTENT';
-          stdoutFrame = this.recordPacket(endpointId, 'STDOUT_INBOUND', rawResp);
-        } else if (ok) {
-          pipe.netQualificationState = 'QUALIFIED_PERSISTENT';
-          stdoutFrame = this.recordPacket(
-            endpointId,
-            'STDOUT_INBOUND',
-            JSON.stringify({ connected: true, lockedServer, rttMs }),
-          );
         }
+        const stdoutFrame = raw ? this.recordPacket(endpointId,'STDOUT_INBOUND',raw) : null;
         this.persistSnapshot();
-        resolve({
-          ok,
-          endpointId,
-          lockedServer,
-          pipeMode: 'DIRECT_1_TO_1_UNAGGREGATED_OPEN',
-          rttMs,
-          stdinFrame,
-          stdoutFrame,
-          rawServerResponse: rawResp,
-          error: errMsg,
+        resolve({ ok:accepted, transportConnected, protocolResponseReceived, protocolAccepted:accepted,
+          endpointId, lockedServer, pipeMode:'DIRECT_1_TO_1_UNAGGREGATED_OPEN', rttMs,
+          stdinFrame, stdoutFrame, rawServerResponse:raw, error });
+      };
+      const timer = setTimeout(() => finish(false,received.trim()||null,
+        protocolResponseReceived ? 'STRATUM_RESPONSE_NOT_SHARE_ACCEPTANCE' : `DIRECT_PIPE_TIMEOUT_${timeoutMs}MS_NO_PROTOCOL_ACK`), timeoutMs);
+      const onConnected = () => {
+        transportConnected = true;
+        sock.write(`${payloadToSend}\n`, (err?:Error) => {
+          if (err) finish(false,received.trim()||null,err.message);
         });
       };
-
-      const timer = setTimeout(() => {
-        if (receivedChunks.length > 0) {
-          finish(true, receivedChunks.trim());
-        } else {
-          finish(false, null, `DIRECT_PIPE_TIMEOUT_${timeoutMs}MS`);
-        }
-      }, timeoutMs);
-
-      const onConnected = () => {
-        try {
-          sock.write(`${payloadToSend}\n`);
-        } catch {
-          // ignore write race
-        }
-      };
-
-      if (pipe.tls) {
-        sock.once('secureConnect', onConnected);
-      } else {
-        sock.once('connect', onConnected);
-      }
-
-      sock.on('data', (chunk: Buffer) => {
-        receivedChunks += chunk.toString('utf8');
-        if (receivedChunks.includes('\n') || receivedChunks.length >= 128) {
-          finish(true, receivedChunks.trim());
+      if (pipe.tls) sock.once('secureConnect',onConnected); else sock.once('connect',onConnected);
+      sock.on('data',(chunk:Buffer)=>{
+        received += chunk.toString('utf8');
+        if (received.length > 65536) { finish(false,null,'STRATUM_RESPONSE_LIMIT_EXCEEDED'); return; }
+        for (const line of received.split(/\r?\n/)) {
+          if (!line.trim()) continue;
+          try {
+            const msg=JSON.parse(line) as {id?:string|number;result?:unknown;error?:unknown};
+            if (expectedId !== null && msg.id !== expectedId) continue;
+            protocolResponseReceived=true;
+            const accepted=msg.result===true && (msg.error===null || msg.error===undefined);
+            finish(accepted,line,accepted?undefined:'STRATUM_PROTOCOL_ACK_NOT_ACCEPTED');
+            return;
+          } catch { /* incomplete or non-JSON server line; wait for protocol response */ }
         }
       });
-
-      sock.once('error', (err) => {
-        finish(false, receivedChunks.trim() || null, err.message);
-      });
-
-      sock.once('close', () => {
-        if (!settled) {
-          finish(receivedChunks.length > 0, receivedChunks.trim() || null);
-        }
-      });
+      sock.once('error',(err)=>finish(false,received.trim()||null,err.message));
+      sock.once('close',()=>{if(!settled)finish(false,received.trim()||null,'STRATUM_SOCKET_CLOSED_BEFORE_ACCEPTANCE');});
     });
   }
 
