@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Runtime-generated local mining state; contains private pool and payout metadata.
+/workspace/auto_live_mining_state.json
+/workspace/mining_session_autosave.json
+/workspace/wallet_registry.json
