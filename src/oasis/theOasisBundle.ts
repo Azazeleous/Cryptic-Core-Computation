@@ -68,6 +68,20 @@ const SIGNER_IDS: readonly OasisSignerId[] = [
 
 const GENESIS_PARENT_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
 
+function redactOasisPublicData<T>(value: T): T {
+  const sensitive = /^(workerPassword|workerLogin|password|payoutAddress|payableWallet|payableUri|walletAddress|remoteAddress|privateKey|seedPhrase|mnemonic|apiKey|accessToken|refreshToken|authorization|credential|secret)$/i;
+  const visit = (input: unknown): unknown => {
+    if (Array.isArray(input)) return input.map(visit);
+    if (!input || typeof input !== 'object') return input;
+    const output: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(input as Record<string, unknown>)) {
+      output[key] = sensitive.test(key) ? '[REDACTED]' : visit(item);
+    }
+    return output;
+  };
+  return visit(value) as T;
+}
+
 export class TheOasisMasterBundle {
   private readonly oasisRootDir: string;
   private readonly masterDbFile: string;
@@ -649,7 +663,7 @@ export class TheOasisMasterBundle {
       // ignore non-fatal read error
     }
 
-    return {
+    return redactOasisPublicData({
       ok: true as const,
       poolOrderIndex: st.module.paths.poolOrderIndex,
       endpointId: st.module.endpoint.id,
@@ -684,7 +698,7 @@ export class TheOasisMasterBundle {
       recentPoolReceipts,
       recentPoolCheckpoints,
       recentLogLines,
-    };
+    });
   }
 
   public getMasterDatabaseSnapshot(): OasisMasterDatabaseSnapshot {
@@ -730,7 +744,7 @@ export class TheOasisMasterBundle {
     });
 
     const activePool = pools[this.activeCursorIndex % pools.length] || pools[0];
-    return {
+    return redactOasisPublicData({
       ok: true,
       schema: 'gaia.the-oasis.master-database/v1',
       bundleName: 'THE_OASIS',
@@ -768,7 +782,7 @@ export class TheOasisMasterBundle {
       })),
       pools,
       recentReceipts: this.recentReceipts.slice(0, 20),
-    };
+    });
   }
 
   public getStatusSummary() {
@@ -815,7 +829,7 @@ export class TheOasisMasterBundle {
             totalPayableRewardTau: this.totalPayableRewardTau,
             latestReceiptId: latestReceipt.receiptId,
             updatedAtIso: latestReceipt.recordedAtIso,
-            receipts: this.recentReceipts.slice(0, 80),
+            receipts: redactOasisPublicData(this.recentReceipts.slice(0, 80)),
           },
           null,
           2,
