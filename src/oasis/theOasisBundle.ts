@@ -229,7 +229,11 @@ export class TheOasisMasterBundle {
         this.activeCursorIndex = saved.activeCursorIndex;
       }
       if (Array.isArray(saved.recentReceipts)) {
-        this.recentReceipts = saved.recentReceipts.slice(0, 60);
+        this.recentReceipts = saved.recentReceipts.slice(-60);
+      }
+      if (fs.existsSync(this.masterLedgerFile)) {
+        const ledger = JSON.parse(fs.readFileSync(this.masterLedgerFile, 'utf8')) as { receipts?: OasisSignerDeliveryReceipt[] };
+        if (Array.isArray(ledger.receipts)) this.recentReceipts = ledger.receipts;
       }
       if (Array.isArray(saved.pools)) {
         for (const p of saved.pools) {
@@ -423,10 +427,7 @@ export class TheOasisMasterBundle {
           st.lastBlockHash = execRes.receipt.blockHash;
           st.lastExecutedAtIso = execRes.completedAtIso;
 
-          this.recentReceipts.unshift(execRes.receipt);
-          if (this.recentReceipts.length > 80) {
-            this.recentReceipts.length = 80;
-          }
+          this.recentReceipts.push(redactOasisPublicData(execRes.receipt));
 
           this.persistMasterLedger(execRes.receipt);
           this.persistMasterDatabase(false);
@@ -647,7 +648,7 @@ export class TheOasisMasterBundle {
         const parsedLedger = JSON.parse(fs.readFileSync(ledgerAbs, 'utf8')) as {
           receipts?: OasisSignerDeliveryReceipt[];
         };
-        if (Array.isArray(parsedLedger.receipts)) recentPoolReceipts = parsedLedger.receipts.slice(0, 10);
+        if (Array.isArray(parsedLedger.receipts)) recentPoolReceipts = parsedLedger.receipts.slice(-10).reverse();
       }
       const cpAbs = path.resolve(process.cwd(), st.module.paths.checkpointsFilePath);
       if (cpAbs.startsWith(this.oasisRootDir + path.sep) && fs.existsSync(cpAbs)) {
@@ -781,7 +782,7 @@ export class TheOasisMasterBundle {
         payableCoin: p.payableCoin,
       })),
       pools,
-      recentReceipts: this.recentReceipts.slice(0, 20),
+      recentReceipts: this.recentReceipts.slice(-20).reverse(),
     });
   }
 
@@ -829,7 +830,7 @@ export class TheOasisMasterBundle {
             totalPayableRewardTau: this.totalPayableRewardTau,
             latestReceiptId: latestReceipt.receiptId,
             updatedAtIso: latestReceipt.recordedAtIso,
-            receipts: redactOasisPublicData(this.recentReceipts.slice(0, 80)),
+            receipts: redactOasisPublicData(this.recentReceipts),
           },
           null,
           2,
