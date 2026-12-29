@@ -1,12 +1,12 @@
 /**
  * ============================================================================
  * THE OASIS — MASTER 30-POOL DATABASE · FULL-PATHNAME SELECTOR ·
- * DEDICATED SIGNERS · MASTER LEDGER · INFINITE BROADCAST-TRIGGERED RING LOOP
+ * DEDICATED SIGNERS · MASTER LEDGER · OPERATOR-GATED BROADCAST RING
  * ============================================================================
  * Bundles all 30 dedicated source-linked pool workflow folders
  * (`src/oasis/pools/01_ckpool-solo-global` .. `src/oasis/pools/30_nicehash-scrypt`)
- * into a single deterministic Master Oasis Database & infinite autonomous ring:
- *   - Auto-starts on server load (`startInfiniteBroadcastLoop`)
+ * into a deterministic Master Oasis Database & operator-gated ring:
+ *   - Never auto-starts on server load; live execution requires explicit enablement
  *   - Executes each pool's full 5-stage chained folder workflow:
  *       engine.ts -> connection.ts -> worker.ts -> workflow.ts -> pipeflow.ts
  *   - Signs packaged payout envelopes with dedicated per-rail Ed25519 signers
