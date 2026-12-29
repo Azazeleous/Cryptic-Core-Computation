@@ -31,10 +31,13 @@ function countLeadingZeroBits(hex: string): number {
 function decodeCompactTarget(compact: number): bigint {
   const exponent = compact >>> 24;
   const mantissa = compact & 0x007fffff;
-  if ((compact & 0x00800000) !== 0 || mantissa === 0 || exponent < 3 || exponent > 32) {
+  if ((compact & 0x00800000) !== 0 || mantissa === 0 || exponent === 0 || exponent > 32) {
     throw new Error('INVALID_COMPACT_TARGET');
   }
-  const target = BigInt(mantissa) << BigInt(8 * (exponent - 3));
+  const mantissaBig = BigInt(mantissa);
+  const target = exponent <= 3
+    ? mantissaBig >> BigInt(8 * (3 - exponent))
+    : mantissaBig << BigInt(8 * (exponent - 3));
   if (target <= 0n || target >= (1n << 256n)) throw new Error('COMPACT_TARGET_OUT_OF_RANGE');
   return target;
 }
