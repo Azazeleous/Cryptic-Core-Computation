@@ -751,7 +751,7 @@ export class TheOasisMasterBundle {
       orderingStrategy: 'MAX_DIFFICULTY_DESCENDING',
       totalPools: pools.length,
       localMiningInstancesCount: 0,
-      autoStartOnLoad: true,
+      autoStartOnLoad: false,
       loopedTillInfinity: this.loopedTillInfinity,
       broadcastTriggeredChainActive: this.broadcastTriggeredChainActive,
       infinityCyclesCompleted: this.infinityCyclesCompleted,
