@@ -9751,7 +9751,8 @@ async function startServer() {
       });
       res.json({ ok: true, execution });
     } catch (err) {
-      res.status(404).json({ ok: false, error: err instanceof Error ? err.message : 'OASIS_POOL_NOT_FOUND' });
+      const message = err instanceof Error ? err.message : 'OASIS_EXECUTION_FAILED';
+      res.status(message.startsWith('OASIS_POOL_NOT_FOUND') ? 404 : 409).json({ ok: false, error: message });
     }
   });
 
