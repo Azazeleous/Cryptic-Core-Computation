@@ -9341,6 +9341,8 @@ async function startServer() {
       const proof = verifyBitcoinHeader80({
         headerHex: input.headerHex,
         expectedHeaderPrefix76Hex: input.headerPrefix76Hex,
+        expectedPreviousBlockHashHex: input.prevBlockHash,
+        expectedMerkleRootHex: input.merkleRoot,
         expectedNonce: input.nonce,
         expectedDisplayedHashHex: input.blockHash,
         requiredLeadingZeroBits: input.requiredBits,
