@@ -905,6 +905,7 @@ export class SolSovereignScryptOperator {
   }
 
   public startSovereignAutomationLoop(intervalMs = 30_000): void {
+    if (process.env.OASIS_LIVE_EXECUTION_ENABLED !== 'true') return;
     this.autonomousLoopIntervalMs = Math.min(120_000, Math.max(10_000, Math.round(intervalMs)));
     if (this.autonomousTimer) return;
     // Run an initial sovereign regulation check shortly after boot
