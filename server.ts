@@ -9344,6 +9344,9 @@ async function startServer() {
         requiredLeadingZeroBits: input.requiredBits,
       });
       if (!proof.valid) throw new Error(`OASIS_INDEPENDENT_PROOF_REJECTED:${proof.reason || 'INVALID_PROOF'}`);
+      if (!Number.isFinite(input.rewardTau) || input.rewardTau <= 0) {
+        throw new Error('OASIS_PAYOUT_EVIDENCE_REQUIRED: a locally estimated reward is not a pool payout receipt.');
+      }
       const blockIndex = autoMinedBlockSeq++;
       const pool = resolvePoolById(input.endpointId) || getActivePool();
       const ticketId = `TKT-OASIS-${input.algorithm.slice(0, 3)}-${String(blockIndex).padStart(5, '0')}`;
