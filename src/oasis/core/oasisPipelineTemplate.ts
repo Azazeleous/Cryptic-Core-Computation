@@ -481,97 +481,11 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
   const engine: OasisPoolModuleDefinition['engine'] = {
     fullPath: paths.engineFullPath,
     nextCodeFullPath: paths.connectionFullPath,
-    solveMaxDifficultyInstant(params, walletAddress, railSliceId, iterationCount) {
-      const tStart = process.hrtime.bigint();
-      const usno = hamiltonianNavalClock.getSnapshot();
-      const cadence = subNanoPicoCadenceEngine.getSnapshot();
-      const hccgn = verifyHccgnPrimeFabric(paths.poolOrderIndex * 131 + iterationCount);
-      const voidV5 = verifyVoidMatrixV5(paths.poolOrderIndex * 17 + iterationCount);
-      const grover = verifyGroverQasm3Statevector(2);
-
-      const versionBuf = Buffer.alloc(4);
-      versionBuf.writeUInt32LE(0x20000000, 0);
-      const prevHashBuf = sha256Buf(
-        `OASIS_PREV|${paths.folderName}|${ep.algorithm}|${usno.miningNodeSync.ntimeHexBE}|${voidV5.activeNodeId}`,
+    solveMaxDifficultyInstant() {
+      throw new Error(
+        'OASIS_REAL_POOL_JOB_REQUIRED: synthetic headers and local nonce searches are disabled. ' +
+        'A provider must supply its canonical network job and algorithm-specific verifier before work can be issued.',
       );
-      const merkleBuf = sha256Buf(
-        `OASIS_MERKLE|${params.workerId}|${walletAddress}|${railSliceId}|${cadence.fnzIsoBeat1a32.code}|${iterationCount}`,
-      );
-      const nTimeBuf = Buffer.alloc(4);
-      nTimeBuf.writeUInt32LE(usno.miningNodeSync.calibratedUnixSeconds >>> 0, 0);
-      const nBitsBuf = Buffer.from('1d00ffff', 'hex').reverse();
-
-      const header80 = Buffer.alloc(80);
-      versionBuf.copy(header80, 0);
-      prevHashBuf.copy(header80, 4);
-      merkleBuf.copy(header80, 36);
-      nTimeBuf.copy(header80, 68);
-      nBitsBuf.copy(header80, 72);
-
-      const headerPrefix76Hex = header80.subarray(0, 76).toString('hex');
-      const targetBits = Math.min(14, Math.max(6, params.targetZeroBits));
-      const stride = Math.max(1, params.nonceStride || hccgn.coprimeStride % 17 || 1);
-      const maxIters = Math.min(250_000, Math.max(4_000, params.maxNonceIterations));
-      const seedOffset = Number(tStart & 0x00ffffffn);
-
-      let solvedNonce = 0;
-      let bestZeroBits = -1;
-      let bestBlockHash = '';
-      let bestNonce = 0;
-      let hashesComputed = 0;
-
-      for (let i = 0; i < maxIters; i++) {
-        const candidateNonce = (seedOffset + i * stride) >>> 0;
-        header80.writeUInt32LE(candidateNonce, 76);
-        const digest = sha256dBuf(header80);
-        const rev = Buffer.from(digest).reverse();
-        const zBits = countLeadingZeroBitsBuf(rev);
-        hashesComputed += 1;
-
-        if (zBits > bestZeroBits) {
-          bestZeroBits = zBits;
-          bestBlockHash = rev.toString('hex');
-          bestNonce = candidateNonce;
-        }
-        if (zBits >= targetBits) {
-          solvedNonce = candidateNonce;
-          break;
-        }
-      }
-      if (bestZeroBits < targetBits) {
-        solvedNonce = bestNonce;
-      }
-      header80.writeUInt32LE(solvedNonce >>> 0, 76);
-      const nativeAlgo = computeAlgorithmNativeDigest(ep.algorithm, header80);
-      const tEnd = process.hrtime.bigint();
-      const computeNs = Math.max(1, Number(tEnd - tStart));
-
-      return {
-        endpointId: ep.id,
-        algorithm: ep.algorithm,
-        solverMode: nativeAlgo.solverMode,
-        maxDifficultyRank: params.maxDifficultyRank,
-        difficultyScaleFactor: params.difficultyScaleFactor,
-        nonce: solvedNonce >>> 0,
-        nonceHexLE: header80.subarray(76, 80).toString('hex'),
-        headerPrefix76Hex,
-        headerHex: header80.toString('hex'),
-        prevBlockHash: prevHashBuf.toString('hex'),
-        merkleRoot: merkleBuf.toString('hex'),
-        blockHash: bestBlockHash,
-        algorithmNativeDigestHex: nativeAlgo.digestHex,
-        zeroBits: bestZeroBits,
-        requiredZeroBits: targetBits,
-        hashesComputed,
-        hccgnCoprimeStride: hccgn.coprimeStride,
-        voidMatrixNodeId: voidV5.activeNodeId,
-        groverParityVerified: grover.parityErrors === 0,
-        computeNs,
-        computePs: computeNs * 1_000,
-        fnzIsoBeatCode: cadence.fnzIsoBeat1a32.code,
-        sourceFullPath: paths.engineFullPath,
-        nextCodeFullPath: paths.connectionFullPath,
-      };
     },
   };
 
@@ -582,22 +496,9 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
     async transmitDirectStdio(solveOut, params, walletAddress, payableCoin, railSliceId, sequenceNum, liveSocketProbe) {
       const stdinStdoutRoute = `/api/oasis/pool/${ep.id}/pipeflow`;
       const stdinPayload = JSON.stringify({
-        oasisFolder: paths.folderName,
-        method: ep.algorithm === 'RANDOMX' ? 'submit' : 'mining.submit',
-        workerLogin: params.workerLogin,
-        workerId: params.workerId,
-        endpointId: ep.id,
-        lockedServer: `${parsed.host}:${parsed.port}`,
-        tlsSecured: parsed.useTls,
-        algorithm: ep.algorithm,
-        nonceHexLE: solveOut.nonceHexLE,
-        blockHash: solveOut.blockHash,
-        algorithmNativeDigestHex: solveOut.algorithmNativeDigestHex,
-        zeroBits: solveOut.zeroBits,
-        railSliceId,
-        payableCoin,
-        payableWallet: walletAddress,
-        fnzIsoBeatCode: solveOut.fnzIsoBeatCode,
+        id: sequenceNum,
+        method: 'mining.subscribe',
+        params: ['GAIA-NEXUS-OASIS/1.0'],
       });
 
       const stdinFrame = wrapNexusIoKompressTunnelPacket({
@@ -609,12 +510,14 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
       });
 
       let remoteProbeConnected = false;
+      let directProtocolResponseReceived = false;
       let remoteReply: string | null = null;
       if (liveSocketProbe) {
         try {
           const direct = await netbeansQuineTunnel.sendDirectLockedPacket(ep.id, `${stdinPayload}\n`, 2000);
-          remoteProbeConnected = direct.ok;
-          remoteReply = direct.rawServerResponse || (direct.ok ? 'TCP_TLS_DELIVERED' : direct.error || null);
+          remoteProbeConnected = direct.transportConnected;
+          directProtocolResponseReceived = direct.protocolResponseReceived;
+          remoteReply = direct.rawServerResponse || direct.error || null;
         } catch (err) {
           remoteProbeConnected = false;
           remoteReply = err instanceof Error ? err.message : 'PROBE_TIMEOUT';
@@ -634,6 +537,8 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
         arxRoundtripVerified: stdinFrame.arxRoundtripVerified,
         remoteProbeAttempted: liveSocketProbe,
         remoteProbeConnected,
+        remoteProtocolResponseReceived: directProtocolResponseReceived,
+        remoteShareAccepted: false,
         remoteReply,
         connectedAtIso: new Date().toISOString(),
         sourceFullPath: paths.connectionFullPath,
@@ -660,7 +565,7 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
         workerId: params.workerId,
         workerLogin: params.workerLogin,
         endpointId: ep.id,
-        params: { ...params },
+        params: { ...params, workerPassword: '[REDACTED]' },
         commitmentSha256,
         workUnitId,
         committedAtIso,
@@ -684,36 +589,26 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
     fullPath: paths.workflowFullPath,
     nextCodeFullPath: paths.pipeflowFullPath,
     packageSignRecordAndCheckpoint(solveOut, connOut, workerOut, ctx) {
-      const rewardTau = Number((0.009 + Math.max(0, solveOut.zeroBits - 5) * 0.002 + workerOut.params.difficultyScaleFactor * 0.0012).toFixed(6));
-      const seqTag = `oasis("${String(ctx.poolOrderIndex).padStart(2, '0')}/30")`;
-
-      let ticketId = `TKT-OASIS-${String(ctx.poolOrderIndex).padStart(2, '0')}-${String(ctx.globalLedgerSequence).padStart(5, '0')}`;
-      let verified7of7 = true;
-      let payableUri = buildOasisPaymentUri(ctx.payableCoin, ctx.payableWallet, rewardTau.toFixed(6));
-
-      if (ctx.callbacks?.mintAndVerifyTicket) {
-        const minted = ctx.callbacks.mintAndVerifyTicket({
-          endpointId: ep.id,
-          poolName: ep.name,
-          endpointUrl: ep.primary,
-          algorithm: ep.algorithm,
-          nonce: solveOut.nonce,
-          headerPrefix76Hex: solveOut.headerPrefix76Hex,
-          headerHex: solveOut.headerHex,
-          prevBlockHash: solveOut.prevBlockHash,
-          merkleRoot: solveOut.merkleRoot,
-          blockHash: solveOut.blockHash,
-          zeroBits: solveOut.zeroBits,
-          requiredBits: solveOut.requiredZeroBits,
-          rewardTau,
-          seqTag,
-          payableCoin: ctx.payableCoin,
-          payableWallet: ctx.payableWallet,
-        });
-        ticketId = minted.ticketId;
-        verified7of7 = minted.verified7of7;
-        payableUri = minted.payableUri;
+      if (!connOut.remoteShareAccepted) {
+        throw new Error('OASIS_POOL_SHARE_NOT_ACCEPTED: a TCP connection or subscribe response is not an accepted mining share.');
       }
+      if (!ctx.callbacks?.mintAndVerifyTicket) {
+        throw new Error('OASIS_INDEPENDENT_VERIFIER_REQUIRED: no receipt may be issued without independent verification.');
+      }
+      const seqTag = `oasis("${String(ctx.poolOrderIndex).padStart(2, '0')}/30")`;
+      const minted = ctx.callbacks.mintAndVerifyTicket({
+        endpointId: ep.id, poolName: ep.name, endpointUrl: ep.primary, algorithm: ep.algorithm,
+        nonce: solveOut.nonce, headerPrefix76Hex: solveOut.headerPrefix76Hex,
+        headerHex: solveOut.headerHex, prevBlockHash: solveOut.prevBlockHash,
+        merkleRoot: solveOut.merkleRoot, blockHash: solveOut.blockHash,
+        zeroBits: solveOut.zeroBits, requiredBits: solveOut.requiredZeroBits,
+        rewardTau: 0, seqTag, payableCoin: ctx.payableCoin, payableWallet: ctx.payableWallet,
+      });
+      if (!minted.verified7of7) throw new Error('OASIS_PROOF_GATE_REJECTED: independent verification failed.');
+      const ticketId = minted.ticketId;
+      const verified7of7 = true;
+      const rewardTau = minted.rewardTau;
+      const payableUri = minted.payableUri;
 
       // Package payment + rail slice + worker commitment + PoW proof for the appropriate Signer
       const packagedPayload = {
@@ -737,7 +632,8 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
       };
       const packageSha256 = crypto.createHash('sha256').update(JSON.stringify(packagedPayload)).digest('hex');
       const signed = ctx.signPackage(ctx.signerId, packageSha256);
-      const hmacSecret = ctx.callbacks?.hmacSecret || 'GAIA_OASIS_RUNTIME_HMAC';
+      const hmacSecret = ctx.callbacks?.hmacSecret;
+      if (!hmacSecret) throw new Error('OASIS_HMAC_SECRET_REQUIRED: fallback signing secrets are prohibited.');
       const hmacSealHex = crypto.createHmac('sha256', hmacSecret).update(`${packageSha256}|${signed.signatureHex}`).digest('hex');
 
       const receiptId = `rcpt_${paths.folderName}_${String(ctx.poolLedgerSequence).padStart(5, '0')}_${crypto.randomBytes(2).toString('hex')}`;
@@ -809,8 +705,7 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
             // reset corrupt ledger cleanly
           }
         }
-        existingLedger.receipts.unshift(receipt);
-        if (existingLedger.receipts.length > 50) existingLedger.receipts.length = 50;
+        existingLedger.receipts.push(receipt);
         existingLedger.totalRewardTau = Number((existingLedger.totalRewardTau + rewardTau).toFixed(6));
         fs.writeFileSync(
           ledgerAbs,
