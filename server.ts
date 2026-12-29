@@ -9318,7 +9318,7 @@ async function startServer() {
       });
     },
   });
-  seqCascadeAvalancheEngine.startAutoCascadeLoop(15_000);
+  // No mining cascade starts automatically during server initialization.
 
   // Bind THE OASIS Master 30-Pool Bundle (full-pathname folder workflows, per-rail Ed25519 signers, Master Ledger, auto-start infinite broadcast-triggered sequential ring)
   theOasisBundle.bindCallbacks({
@@ -9411,7 +9411,7 @@ async function startServer() {
       });
     },
   });
-  solSovereignScryptOperator.startSovereignAutomationLoop(30_000);
+  // Sovereign automation is operator-started; no mining automation starts on boot.
 
   // Boot Startup & Rate-Exceeding-Params Self-Check + Oasis Auto-Scaling
   const initialBootAudit = runBootStartupRateParamsAudit();
