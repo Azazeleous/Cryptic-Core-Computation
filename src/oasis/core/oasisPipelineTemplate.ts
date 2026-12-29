@@ -56,6 +56,20 @@ import type {
   OasisWorkflowExecutionContext,
 } from './oasisTypes.ts';
 
+function redactOasisPublicRecord<T>(value: T): T {
+  const sensitive = /^(workerPassword|workerLogin|password|payoutAddress|payableWallet|payableUri|walletAddress|remoteAddress|privateKey|seedPhrase|mnemonic|apiKey|accessToken|refreshToken|authorization|credential|secret)$/i;
+  const visit = (input: unknown): unknown => {
+    if (Array.isArray(input)) return input.map(visit);
+    if (!input || typeof input !== 'object') return input;
+    const output: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(input as Record<string, unknown>)) {
+      output[key] = sensitive.test(key) ? '[REDACTED]' : visit(item);
+    }
+    return output;
+  };
+  return visit(value) as T;
+}
+
 // ----------------------------------------------------------------------------
 // 1. MAXIMUM-DIFFICULTY ORDERING & EXACT FULL-PATHNAME COMPUTATION
 // ----------------------------------------------------------------------------
@@ -706,7 +720,7 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
             throw new Error(`OASIS_LEDGER_CORRUPT_OR_UNREADABLE:${error instanceof Error ? error.message : 'UNKNOWN'}`);
           }
         }
-        existingLedger.receipts.push(receipt);
+        existingLedger.receipts.push(redactOasisPublicRecord(receipt));
         existingLedger.totalRewardTau = Number((existingLedger.totalRewardTau + rewardTau).toFixed(6));
         fs.writeFileSync(
           ledgerAbs,
@@ -765,12 +779,11 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
               checkpoints?: OasisPoolCheckpointRecord[];
             };
             if (Array.isArray(parsedCp.checkpoints)) existingCps = parsedCp.checkpoints;
-          } catch {
-            // reset cleanly
+          } catch (error) {
+            throw new Error(`OASIS_CHECKPOINT_HISTORY_CORRUPT:${error instanceof Error ? error.message : 'UNKNOWN'}`);
           }
         }
-        existingCps.unshift(checkpoint);
-        if (existingCps.length > 40) existingCps.length = 40;
+        existingCps.push(redactOasisPublicRecord(checkpoint));
         fs.writeFileSync(
           cpAbs,
           `${JSON.stringify(
@@ -789,8 +802,8 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
           )}\n`,
           'utf8',
         );
-      } catch {
-        // non-fatal checkpoint write
+      } catch (error) {
+        throw new Error(`OASIS_CHECKPOINT_PERSIST_FAILED:${error instanceof Error ? error.message : 'UNKNOWN'}`);
       }
 
       // Append structured log line into this pool's instance log (`workspace/the_oasis/pools/<NN>_<id>/instance.log.jsonl`)
@@ -808,7 +821,7 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
           signerId: receipt.signerId,
           ed25519Verified: receipt.ed25519Verified,
           payableCoin: receipt.payableCoin,
-          payableWallet: receipt.payableWallet,
+          payableWallet: '[REDACTED]',
           rewardTau: receipt.rewardTau,
           railSliceId: receipt.railSlice.railId,
           zeroBits: receipt.zeroBits,
@@ -816,8 +829,8 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
           nextPoolPipeflowFullPath: paths.nextPoolPipeflowFullPath,
         });
         fs.appendFileSync(logAbs, `${logEntry}\n`, 'utf8');
-      } catch {
-        // non-fatal log append
+      } catch (error) {
+        throw new Error(`OASIS_INSTANCE_LOG_APPEND_FAILED:${error instanceof Error ? error.message : 'UNKNOWN'}`);
       }
 
       return {
@@ -910,7 +923,7 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
       // Persist latest pipeflow state inside this pool's folder
       try {
         const stateAbs = ensureConfinedOasisFile(paths.pipeflowStateFilePath);
-        fs.writeFileSync(stateAbs, `${JSON.stringify(result, null, 2)}\n`, 'utf8');
+        fs.writeFileSync(stateAbs, `${JSON.stringify(redactOasisPublicRecord(result), null, 2)}\n`, 'utf8');
       } catch {
         // non-fatal state write
       }
