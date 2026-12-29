@@ -576,8 +576,8 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
       try {
         const abs = ensureConfinedOasisFile(paths.workerCommitmentFilePath);
         fs.writeFileSync(abs, `${JSON.stringify(record, null, 2)}\n`, 'utf8');
-      } catch {
-        // non-fatal disk write error
+      } catch (error) {
+        throw new Error(`OASIS_WORKER_COMMITMENT_PERSIST_FAILED:${error instanceof Error ? error.message : 'UNKNOWN'}`);
       }
 
       return record;
@@ -632,6 +632,7 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
       };
       const packageSha256 = crypto.createHash('sha256').update(JSON.stringify(packagedPayload)).digest('hex');
       const signed = ctx.signPackage(ctx.signerId, packageSha256);
+      if (!signed.verified) throw new Error('OASIS_PACKAGE_SIGNATURE_INVALID: refusing to write an unsigned receipt.');
       const hmacSecret = ctx.callbacks?.hmacSecret;
       if (!hmacSecret) throw new Error('OASIS_HMAC_SECRET_REQUIRED: fallback signing secrets are prohibited.');
       const hmacSealHex = crypto.createHmac('sha256', hmacSecret).update(`${packageSha256}|${signed.signatureHex}`).digest('hex');
@@ -701,8 +702,8 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
             };
             if (Array.isArray(parsedLedger.receipts)) existingLedger.receipts = parsedLedger.receipts;
             if (typeof parsedLedger.totalRewardTau === 'number') existingLedger.totalRewardTau = parsedLedger.totalRewardTau;
-          } catch {
-            // reset corrupt ledger cleanly
+          } catch (error) {
+            throw new Error(`OASIS_LEDGER_CORRUPT_OR_UNREADABLE:${error instanceof Error ? error.message : 'UNKNOWN'}`);
           }
         }
         existingLedger.receipts.push(receipt);
@@ -725,8 +726,8 @@ export function createOasisPoolModule(endpointId: string): OasisPoolModuleDefini
           )}\n`,
           'utf8',
         );
-      } catch {
-        // non-fatal ledger write
+      } catch (error) {
+        throw new Error(`OASIS_LEDGER_PERSIST_FAILED:${error instanceof Error ? error.message : 'UNKNOWN'}`);
       }
 
       // Create per-instance Checkpoint for this confirmed instance
