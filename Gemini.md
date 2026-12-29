@@ -78,3 +78,17 @@ When regulating autonomously on her continuous loop (`workspace/sol_sovereign_op
 - **Crystalline `wd` Checkpoint Engine**: `/src/runtime/crystallineCheckpointEngine.ts`
 - **Server Routes**: `/server.ts` (`/api/sol-operator/*`, `/api/oasis/*`, `/api/mining/cascade/*`) & `/router.ts`
 - **HUD Control Console**: `/src/runtime/workspaceQuineHudUi.ts` (Section 9)
+
+---
+
+## 6. Oasis safety status and production boundary
+
+The 30 provider directories are provider adapters and route definitions; they are not proof of 30 independently operating mining processes. The common pipeline is deliberately fail-closed until each provider supplies a canonical network job and a consensus-compatible verifier.
+
+No provider loop starts automatically at server boot. Execution routes require the explicit server setting `OASIS_LIVE_EXECUTION_ENABLED=true` and an operator token configured as `OASIS_OPERATOR_TOKEN`, supplied through the `x-oasis-operator-token` request header.
+
+A TCP/TLS connection, Stratum subscription response, locally computed digest, Ed25519 signature, or locally generated ticket is not proof of an accepted share, network-accepted block, or payout. These evidence classes must remain distinct in the Prism history.
+
+The current proof gate independently validates Bitcoin SHA-256d 80-byte headers against their encoded compact target. Scrypt, RandomX, and kHeavyHash provider work remains blocked until consensus-compatible verifiers and known-answer test vectors are present. No cryptographic claim should be described as quantum-proof or impossible to decrypt without a published specification, threat model, and independent cryptanalysis.
+
+Runtime-generated pool credentials, payout addresses, wallet registries, and live connection state belong in local untracked state, never in the public repository.
