@@ -20,15 +20,16 @@ export interface RuntimeAdapterConfig {
 }
 
 export function getRuntimeAdapterConfig(): RuntimeAdapterConfig {
-  const enabled = process.env.BITCOIN_RPC_ENABLED === 'true';
-  const rpcUrl = process.env.BITCOIN_RPC_URL || 'http://127.0.0.1:8332';
+  const rpcUrl = (process.env.BITCOIN_RPC_URL || '').trim();
+  const isLoopback = /(127\.0\.0\.1|localhost|::1|0\.0\.0\.0)/i.test(rpcUrl);
+  const enabled = process.env.BITCOIN_RPC_ENABLED === 'true' && Boolean(rpcUrl) && !isLoopback;
   const rpcUser = process.env.BITCOIN_RPC_USER;
   const rpcPassword = process.env.BITCOIN_RPC_PASSWORD;
-  const stratumPoolTarget = process.env.STRATUM_POOL_TARGET;
+  const stratumPoolTarget = process.env.STRATUM_POOL_TARGET || 'stratum+tcp://solo.ckpool.org:3333';
 
   return {
     enabled,
-    rpcUrl,
+    rpcUrl: isLoopback ? '' : rpcUrl,
     rpcUser,
     rpcPassword,
     stratumPoolTarget,
@@ -37,8 +38,8 @@ export function getRuntimeAdapterConfig(): RuntimeAdapterConfig {
 
 export async function dispatchRpcCallToNode(method: string, params: unknown[] = []): Promise<any> {
   const config = getRuntimeAdapterConfig();
-  if (!config.enabled) {
-    throw new Error('BITCOIN_RPC_DISABLED: External Bitcoin Core RPC is not enabled; set BITCOIN_RPC_ENABLED=true and BITCOIN_RPC_URL.');
+  if (!config.enabled || !config.rpcUrl) {
+    throw new Error('LIVE_REMOTE_RPC_REQUIRED: External non-loopback BITCOIN_RPC_URL must be configured; local 127.0.0.1 non-broadcasting instances are prohibited.');
   }
 
   const url = new URL(config.rpcUrl);

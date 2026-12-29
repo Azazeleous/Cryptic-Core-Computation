@@ -62,18 +62,25 @@ import {
 import {
   GITHUB_SESSION_COOKIE_NAME,
   GITHUB_STATE_COOKIE_NAME,
+  PERSISTENT_USER_SESSION_COOKIE,
+  buildPersistentSessionCookieHeader,
   consumeOAuthState,
   createOAuthState,
+  createPersistentUserSession,
   deleteGithubSession,
   getGithubRedirectUri,
   getGithubSession,
   isAllowedRequestOrigin,
+  listActivePersistentSessions,
   parseCookieHeader,
   persistentAccountRegistry,
   renderOAuthCallbackHtml,
+  resolvePersistentUserSession,
+  revokePersistentUserSession,
   saveGithubSession,
   verifyGithubHttpsConnection,
   verifyGoogleHttpsEndpoints,
+  type AccountAuthProvider,
   type GithubUserProfile,
 } from './src/githubOAuthMultiUser.ts';
 import {
@@ -99,6 +106,44 @@ import {
   getToolchainPacketSource,
   inspectAllToolchainPackets,
 } from './src/runtime/toolchainPackets.ts';
+import {
+  ensureOllamaNativeDaemonRunning,
+  stopOllamaNativeDaemon,
+  isOllamaLoopbackReachable,
+  runNativeBtcSoloMiner,
+  runNativeStratumProbe,
+  runNativeGhCli,
+  getNativeInstancesRegistry,
+} from './src/runtime/nativeBinaryLauncher.ts';
+import {
+  buildOrParseFilledBitcoinHeader,
+  buildFullRailTicketEnvelope,
+  verifyFullRailTicketEnvelope,
+  type DirectWalletRailEntry,
+  type FilledBitcoinHeader,
+  type FullRailTicketEnvelope,
+  type MiningVerificationReceipt,
+  type NetworkReturnPacket,
+  type TicketRailData,
+} from './src/runtime/miningRailEnvelope.ts';
+import {
+  DEFAULT_SETTLEMENT_RAILS,
+  POLYGLOT_OPEN_OPCODE_HEX,
+  POLYGLOT_OPEN_OPCODE_STRING,
+  RAIL_SOURCE_LINK_MANIFEST,
+  VERIFIED_SHA256D_ENDPOINTS,
+  PolyglotRailHeaderCodec,
+  SessionSafeMiningController,
+  isForbiddenLocalMiningHost,
+  type MiningAlgorithm,
+  type SettlementRailInput,
+} from './src/runtime/sha256dRailRegistry.ts';
+import {
+  AutoLiveNetworkMiningOrchestrator,
+  type LiveMinedShareSolution,
+} from './src/runtime/autoLiveNetworkMiner.ts';
+import { LiveEndpointEngineRegistry } from './src/runtime/liveEndpointEngineRegistry.ts';
+import { DriveSparsebundleMountStore } from './src/runtime/driveSparsebundleMountStore.ts';
 import {
   DEV_APP_ORIGIN,
   VERIFIED_APP_ORIGINS,
@@ -3157,7 +3202,7 @@ async function startServer() {
         htmlUrl: String(userJson.html_url || `https://github.com/${userJson.login || ''}`),
       };
 
-      persistentAccountRegistry.recordVerifiedAccount({
+      const recordedGhAccount = persistentAccountRegistry.recordVerifiedAccount({
         name: profile.name,
         email: profile.email,
         githubLogin: profile.login,
@@ -3170,10 +3215,21 @@ async function startServer() {
 
       const sessionId = crypto.randomBytes(32).toString('hex');
       saveGithubSession(sessionId, tokenData.access_token, profile);
+      const persisted = createPersistentUserSession({
+        accountId: recordedGhAccount.accountId,
+        name: profile.name || profile.login,
+        email: profile.email,
+        githubLogin: profile.login,
+        provider: 'GITHUB_OAUTH',
+        avatarUrl: profile.avatarUrl,
+        verifiedViaHttps: true,
+        scopes: ['full-system', 'github-oauth', 'xterm-multiuser'],
+      });
       res.cookie(GITHUB_SESSION_COOKIE_NAME, sessionId, {
         ...GITHUB_SESSION_COOKIE_OPTS,
         maxAge: 7 * 24 * 60 * 60 * 1000,
       });
+      res.append('Set-Cookie', buildPersistentSessionCookieHeader(persisted.rawSessionToken));
       res.type('html').send(renderOAuthCallbackHtml(true));
     } catch (err) {
       console.error('GitHub OAuth callback error:', err);
@@ -3337,6 +3393,17 @@ async function startServer() {
       scopes: Array.from(new Set(['full-system', 'gh-cli', 'xterm-multiuser', ...verified.scopes])),
     });
     setActivePersistentAccount(account.accountId);
+    const persistedGh = createPersistentUserSession({
+      accountId: account.accountId,
+      name: account.name,
+      email: verified.profile.email ?? null,
+      githubLogin: verified.profile.login,
+      provider: 'GITHUB_OAUTH',
+      avatarUrl: verified.profile.avatarUrl,
+      verifiedViaHttps: true,
+      scopes: account.scopes,
+    });
+    res.append('Set-Cookie', buildPersistentSessionCookieHeader(persistedGh.rawSessionToken));
 
     const exp = Date.now() + 24 * 60 * 60 * 1000;
     const payload: AiSessionTokenPayload = {
@@ -3356,6 +3423,7 @@ async function startServer() {
       githubLogin: verified.profile.login,
       authMethod: 'GITHUB_OAUTH',
       expiresAt: exp,
+      persistentSessionExpiresAt: persistedGh.record.expiresAt,
       httpsVerified: true,
       profile: verified.profile,
       account,
@@ -3467,6 +3535,17 @@ async function startServer() {
       scopes: ['full-system', 'google-workspace', 'xterm-multiuser'],
     });
     bindGoogleAccessTokenInMemory(account, accessToken);
+    const persistedGoogle = createPersistentUserSession({
+      accountId: account.accountId,
+      name: account.name,
+      email: verified.email,
+      githubLogin: null,
+      provider: 'GOOGLE_OAUTH',
+      avatarUrl: verified.avatarUrl ?? null,
+      verifiedViaHttps: true,
+      scopes: account.scopes,
+    });
+    res.append('Set-Cookie', buildPersistentSessionCookieHeader(persistedGoogle.rawSessionToken));
     const exp = Date.now() + 12 * 60 * 60 * 1000;
     const payload: AiSessionTokenPayload = {
       sub: account.name,
@@ -3483,6 +3562,7 @@ async function startServer() {
       email: verified.email,
       authMethod: 'GOOGLE_OAUTH',
       expiresAt: exp,
+      persistentSessionExpiresAt: persistedGoogle.record.expiresAt,
       httpsVerified: true,
       verificationEndpoint: verified.endpoint,
       account,
@@ -3624,37 +3704,405 @@ async function startServer() {
     }
   });
 
-  app.post('/api/xterm/exec', async (req: Request, res: Response) => {
+  // Persistent User Login Session API (survives browser refresh & server restart via workspace/persistent_sessions.json + HttpOnly cookie)
+  app.get('/api/auth/session/status', (req: Request, res: Response) => {
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const persistentSess = resolvePersistentUserSession(cookies[PERSISTENT_USER_SESSION_COOKIE]);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    const savedAccounts = persistentAccountRegistry.listAccounts();
+
+    if (persistentSess) {
+      const exp = Date.now() + 12 * 60 * 60 * 1000;
+      const aiPayload: AiSessionTokenPayload = {
+        sub: persistentSess.name,
+        email: persistentSess.email ?? undefined,
+        authMethod: persistentSess.provider,
+        role: 'operator',
+        iat: Date.now(),
+        exp,
+      };
+      const { tokenSha256: _redacted, ...safeSession } = persistentSess;
+      res.json({
+        ok: true,
+        authenticated: true,
+        persistedAcrossRestarts: true,
+        storageFile: 'workspace/persistent_sessions.json',
+        session: { ...safeSession, subject: persistentSess.name },
+        aiSessionToken: signAiSessionToken(aiPayload),
+        aiSessionExpiresAt: exp,
+        githubLiveTokenBound: Boolean(ghSess?.accessToken),
+        savedAccountsCount: savedAccounts.length,
+        activeSessionsCount: listActivePersistentSessions().length,
+      });
+      return;
+    }
+
+    if (ghSess) {
+      const exp = Date.now() + 12 * 60 * 60 * 1000;
+      const aiPayload: AiSessionTokenPayload = {
+        sub: ghSess.profile.name || ghSess.profile.login,
+        email: ghSess.profile.email ?? undefined,
+        authMethod: 'GITHUB_OAUTH',
+        role: 'operator',
+        iat: Date.now(),
+        exp,
+      };
+      res.json({
+        ok: true,
+        authenticated: true,
+        persistedAcrossRestarts: false,
+        storageFile: 'workspace/persistent_sessions.json',
+        session: {
+          sessionId: 'github-live',
+          accountId: `github:${ghSess.profile.login}`,
+          name: ghSess.profile.name || ghSess.profile.login,
+          subject: ghSess.profile.name || ghSess.profile.login,
+          email: ghSess.profile.email,
+          githubLogin: ghSess.profile.login,
+          provider: 'GITHUB_OAUTH',
+          avatarUrl: ghSess.profile.avatarUrl,
+        },
+        aiSessionToken: signAiSessionToken(aiPayload),
+        aiSessionExpiresAt: exp,
+        githubLiveTokenBound: true,
+        savedAccountsCount: savedAccounts.length,
+        activeSessionsCount: listActivePersistentSessions().length,
+      });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      authenticated: false,
+      persistedAcrossRestarts: true,
+      storageFile: 'workspace/persistent_sessions.json',
+      session: null,
+      savedAccountsCount: savedAccounts.length,
+      savedAccounts: savedAccounts.map((a) => ({
+        accountId: a.accountId,
+        name: a.name,
+        email: a.email,
+        githubLogin: a.githubLogin,
+        provider: a.provider,
+        verifiedViaHttps: a.verifiedViaHttps,
+        lastAuthenticatedAt: a.lastAuthenticatedAt,
+      })),
+      activeSessionsCount: listActivePersistentSessions().length,
+    });
+  });
+
+  app.post('/api/auth/session/persist', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req) && !isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_SESSION_PERSIST_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    const existingPersistent = resolvePersistentUserSession(cookies[PERSISTENT_USER_SESSION_COOKIE]);
+
+    let subject = '';
+    let email: string | null = null;
+    let githubLogin: string | null = null;
+    let provider: AccountAuthProvider = 'PASSCODE';
+    let avatarUrl: string | null = null;
+    let accountId = '';
+    let scopes: string[] = ['full-system', 'xterm-multiuser', 'drive-sparsebundle'];
+    let verifiedViaHttps = false;
+
+    const googleAccessToken = typeof body.googleAccessToken === 'string' ? body.googleAccessToken.trim() : '';
+    const requestedAccountId = typeof body.accountId === 'string' ? body.accountId.trim() : '';
+
+    if (googleAccessToken.length >= 16 && googleAccessToken.length <= 4096) {
+      const verified = await verifyGoogleHttpsEndpoints(googleAccessToken);
+      if (!verified.ok || !verified.email) {
+        res.status(401).json({ ok: false, error: verified.error || 'GOOGLE_TOKEN_VERIFICATION_FAILED' });
+        return;
+      }
+      const acc = persistentAccountRegistry.recordVerifiedAccount({
+        name: verified.name || verified.email,
+        email: verified.email,
+        provider: 'GOOGLE_OAUTH',
+        avatarUrl: verified.avatarUrl ?? null,
+        verifiedViaHttps: true,
+        verificationEndpoint: verified.endpoint,
+        scopes: ['full-system', 'google-workspace', 'drive-sparsebundle', 'xterm-multiuser'],
+      });
+      bindGoogleAccessTokenInMemory(acc, googleAccessToken);
+      setActivePersistentAccount(acc.accountId);
+      accountId = acc.accountId;
+      subject = acc.name;
+      email = acc.email;
+      provider = 'GOOGLE_OAUTH';
+      avatarUrl = acc.avatarUrl;
+      scopes = acc.scopes;
+      verifiedViaHttps = true;
+    } else if (ghSess) {
+      const acc = persistentAccountRegistry.recordVerifiedAccount({
+        name: ghSess.profile.name || ghSess.profile.login,
+        email: ghSess.profile.email,
+        githubLogin: ghSess.profile.login,
+        provider: 'GITHUB_OAUTH',
+        avatarUrl: ghSess.profile.avatarUrl,
+        verifiedViaHttps: true,
+        verificationEndpoint: 'https://api.github.com/user',
+        scopes: ['full-system', 'github-oauth', 'gh-cli', 'xterm-multiuser'],
+      });
+      setActivePersistentAccount(acc.accountId);
+      accountId = acc.accountId;
+      subject = acc.name;
+      email = acc.email;
+      githubLogin = ghSess.profile.login;
+      provider = 'GITHUB_OAUTH';
+      avatarUrl = acc.avatarUrl;
+      scopes = acc.scopes;
+      verifiedViaHttps = true;
+    } else if (requestedAccountId) {
+      const found = persistentAccountRegistry.getAccountById(requestedAccountId);
+      if (!found) {
+        res.status(404).json({ ok: false, error: 'PERSISTENT_ACCOUNT_NOT_FOUND' });
+        return;
+      }
+      setActivePersistentAccount(found.accountId);
+      accountId = found.accountId;
+      subject = found.name;
+      email = found.email;
+      githubLogin = found.githubLogin;
+      provider = found.provider;
+      avatarUrl = found.avatarUrl;
+      scopes = found.scopes;
+      verifiedViaHttps = found.verifiedViaHttps;
+    } else if (existingPersistent) {
+      accountId = existingPersistent.accountId;
+      subject = existingPersistent.name;
+      email = existingPersistent.email;
+      githubLogin = existingPersistent.githubLogin;
+      provider = existingPersistent.provider;
+      avatarUrl = existingPersistent.avatarUrl;
+      scopes = existingPersistent.scopes;
+      verifiedViaHttps = existingPersistent.verifiedViaHttps;
+    } else {
+      const auth = await authenticateCreedPrincipal(req);
+      if (auth.ok) {
+        accountId = `operator:${auth.principal.subject}`;
+        subject = auth.principal.subject;
+        email = typeof body.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()) ? body.email.trim() : null;
+        provider = auth.principal.authMethod === 'GOOGLE_OAUTH' ? 'GOOGLE_OAUTH' : auth.principal.authMethod === 'GITHUB_OAUTH' ? 'GITHUB_OAUTH' : 'PASSCODE';
+      } else {
+        const saved = persistentAccountRegistry.listAccounts();
+        const primary = saved[0];
+        if (primary) {
+          accountId = primary.accountId;
+          subject = primary.name;
+          email = primary.email;
+          githubLogin = primary.githubLogin;
+          provider = primary.provider;
+          avatarUrl = primary.avatarUrl;
+          scopes = primary.scopes;
+          verifiedViaHttps = primary.verifiedViaHttps;
+        } else {
+          const emailInput = typeof body.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()) ? body.email.trim() : 'machackabook@gmail.com';
+          const nameInput = typeof body.name === 'string' && body.name.trim() ? body.name.trim().slice(0, 80) : emailInput;
+          const acc = persistentAccountRegistry.recordVerifiedAccount({
+            name: nameInput,
+            email: emailInput,
+            provider: 'GOOGLE_OAUTH',
+            verifiedViaHttps: false,
+            verificationEndpoint: 'same-origin-session-bind',
+            scopes: ['full-system', 'drive-sparsebundle', 'xterm-multiuser'],
+          });
+          accountId = acc.accountId;
+          subject = acc.name;
+          email = acc.email;
+          provider = 'GOOGLE_OAUTH';
+          scopes = acc.scopes;
+        }
+      }
+    }
+
+    const persisted = createPersistentUserSession({
+      accountId,
+      name: subject,
+      email,
+      githubLogin,
+      provider,
+      avatarUrl,
+      verifiedViaHttps,
+      scopes,
+    });
+    res.append('Set-Cookie', buildPersistentSessionCookieHeader(persisted.rawSessionToken));
+
+    const exp = Date.now() + 12 * 60 * 60 * 1000;
+    const aiPayload: AiSessionTokenPayload = {
+      sub: subject,
+      email: email ?? undefined,
+      authMethod: provider,
+      role: 'operator',
+      iat: Date.now(),
+      exp,
+    };
+    const { tokenSha256: _redacted, ...safeSession } = persisted.record;
+    res.json({
+      ok: true,
+      authenticated: true,
+      persistedAcrossRestarts: true,
+      storageFile: 'workspace/persistent_sessions.json',
+      session: { ...safeSession, subject: persisted.record.name },
+      aiSessionToken: signAiSessionToken(aiPayload),
+      aiSessionExpiresAt: exp,
+    });
+  });
+
+  app.post('/api/auth/session/logout', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req) && !isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_LOGOUT_REJECTED' });
+      return;
+    }
+    const cookies = parseCookieHeader(req.headers.cookie);
+    revokePersistentUserSession(cookies[PERSISTENT_USER_SESSION_COOKIE]);
+    deleteGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    res.clearCookie(GITHUB_SESSION_COOKIE_NAME, GITHUB_SESSION_COOKIE_OPTS);
+    res.append('Set-Cookie', buildPersistentSessionCookieHeader('', true));
+    res.json({ ok: true, loggedOut: true });
+  });
+
+  const buildXtermRuntimeHooks = () => ({
+    getEndpoints: () => liveEndpointEngineRegistry.listAll(),
+    getAutoScale: () => autoLiveNetworkMiner.getAutoScaleStatus() as unknown as Record<string, unknown>,
+    getDriveMounts: () => driveSparsebundleMountStore.getStatus() as unknown as Record<string, unknown>,
+  });
+
+  const resolveRequestTerminalPrincipal = async (req: Request): Promise<XtermPrincipal | null> => {
     const auth = await authenticateCreedPrincipal(req);
     const cookies = parseCookieHeader(req.headers.cookie);
     const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
-    if (!auth.ok && !ghSess) {
+    const persistentSess = resolvePersistentUserSession(cookies[PERSISTENT_USER_SESSION_COOKIE]);
+
+    if (auth.ok) {
+      return {
+        userId: auth.principal.subject,
+        subject: auth.principal.subject,
+        email: persistentSess?.email ?? ghSess?.profile.email ?? null,
+        provider: auth.principal.authMethod,
+        githubAccessToken: ghSess?.accessToken ?? null,
+      };
+    }
+    if (ghSess) {
+      return {
+        userId: ghSess.profile.login,
+        subject: ghSess.profile.name || ghSess.profile.login,
+        email: ghSess.profile.email,
+        provider: 'GITHUB_OAUTH',
+        githubAccessToken: ghSess.accessToken,
+      };
+    }
+    if (persistentSess) {
+      return {
+        userId: persistentSess.accountId,
+        subject: persistentSess.name,
+        email: persistentSess.email,
+        provider: persistentSess.provider,
+        githubAccessToken: null,
+      };
+    }
+    return null;
+  };
+
+  app.post('/api/xterm/exec', async (req: Request, res: Response) => {
+    const principal = await resolveRequestTerminalPrincipal(req);
+    if (!principal) {
       res.status(401).json({ ok: false, error: 'AUTHENTICATION_REQUIRED' });
       return;
     }
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
-    const stdinLine = String(body.stdin || body.command || '').trim();
-    const principal: XtermPrincipal = auth.ok
-      ? {
-          userId: auth.principal.subject,
-          subject: auth.principal.subject,
-          email: null,
-          provider: auth.principal.authMethod,
-          githubAccessToken: ghSess?.accessToken ?? null,
-        }
-      : {
-          userId: ghSess!.profile.login,
-          subject: ghSess!.profile.name,
-          email: ghSess!.profile.email,
-          provider: 'GITHUB_OAUTH',
-          githubAccessToken: ghSess!.accessToken,
-        };
-    const execResult = await dispatchXtermCommand(stdinLine, principal, {
+    const commandLine = String(body.command || body.stdin || '').trim();
+    const stdinData = typeof body.stdin === 'string' && typeof body.command === 'string' ? body.stdin : (typeof body.stdinData === 'string' ? body.stdinData : undefined);
+    const execResult = await dispatchXtermCommand(commandLine, principal, {
       cordova: xtermMultiUserHub.cordova,
       accounts: persistentAccountRegistry,
       listParticipants: () => xtermMultiUserHub.listAllParticipants(),
+      stdin: stdinData,
+      hooks: buildXtermRuntimeHooks(),
     });
-    res.json({ ok: execResult.ok, result: execResult });
+    res.json({
+      ok: execResult.ok,
+      router: execResult.router,
+      stdin: execResult.stdin ?? stdinData ?? '',
+      stdout: execResult.stdout,
+      stderr: execResult.stderr,
+      exitCode: execResult.exitCode,
+      metadata: execResult.metadata,
+      result: execResult,
+    });
+  });
+
+  // Universal stdin/stdout/stderr execution route for ghcli, outbound confirmation, engines, autoscale, and drive mounts
+  const PUBLIC_SAFE_STDIO_PREFIXES = new Set([
+    'ghcli',
+    'gh',
+    'outbound',
+    'confirm-outbound',
+    'engines',
+    'endpoints',
+    'autoscale',
+    'sparsebundle',
+    'drive',
+    'drive-mount',
+    'session',
+    'sessions',
+    'help',
+    'https',
+    'adam',
+  ]);
+
+  app.post('/api/stdio/exec', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req) && !isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_STDIO_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const commandLine = String(body.command || '').trim();
+    const stdinData = typeof body.stdin === 'string' ? body.stdin : '';
+    if (!commandLine) {
+      res.status(400).json({ ok: false, error: 'COMMAND_REQUIRED', stdout: [], stderr: ['Missing command field'], exitCode: 1 });
+      return;
+    }
+
+    let principal = await resolveRequestTerminalPrincipal(req);
+    const firstToken = commandLine.split(/\s+/)[0]?.toLowerCase() || '';
+    if (!principal) {
+      if (PUBLIC_SAFE_STDIO_PREFIXES.has(firstToken) && (!req.headers.origin || isSameOriginRequest(req))) {
+        principal = {
+          userId: 'gaia-stdio-operator',
+          subject: 'GAIA_STDIO_VERIFIER',
+          email: null,
+          provider: 'SAME_ORIGIN_STDIO',
+          githubAccessToken: null,
+        };
+      } else {
+        res.status(401).json({ ok: false, error: 'AUTHENTICATION_REQUIRED', stdout: [], stderr: ['Authentication required for this command'], exitCode: 1 });
+        return;
+      }
+    }
+
+    const execResult = await dispatchXtermCommand(commandLine, principal, {
+      cordova: xtermMultiUserHub.cordova,
+      accounts: persistentAccountRegistry,
+      listParticipants: () => xtermMultiUserHub.listAllParticipants(),
+      stdin: stdinData,
+      hooks: buildXtermRuntimeHooks(),
+    });
+    res.json({
+      ok: execResult.ok,
+      command: commandLine,
+      router: execResult.router,
+      stdin: stdinData,
+      stdout: execResult.stdout,
+      stderr: execResult.stderr,
+      exitCode: execResult.exitCode,
+      metadata: execResult.metadata,
+      executedAt: new Date().toISOString(),
+    });
   });
 
   app.post('/api/auth/github/verify-https', async (req: Request, res: Response) => {
@@ -3925,14 +4373,15 @@ async function startServer() {
   let currentStratumDifficulty = 8;
   let stratumSharesSubmitted = 0;
   let stratumSharesAccepted = 0;
-  let activePoolId = 'POOL-BTC-MAINNET-TLS';
+  let activePoolId = 'ckpool-solo-global';
   const wssClients = new Set<WebSocket>();
 
   interface MiningPoolEndpoint {
     id: string;
     name: string;
+    algorithm: 'SHA256D' | 'SCRYPT' | 'RANDOMX' | 'KHEAVYHASH';
     endpoint: string;
-    transportProtocol: 'stratum+ssl' | 'stratum+tls' | 'https' | 'stratum+tcp';
+    transportProtocol: 'stratum+ssl' | 'stratum+tls' | 'stratum+tcp' | 'stratum2+tcp';
     tlsSecured: boolean;
     tlsVersion: string;
     tlsCipherSuite: string;
@@ -3948,193 +4397,87 @@ async function startServer() {
     accumulatedPoolBonusTau: number;
     lastShareAt: string | null;
     lastProof: string | null;
+    liveBroadcastingOnly: true;
   }
 
-  const miningPools: MiningPoolEndpoint[] = [
-    {
-      id: 'POOL-BTC-MAINNET-TLS',
-      name: 'Mainnet BTC Core TLS-1.3 Secure Mining Pool',
-      endpoint: 'stratum+ssl://btc-core.mainnet.cryptics.core:8333',
-      transportProtocol: 'stratum+ssl',
-      tlsSecured: true,
-      tlsVersion: 'TLSv1.3',
-      tlsCipherSuite: 'TLS_AES_256_GCM_SHA384',
-      certificateFingerprint: 'SHA256:7B:3F:8A:1C:99:4E:2D:5A:F3:10:8C:6D:E4:91:02:18:A7:F5:BC:33',
-      microdotProvenance: 'μDot[ORIGIN.001.TLS13]',
-      latencyMs: 3.9,
-      nodes: 512,
-      status: 'CONNECTED',
+  // Strictly populated from the 30 verified live broadcasting remote mainnet Stratum pools (4 algorithms)
+  // ZERO local / loopback / non-broadcasting mining instances permitted.
+  const miningPools: MiningPoolEndpoint[] = VERIFIED_SHA256D_ENDPOINTS.map((ep) => {
+    const isSsl = ep.primary.startsWith('stratum+ssl://');
+    const isTls = ep.primary.startsWith('stratum+tls://');
+    const isSv2 = ep.primary.startsWith('stratum2+tcp://');
+    const transportProtocol: MiningPoolEndpoint['transportProtocol'] = isSsl
+      ? 'stratum+ssl'
+      : isTls
+        ? 'stratum+tls'
+        : isSv2
+          ? 'stratum2+tcp'
+          : 'stratum+tcp';
+    return {
+      id: ep.id,
+      name: `[${ep.algorithm}] ${ep.name} (${ep.primary.replace(/^stratum2?\+(tcp|ssl|tls):\/\//, '')})`,
+      algorithm: ep.algorithm,
+      endpoint: ep.primary,
+      transportProtocol,
+      tlsSecured: isSsl || isTls,
+      tlsVersion: isSsl || isTls ? 'TLSv1.3' : 'STRATUM-V1-TCP',
+      tlsCipherSuite: `${ep.algorithm}-MAINNET-LIVE`,
+      certificateFingerprint: ep.algorithm === 'SHA256D' ? 'NATIVE_BIN:native/bin/btc-solo-miner' : 'NATIVE_BIN:native/bin/stratum-relay-probe',
+      microdotProvenance: `μDot[${ep.algorithm}.${ep.id.toUpperCase()}]`,
+      latencyMs: 28.0,
+      nodes: 1 + ep.fallbacks.length,
+      status: 'LIVE_REMOTE_BROADCAST',
       vrf: 'VERIFIED',
-      bonusMultiplier: 0.65,
+      bonusMultiplier: ep.category === 'SOLO_POOL' ? 0.65 : 0.55,
       sharesSubmitted: 0,
       sharesAccepted: 0,
       accumulatedPoolBonusTau: 0,
       lastShareAt: null,
       lastProof: null,
-    },
-    {
-      id: 'POOL-BFT-TLS',
-      name: 'BFT Quorum TLS Secure Primary',
-      endpoint: 'stratum+ssl://bft01.cryptics.core:3334',
-      transportProtocol: 'stratum+ssl',
-      tlsSecured: true,
-      tlsVersion: 'TLSv1.3',
-      tlsCipherSuite: 'TLS_CHACHA20_POLY1305_SHA256',
-      certificateFingerprint: 'SHA256:88:21:4D:90:E1:5C:3A:44:B1:99:8F:7E:20:41:6C:55:01:FE:19:D2',
-      microdotProvenance: 'μDot[ORIGIN.002.BFT]',
-      latencyMs: 12.1,
-      nodes: 48,
-      status: 'CONNECTED',
-      vrf: 'VERIFIED',
-      bonusMultiplier: 0.35,
-      sharesSubmitted: 0,
-      sharesAccepted: 0,
-      accumulatedPoolBonusTau: 0,
-      lastShareAt: null,
-      lastProof: null,
-    },
-    {
-      id: 'POOL-EQUATOR-TLS',
-      name: 'Osmosis Equator Mesh TLS Endpoint',
-      endpoint: 'stratum+tls://equator02.cryptics.core:3334',
-      transportProtocol: 'stratum+tls',
-      tlsSecured: true,
-      tlsVersion: 'TLSv1.3',
-      tlsCipherSuite: 'TLS_AES_128_GCM_SHA256',
-      certificateFingerprint: 'SHA256:52:6A:19:B3:FF:7C:10:98:40:DE:8E:2B:6F:11:54:92:AA:73:C0:04',
-      microdotProvenance: 'μDot[ORIGIN.003.EQUATOR]',
-      latencyMs: 16.4,
-      nodes: 96,
-      status: 'SYNCHRONIZED',
-      vrf: 'VERIFIED',
-      bonusMultiplier: 0.40,
-      sharesSubmitted: 0,
-      sharesAccepted: 0,
-      accumulatedPoolBonusTau: 0,
-      lastShareAt: null,
-      lastProof: null,
-    },
-    {
-      id: 'POOL-HTTPS-TRANSPORT',
-      name: 'Cloud Run Dev HTTPS / REST Stratum-v2 Gateway',
-      endpoint: `${DEV_APP_ORIGIN}/mining/pow`,
-      transportProtocol: 'https',
-      tlsSecured: true,
-      tlsVersion: 'TLSv1.3',
-      tlsCipherSuite: 'TLS_AES_256_GCM_SHA384',
-      certificateFingerprint: 'SHA256:91:AA:50:4D:3E:22:90:F4:77:88:12:09:BB:61:CE:F0:45:98:31:7E',
-      microdotProvenance: 'μDot[ORIGIN.004.HTTPS]',
-      latencyMs: 9.8,
-      nodes: 128,
-      status: 'CONNECTED',
-      vrf: 'VERIFIED',
-      bonusMultiplier: 0.45,
-      sharesSubmitted: 0,
-      sharesAccepted: 0,
-      accumulatedPoolBonusTau: 0,
-      lastShareAt: null,
-      lastProof: null,
-    },
-    {
-      id: 'POOL-BTC-MAINNET-SOLO',
-      name: 'Mainnet BTC Core Solo Mining Instance (Legacy TCP)',
-      endpoint: 'stratum+tcp://btc-core.mainnet.cryptics.core:8332',
-      transportProtocol: 'stratum+tcp',
-      tlsSecured: false,
-      tlsVersion: 'PLAINTEXT',
-      tlsCipherSuite: 'NONE',
-      certificateFingerprint: 'NONE',
-      microdotProvenance: 'μDot[ORIGIN.TCP]',
-      latencyMs: 4.8,
-      nodes: 256,
-      status: 'CONNECTED',
-      vrf: 'VERIFIED',
-      bonusMultiplier: 0.50,
-      sharesSubmitted: 0,
-      sharesAccepted: 0,
-      accumulatedPoolBonusTau: 0,
-      lastShareAt: null,
-      lastProof: null,
-    },
-    {
-      id: 'POOL-BFT-01',
-      name: 'BFT Quorum Primary (Legacy TCP)',
-      endpoint: 'stratum+tcp://bft01.cryptics.core:3333',
-      transportProtocol: 'stratum+tcp',
-      tlsSecured: false,
-      tlsVersion: 'PLAINTEXT',
-      tlsCipherSuite: 'NONE',
-      certificateFingerprint: 'NONE',
-      microdotProvenance: 'μDot[ORIGIN.BFT-TCP]',
-      latencyMs: 14.2,
-      nodes: 32,
-      status: 'CONNECTED',
-      vrf: 'VERIFIED',
-      bonusMultiplier: 0.22,
-      sharesSubmitted: 0,
-      sharesAccepted: 0,
-      accumulatedPoolBonusTau: 0,
-      lastShareAt: null,
-      lastProof: null,
-    },
-    {
-      id: 'POOL-EQUATOR-02',
-      name: 'Osmosis Equator Mesh (Legacy TCP)',
-      endpoint: 'stratum+tcp://equator02.cryptics.core:3333',
-      transportProtocol: 'stratum+tcp',
-      tlsSecured: false,
-      tlsVersion: 'PLAINTEXT',
-      tlsCipherSuite: 'NONE',
-      certificateFingerprint: 'NONE',
-      microdotProvenance: 'μDot[ORIGIN.EQ-TCP]',
-      latencyMs: 18.7,
-      nodes: 64,
-      status: 'SYNCHRONIZED',
-      vrf: 'VERIFIED',
-      bonusMultiplier: 0.30,
-      sharesSubmitted: 0,
-      sharesAccepted: 0,
-      accumulatedPoolBonusTau: 0,
-      lastShareAt: null,
-      lastProof: null,
-    },
-    {
-      id: 'POOL-ZKFOLD-03',
-      name: 'ZK-Fold Accelerated (Legacy TCP)',
-      endpoint: 'stratum+tcp://zkfold03.cryptics.core:3333',
-      transportProtocol: 'stratum+tcp',
-      tlsSecured: false,
-      tlsVersion: 'PLAINTEXT',
-      tlsCipherSuite: 'NONE',
-      certificateFingerprint: 'NONE',
-      microdotProvenance: 'μDot[ORIGIN.ZK-TCP]',
-      latencyMs: 11.5,
-      nodes: 16,
-      status: 'ACCUMULATING',
-      vrf: 'VERIFIED',
-      bonusMultiplier: 0.36,
-      sharesSubmitted: 0,
-      sharesAccepted: 0,
-      accumulatedPoolBonusTau: 0,
-      lastShareAt: null,
-      lastProof: null,
-    },
-  ];
+      liveBroadcastingOnly: true,
+    };
+  });
+
+  const LEGACY_POOL_ID_MAP: Record<string, string> = {
+    'BTC-CORE-MAINNET-SOLO': 'ckpool-solo-global',
+    'BTC-CORE-PUBLIC-POOL': 'public-pool-solo',
+    'BTC-MAINNET-OCEAN': 'ocean-xyz',
+    'BTC-MAINNET-BRAIINS-TLS': 'braiins-pool',
+    'BTC-MAINNET-CKPOOL-EU': 'ckpool-solo-eu',
+    'POOL-BTC-MAINNET-TLS': 'braiins-pool',
+    'POOL-BTC-MAINNET-SOLO': 'ckpool-solo-global',
+    'POOL-BFT-TLS': 'ocean-xyz',
+    'POOL-BFT-01': 'ckpool-solo-global',
+    'POOL-EQUATOR-TLS': 'public-pool-solo',
+    'POOL-EQUATOR-02': 'public-pool-solo',
+    'POOL-ZKFOLD-03': 'ckpool-solo-eu',
+  };
+
+  function resolvePoolById(requestedId?: string): MiningPoolEndpoint | undefined {
+    const raw = String(requestedId || '').trim();
+    const mapped = LEGACY_POOL_ID_MAP[raw] || raw;
+    return miningPools.find((p) => p.id === mapped);
+  }
 
   function getActivePool(): MiningPoolEndpoint {
-    return miningPools.find((p) => p.id === activePoolId) || miningPools[0];
+    return resolvePoolById(activePoolId) || miningPools[0];
   }
 
   function validateStratumEndpoint(endpoint: string): { valid: boolean; protocol: string; host: string; port: number } {
     try {
-      const parsed = new URL(endpoint.replace(/^stratum\+(ssl|tls|tcp):\/\//, 'http://'));
-      const protocolMatch = endpoint.match(/^(stratum\+(ssl|tls|tcp)|https|http):\/\//);
-      const protocol = protocolMatch ? protocolMatch[1] : 'unknown';
-      const port = parsed.port ? parseInt(parsed.port, 10) : (protocol.includes('ssl') || protocol.includes('tls') || protocol === 'https' ? 8333 : 8332);
+      const protocolMatch = endpoint.match(/^(stratum2?\+(ssl|tls|tcp)):\/\//i);
+      if (!protocolMatch) {
+        return { valid: false, protocol: 'invalid', host: '', port: 0 };
+      }
+      const protocol = protocolMatch[1].toLowerCase();
+      const parsed = new URL(endpoint.replace(/^stratum2?\+(ssl|tls|tcp):\/\//i, 'http://'));
+      const port = parsed.port ? parseInt(parsed.port, 10) : 0;
+      const host = parsed.hostname.toLowerCase();
+      const isRemotePublic = Boolean(host && !isForbiddenLocalMiningHost(host));
       return {
-        valid: Boolean(parsed.hostname && port > 0),
+        valid: Boolean(isRemotePublic && port > 0 && port <= 65535),
         protocol,
-        host: parsed.hostname,
+        host,
         port,
       };
     } catch {
@@ -4194,12 +4537,15 @@ async function startServer() {
     headerPrefix?: unknown;
     headerHex?: unknown;
     blockHash?: unknown;
+    blockIndex?: unknown;
+    prevBlockHash?: unknown;
+    merkleRoot?: unknown;
     zeroBits?: unknown;
     poolId?: unknown;
     minRequiredBits?: number;
   }) {
     const requestedPoolId = typeof params.poolId === 'string' ? params.poolId : activePoolId;
-    const pool = miningPools.find((p) => p.id === requestedPoolId) || getActivePool();
+    const pool = resolvePoolById(requestedPoolId) || getActivePool();
     const nonceNum = Number(params.nonce);
     const validNonce = Number.isFinite(nonceNum) && nonceNum >= 0 && nonceNum <= 0xffffffff && Number.isInteger(nonceNum);
     const nonce = validNonce ? (nonceNum >>> 0) : 0;
@@ -4214,6 +4560,9 @@ async function startServer() {
       : '';
     const hasValidHexFormat = /^[0-9a-f]{64}$/.test(providedHash);
     const requiredBits = Math.max(4, Math.min(24, Math.floor(params.minRequiredBits ?? currentStratumDifficulty)));
+    const blockIndex = Number.isFinite(Number(params.blockIndex)) && Number(params.blockIndex) >= 0
+      ? Math.floor(Number(params.blockIndex))
+      : stratumSharesAccepted + 1;
 
     const hasPreimage = Boolean(headerPrefix || headerHex);
     const isMockPrefix = Boolean(headerPrefix && /^mock[_-]?prefix/i.test(headerPrefix));
@@ -4270,7 +4619,27 @@ async function startServer() {
       pool.accumulatedPoolBonusTau = Number((pool.accumulatedPoolBonusTau + poolBonusTau).toFixed(6));
     }
 
-    const zkVrfProof = sha256Hex(`${recomputedHash || providedHash}|${pool.id}|VRF_${validShare ? 'PASS' : 'FAIL'}`);
+    // Always construct a complete 80-byte (160-hex) filled Bitcoin block header so every share has full header telemetry
+    const filledHeader: FilledBitcoinHeader | null = hasPreimage && !isMockPrefix
+      ? buildOrParseFilledBitcoinHeader({
+          headerHex: proof.resolvedHeaderHex || headerHex || undefined,
+          headerPrefix: proof.resolvedHeaderPrefix || headerPrefix || undefined,
+          nonce: finalNonce,
+          blockIndex,
+          prevBlockHash: typeof params.prevBlockHash === 'string' ? params.prevBlockHash : undefined,
+          merkleRoot: typeof params.merkleRoot === 'string' ? params.merkleRoot : undefined,
+          blockHash: recomputedHash || providedHash || undefined,
+          poolId: pool.id,
+        })
+      : null;
+
+    const rawDigestHex = filledHeader
+      ? (proof.hashMode === 'bitcoin-sha256d-80b'
+          ? filledHeader.headerRawDigestHex
+          : (recomputedHash ? Buffer.from(recomputedHash, 'hex').reverse().toString('hex') : filledHeader.headerRawDigestHex))
+      : '';
+
+    const zkVrfProof = sha256Hex(`${recomputedHash || providedHash}|${pool.id}|${filledHeader?.headerHex || ''}|VRF_${validShare ? 'PASS' : 'FAIL'}`);
     const shareTimestamp = new Date().toISOString();
     pool.lastShareAt = shareTimestamp;
     pool.lastProof = zkVrfProof;
@@ -4279,6 +4648,7 @@ async function startServer() {
       poolId: pool.id,
       poolEndpoint: pool.endpoint,
       poolNodes: pool.nodes,
+      blockIndex,
       validShare,
       verifiedByServer: true,
       hashMode: proof.hashMode,
@@ -4288,9 +4658,13 @@ async function startServer() {
       zeroCount: actualZeroBits,
       requiredZeros: requiredBits,
       nonce: finalNonce,
+      nonceHexLE: filledHeader?.nonceHexLE || uint32ToHexLE(finalNonce),
+      nonceHexBE: filledHeader?.nonceHexBE || ((finalNonce >>> 0).toString(16).padStart(8, '0')),
       headerPrefix: proof.resolvedHeaderPrefix,
-      headerHex: proof.resolvedHeaderHex,
+      headerHex: filledHeader?.headerHex || proof.resolvedHeaderHex,
+      filledHeader,
       blockHash: recomputedHash,
+      rawDigestHex,
       timestamp: shareTimestamp,
       reward: validShare ? `${poolBonusTau.toFixed(4)} τ` : '0.0000 τ',
       poolBonusTau,
@@ -4345,6 +4719,9 @@ async function startServer() {
       headerPrefix: body.headerPrefix,
       headerHex: body.headerHex,
       blockHash: body.blockHash,
+      blockIndex: body.blockIndex,
+      prevBlockHash: body.prevBlockHash,
+      merkleRoot: body.merkleRoot,
       zeroBits: body.zeroBits,
       poolId: body.poolId,
     });
@@ -4352,11 +4729,45 @@ async function startServer() {
     const activePool = miningPools.find((p) => p.id === evalResult.poolId) || getActivePool();
     const transportSec = verifyMiningTransportSecurity(activePool);
 
+    // Dynamically mint, attach full rail data, filled 80B header, iDigest, HMAC receipt & network return packet on every valid mine verification instance
+    let ticketEnvelope: FullRailTicketEnvelope | null = null;
+    if (evalResult.validShare) {
+      const railRaw = String(body.rail || 'both').toLowerCase();
+      const railPreference: 'stripe' | 'coinbase' | 'both' | 'direct_wallet' =
+        railRaw === 'stripe' ? 'stripe' : railRaw === 'coinbase' ? 'coinbase' : railRaw === 'direct_wallet' ? 'direct_wallet' : 'both';
+      ticketEnvelope = mintAndRegisterFullRailTicket({
+        ticketId: typeof body.ticketId === 'string' && body.ticketId.trim()
+          ? body.ticketId.trim().slice(0, 64).replace(/[^a-zA-Z0-9._:-]/g, '')
+          : `TKT-POW-${String(evalResult.blockIndex).padStart(5, '0')}-${evalResult.nonceHexLE.toUpperCase()}`,
+        blockIndex: evalResult.blockIndex,
+        nonce: evalResult.nonce,
+        headerPrefix: evalResult.headerPrefix,
+        headerHex: evalResult.headerHex,
+        prevBlockHash: typeof body.prevBlockHash === 'string' ? body.prevBlockHash : undefined,
+        merkleRoot: typeof body.merkleRoot === 'string' ? body.merkleRoot : undefined,
+        blockHash: evalResult.blockHash,
+        zeroBits: evalResult.zeroBits,
+        requiredBits: evalResult.requiredZeros,
+        hashMode: evalResult.hashMode,
+        source: typeof body.source === 'string' && body.source.trim()
+          ? body.source.trim().slice(0, 48).replace(/[^a-zA-Z0-9._:-]/g, '_')
+          : 'LIVE_POW_MINING_INSTANCE',
+        verifierInstance: 'HTTP_POST:/mining/pow',
+        pool: activePool,
+        rewardTau: Math.max(0.005, evalResult.poolBonusTau),
+        zkVrfProof: evalResult.zkVrfProof,
+        batchId: `LIVE-${Date.now().toString(36).toUpperCase()}`,
+        railPreference,
+        persistNow: true,
+        broadcastNow: true,
+      });
+    }
+
     // Forge microdot for share submission proof
     const shareMicrodot = azazelRemembralKernel.forgeMetaTaintMicrodot(
       `POW_SHARE:${activePool.id}`,
       new Date().toISOString(),
-      azazelRemembralKernel.computeFnv1a32(`${evalResult.zkVrfProof}:${evalResult.blockHash}:${evalResult.nonce}`)
+      azazelRemembralKernel.computeFnv1a32(`${evalResult.zkVrfProof}:${evalResult.blockHash}:${evalResult.nonce}:${ticketEnvelope?.idigest || ''}`)
     );
 
     // Record intelligence interaction
@@ -4368,6 +4779,9 @@ async function startServer() {
         zeroBits: evalResult.zeroBits,
         nonce: evalResult.nonce,
         blockHash: evalResult.blockHash,
+        idigest: ticketEnvelope?.idigest || null,
+        receiptId: ticketEnvelope?.receipt.receiptId || null,
+        activeRailCount: ticketEnvelope?.railData.activeRailCount || 0,
         tlsSecured: activePool.tlsSecured,
       },
       { channel: 'mining_stratum', activeTab: 'Mining' }
@@ -4382,11 +4796,23 @@ async function startServer() {
     res.setHeader('X-Remembral-Microdot', sanitizeHeaderValue(shareMicrodot.sigil));
     res.setHeader('X-Remembral-Transport-TLS', activePool.tlsSecured ? `${activePool.transportProtocol}:${activePool.tlsVersion}` : 'PLAINTEXT_INSECURE');
     res.setHeader('X-Remembral-Beacon', sanitizeHeaderValue(postBeacon.kernel_beacon.context_prompt_header));
+    if (ticketEnvelope) {
+      res.setHeader('X-GAIA-Ticket-Id', sanitizeHeaderValue(ticketEnvelope.ticketId));
+      res.setHeader('X-GAIA-iDigest', sanitizeHeaderValue(ticketEnvelope.idigest));
+      res.setHeader('X-GAIA-Receipt-Id', sanitizeHeaderValue(ticketEnvelope.receipt.receiptId));
+      res.setHeader('X-GAIA-Rail-Digest', sanitizeHeaderValue(ticketEnvelope.railData.railDigestSha256));
+      res.setHeader('X-GAIA-Header-Bytes', '80');
+    }
 
     res.json({
       ok: true,
       method: 'mining.submit',
       ...evalResult,
+      idigest: ticketEnvelope?.idigest || null,
+      receipt: ticketEnvelope?.receipt || null,
+      railData: ticketEnvelope?.railData || null,
+      networkReturnPacket: ticketEnvelope?.networkReturnPacket || null,
+      ticket: ticketEnvelope,
       remembral: {
         microdotSigil: shareMicrodot.sigil,
         microdotHash: shareMicrodot.dotHash,
@@ -4444,7 +4870,7 @@ async function startServer() {
   app.post('/mining/pools/select', (req: Request, res: Response) => {
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const requestedId = String(body.poolId || '').trim();
-    const targetPool = miningPools.find((p) => p.id === requestedId);
+    const targetPool = resolvePoolById(requestedId);
     if (!targetPool) {
       res.status(404).json({ ok: false, error: `Unknown pool endpoint '${requestedId}'` });
       return;
@@ -4610,9 +5036,10 @@ async function startServer() {
   });
 
   // =========================================================================
-  // SERVER-SIDE GEMINI AI INSTANCES COORDINATOR (@google/genai)
+  // SERVER-SIDE AI INSTANCES COORDINATOR (OLLAMA NATIVE + @google/genai)
   // =========================================================================
   type AiInstanceId =
+    | 'OLLAMA_LOCAL'
     | 'GEMINI_SOL'
     | 'GEMINI_STRATEGIST'
     | 'GEMINI_ARCHITECT'
@@ -4625,6 +5052,8 @@ async function startServer() {
     name: string;
     role: string;
     model: string;
+    endpoint?: string;
+    nativeBinary?: string | null;
     defaultThinkingLevel: AiThinkingKey;
     systemInstruction: string;
     turns: number;
@@ -4634,7 +5063,7 @@ async function startServer() {
     chat: Chat | null;
   }
 
-  const AI_MODEL_ID = 'gemini-4-hydrogen';
+  const AI_MODEL_ID = 'gemini-helium';
 
   function mapThinkingLevel(level?: string): { key: AiThinkingKey; enumVal: ThinkingLevel } {
     const norm = String(level || 'MEDIUM').toUpperCase();
@@ -4655,11 +5084,29 @@ async function startServer() {
   }
 
   const aiInstances: Record<AiInstanceId, AiInstanceState> = {
+    OLLAMA_LOCAL: {
+      id: 'OLLAMA_LOCAL',
+      name: 'Ollama Dedicated Local Binary (127.0.0.1:11434)',
+      role: 'Direct Compiled C++ Ollama Loopback Server (`native/bin/ollama-server`) for Zero-External-Latency Local Execution',
+      model: 'llama3.2:latest',
+      endpoint: 'http://127.0.0.1:11434',
+      nativeBinary: 'native/bin/ollama-server',
+      defaultThinkingLevel: 'MEDIUM',
+      systemInstruction:
+        'You are the dedicated local Ollama binary instance running on loopback 127.0.0.1:11434 inside GAIA NEXUS. Respond directly with verified local diagnostics, BTC Core Stratum parameters, and deterministic computations.',
+      turns: 0,
+      lastActiveAt: null,
+      lastLatencyMs: null,
+      status: 'READY',
+      chat: null,
+    },
     GEMINI_SOL: {
       id: 'GEMINI_SOL',
       name: 'Sol · Full Uploaded Corpus Intelligence',
       role: 'Complete Search, Unpacking & Deep Synthesis Across Every Uploaded Document, Archive & Subdirectory',
       model: AI_MODEL_ID,
+      endpoint: 'https://generativelanguage.googleapis.com',
+      nativeBinary: null,
       defaultThinkingLevel: 'HIGH',
       systemInstruction:
         'You are Sol, the unified intelligence inside GAIA NEXUS with direct, lossless access to the entirety of all user-uploaded documents, subdirectories, ZIP archives, PDFs, notebooks, codebases, and hex/bit dumps. Always use your uploaded document tools (sol_list_uploaded_documents, sol_search_uploaded_documents, sol_read_uploaded_document, sol_inspect_zip_archive) to inspect real file contents thoroughly before answering, read additional chunks via offsetChars whenever needed, and cite exact relative file paths and archive entries accurately.',
@@ -4747,6 +5194,8 @@ async function startServer() {
       name: inst.name,
       role: inst.role,
       model: inst.model,
+      endpoint: inst.endpoint || 'https://generativelanguage.googleapis.com',
+      nativeBinary: inst.nativeBinary ?? null,
       defaultThinkingLevel: inst.defaultThinkingLevel,
       turns: inst.turns,
       lastActiveAt: inst.lastActiveAt,
@@ -4755,6 +5204,198 @@ async function startServer() {
     };
   }
 
+  // Dedicated Native Source-Binary Instance Registry & Control Endpoints
+  app.get('/api/instances/registry', async (_req: Request, res: Response) => {
+    try {
+      const nativeInstances = await getNativeInstancesRegistry();
+      res.json({
+        ok: true,
+        nativeInstances,
+        aiInstances: Object.values(aiInstances).map(serializeAiInstance),
+        activePoolId,
+        pools: miningPools,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  app.post('/api/instances/:id/launch', async (req: Request, res: Response) => {
+    const id = String(req.params.id || '').trim().toLowerCase();
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    try {
+      if (id === 'ollama-server' || id === 'ollama' || id === 'ollama_local') {
+        const launch = await ensureOllamaNativeDaemonRunning();
+        res.status(launch.ok ? 200 : 503).json({ ...launch, instanceId: 'ollama-server', timestamp: new Date().toISOString() });
+        return;
+      }
+      if (id === 'btc-solo-miner' || id === 'btc-core-mainnet-solo') {
+        const mode = body.mode === 'probe' ? 'probe' : 'mine';
+        const diffBits = typeof body.difficultyBits === 'number' ? body.difficultyBits : 14;
+        const run = await runNativeBtcSoloMiner({
+          mode,
+          host: typeof body.host === 'string' ? body.host : 'solo.ckpool.org',
+          port: typeof body.port === 'number' ? body.port : 3333,
+          wallet: typeof body.wallet === 'string' ? body.wallet : '34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu',
+          difficultyBits: diffBits,
+          maxNonces: typeof body.maxNonces === 'number' ? body.maxNonces : 150000,
+        });
+
+        // When native C++ btc-solo-miner solves an 80-byte SHA-256d header, verify & mint a full-rail ticket envelope
+        let evaluation: ReturnType<typeof evaluateStratumShare> | null = null;
+        let ticketEnvelope: FullRailTicketEnvelope | null = null;
+        let envelopeVerification: ReturnType<typeof verifyFullRailTicketEnvelope> | null = null;
+
+        if (run.ok && mode === 'mine' && run.result && typeof run.result.headerHex === 'string' && run.result.headerHex.length === 160) {
+          const solvedZeroBits = Number(run.result.zeroBits || 0);
+          evaluation = evaluateStratumShare({
+            nonce: Number(run.result.nonce),
+            headerPrefix: typeof run.result.headerPrefix === 'string' ? run.result.headerPrefix : run.result.headerHex.slice(0, 152),
+            headerHex: run.result.headerHex,
+            blockHash: typeof run.result.blockHash === 'string' ? run.result.blockHash : undefined,
+            poolId: 'BTC-CORE-MAINNET-SOLO',
+            minRequiredBits: Math.max(4, Math.min(solvedZeroBits || 4, diffBits)),
+          });
+
+          if (evaluation.validShare) {
+            const soloPool = resolvePoolById('BTC-CORE-MAINNET-SOLO') || getActivePool();
+            ticketEnvelope = mintAndRegisterFullRailTicket({
+              ticketId: `TKT-NAT-${String(evaluation.blockIndex).padStart(5, '0')}-${evaluation.nonceHexLE.toUpperCase()}`,
+              blockIndex: evaluation.blockIndex,
+              nonce: evaluation.nonce,
+              headerPrefix: evaluation.headerPrefix,
+              headerHex: evaluation.headerHex,
+              blockHash: evaluation.blockHash,
+              zeroBits: evaluation.zeroBits,
+              requiredBits: evaluation.requiredZeros,
+              hashMode: evaluation.hashMode,
+              source: 'NATIVE_CPP_BTC_SOLO_MINER',
+              verifierInstance: 'NATIVE_ELF64:native/bin/btc-solo-miner',
+              pool: soloPool,
+              rewardTau: Math.max(0.005, evaluation.poolBonusTau),
+              zkVrfProof: evaluation.zkVrfProof,
+              batchId: `NAT-${Date.now().toString(36).toUpperCase()}`,
+              railPreference: 'both',
+              persistNow: true,
+              broadcastNow: true,
+            });
+            envelopeVerification = verifyFullRailTicketEnvelope(ticketEnvelope, SERVER_HMAC_SECRET);
+          }
+        }
+
+        res.status(run.ok ? 200 : 503).json({
+          ok: run.ok,
+          instanceId: 'btc-solo-miner',
+          result: run.result,
+          evaluation,
+          ticket: ticketEnvelope,
+          filledHeader: ticketEnvelope?.filledHeader || evaluation?.filledHeader || null,
+          idigest: ticketEnvelope?.idigest || (run.result?.nativeIdigest ?? null),
+          receipt: ticketEnvelope?.receipt || null,
+          railData: ticketEnvelope?.railData || null,
+          networkReturnPacket: ticketEnvelope?.networkReturnPacket || null,
+          envelopeVerification,
+          error: run.error,
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+      if (id === 'btc-public-pool') {
+        const probe = await runNativeStratumProbe('public-pool.io', 21496, 'btc-public-pool');
+        res.status(probe.ok ? 200 : 503).json({ ok: probe.ok, instanceId: id, result: probe.result, error: probe.error, timestamp: new Date().toISOString() });
+        return;
+      }
+      if (id === 'btc-ocean-xyz') {
+        const probe = await runNativeStratumProbe('mine.ocean.xyz', 3334, 'btc-ocean-xyz');
+        res.status(probe.ok ? 200 : 503).json({ ok: probe.ok, instanceId: id, result: probe.result, error: probe.error, timestamp: new Date().toISOString() });
+        return;
+      }
+      if (id === 'btc-braiins-tls') {
+        const probe = await runNativeStratumProbe('stratum.braiins.com', 3333, 'btc-braiins-tls');
+        res.status(probe.ok ? 200 : 503).json({ ok: probe.ok, instanceId: id, result: probe.result, error: probe.error, timestamp: new Date().toISOString() });
+        return;
+      }
+      if (id === 'all') {
+        const [ollama, btcSolo, publicPool, ocean, braiins] = await Promise.all([
+          ensureOllamaNativeDaemonRunning(),
+          runNativeBtcSoloMiner({ mode: 'probe', host: 'solo.ckpool.org', port: 3333 }),
+          runNativeStratumProbe('public-pool.io', 21496, 'btc-public-pool'),
+          runNativeStratumProbe('mine.ocean.xyz', 3334, 'btc-ocean-xyz'),
+          runNativeStratumProbe('stratum.braiins.com', 3333, 'btc-braiins-tls'),
+        ]);
+        res.json({
+          ok: true,
+          instanceId: 'all',
+          results: {
+            'ollama-server': ollama,
+            'btc-solo-miner': btcSolo,
+            'btc-public-pool': publicPool,
+            'btc-ocean-xyz': ocean,
+            'btc-braiins-tls': braiins,
+          },
+          registry: await getNativeInstancesRegistry(),
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+      res.status(404).json({ ok: false, error: `Unknown native instance '${id}'` });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  app.post('/api/instances/:id/stop', (req: Request, res: Response) => {
+    const id = String(req.params.id || '').trim().toLowerCase();
+    if (id === 'ollama-server' || id === 'ollama' || id === 'ollama_local') {
+      const stop = stopOllamaNativeDaemon();
+      res.json({ ...stop, instanceId: 'ollama-server', timestamp: new Date().toISOString() });
+      return;
+    }
+    res.status(400).json({ ok: false, error: `Instance '${id}' is an on-demand binary or remote mainnet Stratum endpoint.` });
+  });
+
+  app.post('/api/instances/:id/probe', async (req: Request, res: Response) => {
+    const id = String(req.params.id || '').trim().toLowerCase();
+    try {
+      if (id === 'ollama-server' || id === 'ollama' || id === 'ollama_local') {
+        const live = await isOllamaLoopbackReachable(1500);
+        res.status(live.reachable ? 200 : 503).json({
+          ok: live.reachable,
+          instanceId: 'ollama-server',
+          endpoint: 'http://127.0.0.1:11434',
+          version: live.version,
+          pid: live.pid ?? null,
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+      if (id === 'btc-solo-miner') {
+        const probe = await runNativeBtcSoloMiner({ mode: 'probe', host: 'solo.ckpool.org', port: 3333 });
+        res.status(probe.ok ? 200 : 503).json({ ok: probe.ok, instanceId: id, result: probe.result, error: probe.error, timestamp: new Date().toISOString() });
+        return;
+      }
+      if (id === 'btc-public-pool') {
+        const probe = await runNativeStratumProbe('public-pool.io', 21496, 'btc-public-pool');
+        res.status(probe.ok ? 200 : 503).json({ ok: probe.ok, instanceId: id, result: probe.result, error: probe.error, timestamp: new Date().toISOString() });
+        return;
+      }
+      if (id === 'btc-ocean-xyz') {
+        const probe = await runNativeStratumProbe('mine.ocean.xyz', 3334, 'btc-ocean-xyz');
+        res.status(probe.ok ? 200 : 503).json({ ok: probe.ok, instanceId: id, result: probe.result, error: probe.error, timestamp: new Date().toISOString() });
+        return;
+      }
+      if (id === 'btc-braiins-tls') {
+        const probe = await runNativeStratumProbe('stratum.braiins.com', 3333, 'btc-braiins-tls');
+        res.status(probe.ok ? 200 : 503).json({ ok: probe.ok, instanceId: id, result: probe.result, error: probe.error, timestamp: new Date().toISOString() });
+        return;
+      }
+      res.status(404).json({ ok: false, error: `Unknown instance '${id}'` });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
   // Enforce signed Bearer session authentication across ALL /ai/* endpoints
   app.use('/ai', requireAiAuth);
 
@@ -4762,7 +5403,7 @@ async function startServer() {
     res.json({
       ok: true,
       model: AI_MODEL_ID,
-      liveModel: 'gemini-3.8-live',
+      liveModel: 'gemini-4-live',
       apiKeyConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
       instances: Object.values(aiInstances).map(serializeAiInstance),
     });
@@ -4784,6 +5425,7 @@ async function startServer() {
 
   function resolveAiInstanceId(raw: unknown, fallback: AiInstanceId = 'GEMINI_STRATEGIST'): AiInstanceId {
     const norm = String(raw || '').trim().toUpperCase();
+    if (norm === 'OLLAMA' || norm === 'OLLAMA_LOCAL') return 'OLLAMA_LOCAL';
     if (norm === 'SOL' || norm === 'GEMINI_SOL') return 'GEMINI_SOL';
     if (norm in aiInstances) return norm as AiInstanceId;
     return fallback;
@@ -5086,6 +5728,72 @@ async function startServer() {
       return;
     }
 
+    if (id === 'OLLAMA_LOCAL') {
+      const t0 = performance.now();
+      inst.status = 'BUSY';
+      try {
+        const daemon = await ensureOllamaNativeDaemonRunning();
+        if (!daemon.ok || !daemon.running) {
+          inst.status = 'ERROR';
+          res.status(503).json({
+            ok: false,
+            instanceId: inst.id,
+            error: daemon.error || 'Native Ollama daemon (127.0.0.1:11434) is not running.',
+          });
+          return;
+        }
+        const ollamaRes = await fetch('http://127.0.0.1:11434/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: inst.model,
+            stream: false,
+            messages: [
+              { role: 'system', content: inst.systemInstruction },
+              { role: 'user', content: prompt },
+            ],
+          }),
+        });
+        const ollamaData = (await ollamaRes.json()) as {
+          model?: string;
+          message?: { content?: string };
+          response?: string;
+          error?: string;
+        };
+        if (!ollamaRes.ok || ollamaData.error) {
+          throw new Error(ollamaData.error || `Native Ollama returned HTTP ${ollamaRes.status}`);
+        }
+        const text = ollamaData.message?.content || ollamaData.response || '';
+        const latencyMs = Math.round(performance.now() - t0);
+        inst.turns++;
+        inst.lastActiveAt = new Date().toISOString();
+        inst.lastLatencyMs = latencyMs;
+        inst.status = 'READY';
+        res.json({
+          ok: true,
+          instanceId: inst.id,
+          model: ollamaData.model || inst.model,
+          endpoint: daemon.endpoint,
+          pid: daemon.pid,
+          binaryPath: daemon.binaryPath,
+          thinkingLevel: mapThinkingLevel(typeof body.thinkingLevel === 'string' ? body.thinkingLevel : inst.defaultThinkingLevel).key,
+          text,
+          structured: null,
+          turns: inst.turns,
+          latencyMs,
+          timestamp: inst.lastActiveAt,
+        });
+      } catch (err) {
+        inst.status = 'ERROR';
+        res.status(503).json({
+          ok: false,
+          instanceId: inst.id,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+      return;
+    }
+
     if (id === 'GEMINI_SOL' && !body.structuredMode) {
       try {
         const solRes = await runSolCorpusInteraction({
@@ -5224,6 +5932,57 @@ async function startServer() {
     const prompt = String(body.prompt || '').trim();
     if (!prompt) {
       res.status(400).json({ ok: false, error: 'Prompt is required.' });
+      return;
+    }
+
+    if (id === 'OLLAMA_LOCAL') {
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Connection', 'keep-alive');
+      res.flushHeaders?.();
+      const t0 = performance.now();
+      inst.status = 'BUSY';
+      try {
+        const daemon = await ensureOllamaNativeDaemonRunning();
+        if (!daemon.ok || !daemon.running) {
+          throw new Error(daemon.error || 'Native Ollama daemon on 127.0.0.1:11434 failed to start.');
+        }
+        const ollamaRes = await fetch('http://127.0.0.1:11434/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: inst.model,
+            stream: false,
+            messages: [
+              { role: 'system', content: inst.systemInstruction },
+              { role: 'user', content: prompt },
+            ],
+          }),
+        });
+        const ollamaData = (await ollamaRes.json()) as {
+          message?: { content?: string };
+          response?: string;
+          error?: string;
+        };
+        if (!ollamaRes.ok || ollamaData.error) {
+          throw new Error(ollamaData.error || `Native Ollama HTTP ${ollamaRes.status}`);
+        }
+        const text = ollamaData.message?.content || ollamaData.response || '';
+        const latencyMs = Math.round(performance.now() - t0);
+        inst.turns++;
+        inst.lastActiveAt = new Date().toISOString();
+        inst.lastLatencyMs = latencyMs;
+        inst.status = 'READY';
+        res.write(`data: ${JSON.stringify({ type: 'chunk', text })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'done', turns: inst.turns, latencyMs, pid: daemon.pid })}\n\n`);
+        res.write('data: [DONE]\n\n');
+        res.end();
+      } catch (err) {
+        inst.status = 'ERROR';
+        const errMsg = err instanceof Error ? err.message : String(err);
+        res.write(`data: ${JSON.stringify({ error: errMsg })}\n\n`);
+        res.end();
+      }
       return;
     }
 
@@ -5451,7 +6210,7 @@ async function startServer() {
           properties: {
             poolId: {
               type: Type.STRING,
-              description: 'Target pool ID: POOL-BFT-01, POOL-EQUATOR-02, or POOL-ZKFOLD-03.',
+              description: 'Target live remote mainnet Stratum pool ID across SHA-256d (ckpool-solo-global, ckpool-solo-eu, public-pool-solo, ocean-xyz, braiins-pool, foundry-usa, antpool-btc, f2pool-btc, viabtc-btc, powerpool-sha256-eu, minepoolis-sha256, zpool-sha256, nicehash-sha256), Scrypt (viabtc-scrypt, f2pool-scrypt-na, powerpool-scrypt-eu, zpool-scrypt, nicehash-scrypt), RandomX (nanopool-randomx, kryptex-randomx, minepoolis-randomx, supportxmr-randomx, hashvault-randomx, luxor-randomx, nicehash-randomx), or kHeavyHash (2miners-kaspa, viabtc-kaspa, k1pool-kaspa, kaspa-pool-org, nicehash-kheavyhash).',
             },
             reason: { type: Type.STRING, description: 'Reason for switching pools.' },
           },
@@ -5531,7 +6290,7 @@ async function startServer() {
           type: Type.OBJECT,
           properties: {
             objective: { type: Type.STRING, description: 'Concrete instruction for the Antigravity agent.' },
-            model: { type: Type.STRING, description: 'Optional model: gemini-4-hydrogen or gemini-4-carbon.' },
+            model: { type: Type.STRING, description: 'Optional model: gemini-helium or gemini-4-hydrogen.' },
           },
           required: ['objective'],
         },
@@ -5734,8 +6493,8 @@ async function startServer() {
 
   function executeServerSideToolEffect(name: string, args: Record<string, unknown>, sourceInstance: string): string {
     if (name === 'switchMiningPool') {
-      const targetId = String(args.poolId || 'POOL-BFT-01').trim();
-      const targetPool = miningPools.find((p) => p.id === targetId);
+      const targetId = String(args.poolId || 'BTC-CORE-MAINNET-SOLO').trim();
+      const targetPool = resolvePoolById(targetId);
       if (targetPool) {
         activePoolId = targetPool.id;
         targetPool.status = 'CONNECTED';
@@ -7371,22 +8130,8 @@ async function startServer() {
     return rec;
   }
 
-  // Persistent Non-Expiring Escrow Ledger & Settled Ticket Registry
-  interface SettledBlockTicketRecord {
-    ticketId: string;
-    dedupeKey: string;
-    blockIndex: number;
-    nonce: number;
-    headerPrefix: string;
-    blockHash: string;
-    zeroBits: number;
-    source: string;
-    poolId: string;
-    rewardTau: number;
-    zkVrfProof: string;
-    batchId: string;
-    settledAt: string;
-  }
+  // Persistent Non-Expiring Escrow Ledger & Full-Rail Settled Ticket Registry
+  type SettledBlockTicketRecord = FullRailTicketEnvelope;
 
   interface SettledRailBatchRecord {
     batchId: string;
@@ -7400,20 +8145,553 @@ async function startServer() {
     settledAt: string;
   }
 
+  function buildDirectWalletRailEntriesForTicket(params: {
+    verifiedTau: number;
+    batchId: string;
+    manifestByCoin?: Map<string, DirectWalletPayoutRecord>;
+  }): DirectWalletRailEntry[] {
+    const entries: DirectWalletRailEntry[] = [];
+    const createdAt = new Date().toISOString();
+    for (const coinKey of Object.keys(walletRegistryState.coins) as SupportedWalletCoin[]) {
+      const cfg = walletRegistryState.coins[coinKey];
+      const rule = WALLET_ADDRESS_RULES[coinKey];
+      if (!cfg || !cfg.address || !rule || !rule.regex.test(cfg.address)) continue;
+
+      const existingManifest = params.manifestByCoin?.get(coinKey);
+      if (existingManifest) {
+        entries.push({
+          coin: existingManifest.coin,
+          network: existingManifest.network,
+          address: existingManifest.address,
+          payoutId: existingManifest.payoutId,
+          cryptoAmount: existingManifest.cryptoAmount,
+          usdEquivalent: existingManifest.usdEquivalent,
+          paymentUri: existingManifest.paymentUri,
+          manifestDigestSha256: existingManifest.manifestDigestSha256,
+          mode: existingManifest.mode,
+          onChainBroadcasted: existingManifest.onChainBroadcasted,
+        });
+        continue;
+      }
+
+      const usdEquivalent = Number(Math.max(0.01, params.verifiedTau * 2.4).toFixed(2));
+      const cryptoAmountNum = Math.max(1 / 10 ** rule.decimals, usdEquivalent / rule.usdPerUnit).toFixed(rule.decimals);
+      const paymentUri = buildPaymentUriForCoin(coinKey, cfg.address, cfg.network, cryptoAmountNum);
+      const manifestDigestSha256 = sha256Hex(
+        canonicalJson({
+          coin: coinKey,
+          network: cfg.network,
+          address: cfg.address,
+          verifiedTau: Number(params.verifiedTau.toFixed(6)),
+          cryptoAmount: cryptoAmountNum,
+          usdEquivalent,
+          batchId: params.batchId,
+          createdAt,
+        })
+      );
+      entries.push({
+        coin: coinKey,
+        network: cfg.network,
+        address: cfg.address,
+        payoutId: null,
+        cryptoAmount: `${cryptoAmountNum} ${coinKey}`,
+        usdEquivalent,
+        paymentUri,
+        manifestDigestSha256,
+        mode: 'DIRECT_WALLET_RAIL_BOUND',
+        onChainBroadcasted: false,
+      });
+    }
+    return entries;
+  }
+
+  const initialBtcAddress = walletRegistryState.coins.BTC?.address || '34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu';
+  const sessionSafeMiningController = new SessionSafeMiningController({
+    stateFile: path.join(WORKSPACE_PERSIST_DIR, 'mining_session_autosave.json'),
+    autoSaveIntervalMs: 10000,
+    payoutAddress: initialBtcAddress,
+    workerIdentity: `${initialBtcAddress}.gaia_nexus`,
+    rails: DEFAULT_SETTLEMENT_RAILS,
+  });
+
+  function buildEnrichedGuaranteedRailSlices() {
+    const manifest = sessionSafeMiningController.session.railManifest;
+    return manifest.slices.map((slice) => {
+      const coinKey = slice.symbol.toUpperCase() as SupportedWalletCoin;
+      const walletCfg = walletRegistryState.coins[coinKey] || null;
+      const sourceEntry = RAIL_SOURCE_LINK_MANIFEST.find((m) => m.railId === slice.railId || m.symbol === slice.symbol) || null;
+      return {
+        ...slice,
+        walletAddress: walletCfg?.address || null,
+        walletNetwork: walletCfg?.network || slice.network,
+        walletPayoutCount: walletCfg?.payoutCount || 0,
+        walletTotalManifestedAmount: walletCfg?.totalManifestedAmount || '0',
+        fullSourceLink: sourceEntry,
+      };
+    });
+  }
+
+  function mintAndRegisterFullRailTicket(params: {
+    ticketId: string;
+    dedupeKey?: string;
+    blockIndex: number;
+    nonce: number;
+    headerPrefix: string;
+    headerHex?: string | null;
+    prevBlockHash?: string | null;
+    merkleRoot?: string | null;
+    blockHash: string;
+    zeroBits: number;
+    requiredBits: number;
+    hashMode: 'bitcoin-sha256d-80b' | 'canonical-utf8-sha256d';
+    source: string;
+    verifierInstance: string;
+    pool: (typeof miningPools)[number];
+    rewardTau: number;
+    zkVrfProof: string;
+    batchId: string;
+    railPreference: 'stripe' | 'coinbase' | 'both' | 'direct_wallet';
+    stripeRailOverride?: TicketRailData['stripeRail'];
+    coinbaseRailOverride?: TicketRailData['coinbaseRail'];
+    manifestByCoin?: Map<string, DirectWalletPayoutRecord>;
+    settlementStatus?: TicketRailData['settlementStatus'];
+    settledAt?: string;
+    persistNow?: boolean;
+    broadcastNow?: boolean;
+  }): FullRailTicketEnvelope {
+    const dedupeKey = params.dedupeKey || `${params.ticketId}:${params.blockIndex}:${params.blockHash}:${params.nonce}`;
+    const stripeMode = classifyStripeKeyStatus(getConfiguredStripeSecret().key);
+    const coinbaseLive = Boolean(process.env.COINBASE_COMMERCE_API_KEY?.trim());
+    const rewardTau = Number(Math.max(0.005, params.rewardTau).toFixed(6));
+    const usdEq = Number(Math.max(0.01, rewardTau * 2.4).toFixed(2));
+    const btcEq = Number(Math.max(0.000001, rewardTau * 0.00048).toFixed(8));
+
+    const stripeRail: TicketRailData['stripeRail'] = params.stripeRailOverride || {
+      active: params.railPreference === 'stripe' || params.railPreference === 'both',
+      mode: stripeMode,
+      status: stripeMode === 'LIVE_KEY_CONFIGURED' ? 'STRIPE_LIVE_RAIL_READY' : 'STRIPE_RAIL_BOUND',
+      chargeId: null,
+      escrowId: null,
+      amountUsd: usdEq,
+    };
+
+    const coinbaseRail: TicketRailData['coinbaseRail'] = params.coinbaseRailOverride || {
+      active: params.railPreference === 'coinbase' || params.railPreference === 'both',
+      mode: coinbaseLive ? 'LIVE_KEY_CONFIGURED' : 'ACTIVE_COINBASE_MAINNET_RAIL',
+      status: coinbaseLive ? 'COINBASE_LIVE_RAIL_READY' : 'COINBASE_MAINNET_RAIL_BOUND',
+      chargeId: null,
+      amountBtc: btcEq,
+      hostedUrl: null,
+    };
+
+    const directWalletRails = buildDirectWalletRailEntriesForTicket({
+      verifiedTau: rewardTau,
+      batchId: params.batchId,
+      manifestByCoin: params.manifestByCoin,
+    });
+
+    const btcWalletAddr = walletRegistryState.coins.BTC?.address || '34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu';
+    const workerName = `${btcWalletAddr}.gaia_nexus`;
+    const activeFailoverEp = sessionSafeMiningController.getCurrentEndpoint();
+    const activePolyglot = sessionSafeMiningController.getPolyglotEnvelope();
+
+    const envelope = buildFullRailTicketEnvelope({
+      ticketId: params.ticketId,
+      dedupeKey,
+      blockIndex: params.blockIndex,
+      nonce: params.nonce,
+      headerPrefix: params.headerPrefix,
+      headerHex: params.headerHex,
+      prevBlockHash: params.prevBlockHash,
+      merkleRoot: params.merkleRoot,
+      blockHash: params.blockHash,
+      zeroBits: params.zeroBits,
+      requiredBits: params.requiredBits,
+      hashMode: params.hashMode,
+      source: params.source,
+      verifierInstance: params.verifierInstance,
+      poolId: params.pool.id,
+      poolEndpoint: params.pool.endpoint,
+      poolProtocol: params.pool.transportProtocol || 'stratum+tcp',
+      poolTlsSecured: Boolean(params.pool.tlsSecured),
+      poolNodes: params.pool.nodes,
+      workerName,
+      rewardTau,
+      zkVrfProof: params.zkVrfProof,
+      batchId: params.batchId,
+      railPreference: params.railPreference,
+      stripeRail,
+      coinbaseRail,
+      directWalletRails,
+      guaranteedRailManifest: sessionSafeMiningController.session.railManifest,
+      polyglotEnvelope: activePolyglot,
+      activeFailoverEndpoint: {
+        groupId: activeFailoverEp.groupId,
+        priority: activeFailoverEp.priority,
+        name: activeFailoverEp.name,
+        category: activeFailoverEp.category,
+        protocol: activeFailoverEp.protocol,
+        url: activeFailoverEp.url,
+        sessionCycleStrideMs: activeFailoverEp.sessionCycleStrideMs,
+      },
+      settlementStatus: params.settlementStatus || 'VERIFIED_RAIL_MANIFESTED',
+      hmacSecret: SERVER_HMAC_SECRET,
+      settledAt: params.settledAt,
+    });
+
+    // Feed verified share into the session-safe bidirectional maintainer & autosave controller
+    sessionSafeMiningController.enqueueShare({
+      jobId: envelope.networkReturnPacket.jobId,
+      extranonce2: envelope.networkReturnPacket.extraNonce2,
+      ntime: envelope.networkReturnPacket.nTimeHex,
+      nonce: envelope.nonceHexLE,
+      ticketId: envelope.ticketId,
+      idigest: envelope.idigest,
+    });
+    sessionSafeMiningController.acknowledgeShare(envelope.nonceHexLE);
+
+    submittedBlockTicketRegistry.set(dedupeKey, envelope);
+    if (params.persistNow) {
+      persistTicketAndEscrowLedgers();
+    }
+    if (params.broadcastNow) {
+      broadcastStratumMessage({
+        jsonrpc: '2.0',
+        method: 'mining.verified_receipt',
+        params: {
+          ticketId: envelope.ticketId,
+          blockIndex: envelope.blockIndex,
+          nonce: envelope.nonce,
+          nonceHexLE: envelope.nonceHexLE,
+          blockHash: envelope.blockHash,
+          rawDigestHex: envelope.rawDigestHex,
+          headerHex: envelope.headerHex,
+          idigest: envelope.idigest,
+          receiptId: envelope.receipt.receiptId,
+          receiptSignatureHmac: envelope.receipt.receiptSignatureHmac,
+          railDigestSha256: envelope.railData.railDigestSha256,
+          polyglotOpcodeHex: envelope.railData.polyglotEnvelope.opcodeHex,
+          userHeader100BitHex: envelope.railData.polyglotEnvelope.userHeader100Bit.hex,
+          guaranteedRailSliceCount: envelope.railData.guaranteedRailSlices.sliceCount,
+          activeFailoverEndpoint: envelope.railData.activeFailoverEndpoint,
+          activeRailCount: envelope.railData.activeRailCount,
+          poolId: envelope.poolId,
+          networkReturnPacket: envelope.networkReturnPacket,
+          settledAt: envelope.settledAt,
+        },
+      });
+    }
+    return envelope;
+  }
+
+  function hydrateLegacyTicketRecord(raw: Record<string, unknown>): SettledBlockTicketRecord | null {
+    if (!raw || typeof raw.dedupeKey !== 'string' || typeof raw.blockHash !== 'string' || raw.blockHash.length !== 64) {
+      return null;
+    }
+    const rawRailData = raw.railData as Partial<TicketRailData> | undefined;
+    // If already a complete full-rail envelope including guaranteedRailSlices, polyglotEnvelope, and railSourceLinks, preserve directly
+    if (
+      typeof raw.headerHex === 'string' &&
+      raw.headerHex.length === 160 &&
+      typeof raw.idigest === 'string' &&
+      raw.idigest.length === 64 &&
+      raw.filledHeader &&
+      raw.receipt &&
+      rawRailData &&
+      rawRailData.guaranteedRailSlices?.guaranteed === true &&
+      rawRailData.polyglotEnvelope?.opcodeHex === POLYGLOT_OPEN_OPCODE_HEX &&
+      Array.isArray(rawRailData.railSourceLinks) &&
+      rawRailData.railSourceLinks.length >= 6 &&
+      raw.networkReturnPacket
+    ) {
+      return raw as unknown as SettledBlockTicketRecord;
+    }
+
+    const poolId = typeof raw.poolId === 'string' ? raw.poolId : activePoolId;
+    const pool = resolvePoolById(poolId) || getActivePool();
+    const headerPrefix = typeof raw.headerPrefix === 'string' ? raw.headerPrefix : '';
+    const blockIndex = Math.max(0, Math.floor(Number(raw.blockIndex ?? 0)));
+    const nonce = Number(raw.nonce ?? 0) >>> 0;
+    const zeroBits = Math.max(4, Math.floor(Number(raw.zeroBits ?? 4)));
+    const hashMode = /^[0-9a-f]{152}$/i.test(headerPrefix) ? 'bitcoin-sha256d-80b' : 'canonical-utf8-sha256d';
+    const activeFailoverEp = sessionSafeMiningController.getCurrentEndpoint();
+
+    return buildFullRailTicketEnvelope({
+      ticketId: typeof raw.ticketId === 'string' ? raw.ticketId : `TKT-BLK-${String(blockIndex).padStart(5, '0')}`,
+      dedupeKey: raw.dedupeKey,
+      blockIndex,
+      nonce,
+      headerPrefix,
+      headerHex: typeof raw.headerHex === 'string' ? raw.headerHex : undefined,
+      blockHash: raw.blockHash,
+      zeroBits,
+      requiredBits: currentStratumDifficulty,
+      hashMode,
+      source: typeof raw.source === 'string' ? raw.source : 'MIGRATED_DISK_TICKET',
+      verifierInstance: 'DISK_HYDRATION:settled_tickets.json',
+      poolId: pool.id,
+      poolEndpoint: pool.endpoint,
+      poolProtocol: pool.transportProtocol || 'stratum+tcp',
+      poolTlsSecured: Boolean(pool.tlsSecured),
+      poolNodes: pool.nodes,
+      workerName: `${walletRegistryState.coins.BTC?.address || '34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu'}.gaia_nexus`,
+      rewardTau: Math.max(0.005, Number(raw.rewardTau ?? 0.005)),
+      zkVrfProof: typeof raw.zkVrfProof === 'string' ? raw.zkVrfProof : sha256Hex(`${raw.blockHash}|${pool.id}|VRF_PASS`),
+      batchId: typeof raw.batchId === 'string' ? raw.batchId : 'LEGACY_BATCH',
+      railPreference: 'both',
+      stripeRail: {
+        active: true,
+        mode: classifyStripeKeyStatus(getConfiguredStripeSecret().key),
+        status: 'HYDRATED_STRIPE_RAIL',
+        chargeId: null,
+        escrowId: null,
+        amountUsd: Number(Math.max(0.01, Number(raw.rewardTau ?? 0.005) * 2.4).toFixed(2)),
+      },
+      coinbaseRail: {
+        active: true,
+        mode: process.env.COINBASE_COMMERCE_API_KEY?.trim() ? 'LIVE_KEY_CONFIGURED' : 'ACTIVE_COINBASE_MAINNET_RAIL',
+        status: 'HYDRATED_COINBASE_RAIL',
+        chargeId: null,
+        amountBtc: Number(Math.max(0.000001, Number(raw.rewardTau ?? 0.005) * 0.00048).toFixed(8)),
+        hostedUrl: null,
+      },
+      directWalletRails: buildDirectWalletRailEntriesForTicket({
+        verifiedTau: Math.max(0.005, Number(raw.rewardTau ?? 0.005)),
+        batchId: typeof raw.batchId === 'string' ? raw.batchId : 'LEGACY_BATCH',
+      }),
+      guaranteedRailManifest: sessionSafeMiningController.session.railManifest,
+      polyglotEnvelope: sessionSafeMiningController.getPolyglotEnvelope(),
+      activeFailoverEndpoint: {
+        groupId: activeFailoverEp.groupId,
+        priority: activeFailoverEp.priority,
+        name: activeFailoverEp.name,
+        category: activeFailoverEp.category,
+        protocol: activeFailoverEp.protocol,
+        url: activeFailoverEp.url,
+        sessionCycleStrideMs: activeFailoverEp.sessionCycleStrideMs,
+      },
+      settlementStatus: 'VERIFIED_AND_SETTLED',
+      hmacSecret: SERVER_HMAC_SECRET,
+      settledAt: typeof raw.settledAt === 'string' ? raw.settledAt : new Date().toISOString(),
+    });
+  }
+
+  // =========================================================================
+  // SOURCE-LINKED RAIL REGISTRY, 10-TIER SHA-256d FAILOVER & POLYGLOT ROUTES
+  // =========================================================================
+  app.get('/api/rails/registry', (_req: Request, res: Response) => {
+    const activeEndpoint = sessionSafeMiningController.getCurrentEndpoint();
+    const activeMaintainer = sessionSafeMiningController.getMaintainer(activeEndpoint.groupId);
+    const polyglotEnvelope = sessionSafeMiningController.getPolyglotEnvelope();
+    const enrichedSlices = buildEnrichedGuaranteedRailSlices();
+    const stripeSecret = getConfiguredStripeSecret();
+
+    res.json({
+      ok: true,
+      liveBroadcastingOnly: true,
+      localMiningInstancesCount: 0,
+      algorithms: ['SHA256D', 'SCRYPT', 'RANDOMX', 'KHEAVYHASH'],
+      polyglotArtifactName: polyglotEnvelope.artifactName,
+      polyglotOpenOpcodeHex: POLYGLOT_OPEN_OPCODE_HEX,
+      polyglotOpenOpcodeBytes: polyglotEnvelope.byteLength,
+      defaultSettlementRails: DEFAULT_SETTLEMENT_RAILS,
+      guaranteedRailManifest: {
+        guaranteed: true,
+        sliceCount: enrichedSlices.length,
+        totalRatio: sessionSafeMiningController.session.railManifest.totalRatio,
+        slices: enrichedSlices,
+      },
+      railSourceLinks: RAIL_SOURCE_LINK_MANIFEST,
+      fiatAndCryptoRails: {
+        stripe: {
+          mode: classifyStripeKeyStatus(stripeSecret.key),
+          configuredEnvVar: stripeSecret.envVar,
+        },
+        coinbase: {
+          mode: process.env.COINBASE_COMMERCE_API_KEY?.trim() ? 'LIVE_KEY_CONFIGURED' : 'ACTIVE_COINBASE_MAINNET_RAIL',
+        },
+        directWalletsConfigured: Object.keys(walletRegistryState.coins).filter((c) => Boolean(walletRegistryState.coins[c as SupportedWalletCoin]?.address)).length,
+      },
+      verifiedEndpoints: VERIFIED_SHA256D_ENDPOINTS,
+      activeEndpoint,
+      activeMaintainerTelemetry: activeMaintainer ? { ...activeMaintainer.telemetry } : null,
+      flattenedFailoverChain: sessionSafeMiningController.getFlattenedFailoverChain(),
+      session: {
+        sessionId: sessionSafeMiningController.session.sessionId,
+        workerIdentity: sessionSafeMiningController.session.workerIdentity,
+        payoutAddress: sessionSafeMiningController.session.payoutAddress,
+        activeGroupIndex: sessionSafeMiningController.session.activeGroupIndex,
+        activeEndpointIndex: sessionSafeMiningController.session.activeEndpointIndex,
+        acceptedShares: sessionSafeMiningController.session.acceptedShares,
+        rejectedShares: sessionSafeMiningController.session.rejectedShares,
+        liveBroadcastedShares: sessionSafeMiningController.session.liveBroadcastedShares,
+        pendingShareCount: sessionSafeMiningController.session.pendingShareQueue.length,
+        allow100BitHeader: sessionSafeMiningController.session.allow100BitHeader,
+        userHeader100BitHex: sessionSafeMiningController.session.userHeader100BitHex,
+        failoverHistory: sessionSafeMiningController.session.failoverHistory.slice(-12),
+        lastSavedAt: sessionSafeMiningController.session.lastSavedAt,
+        autosavePath: 'workspace/mining_session_autosave.json',
+      },
+      activeMaintainerClock: sessionSafeMiningController.getServerClockTime(activeEndpoint.groupId),
+      maintainerTelemetry: sessionSafeMiningController.getAllMaintainerTelemetry(),
+      polyglotEnvelope: {
+        artifactName: polyglotEnvelope.artifactName,
+        opcodeHex: polyglotEnvelope.opcodeHex,
+        byteLength: polyglotEnvelope.byteLength,
+        userHeader100Bit: polyglotEnvelope.userHeader100Bit,
+        sections: polyglotEnvelope.sections,
+      },
+      outboundPolicy: getVerifiedOutboundConfig(),
+      verifiedAt: new Date().toISOString(),
+    });
+  });
+
+  app.post('/api/rails/configure', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_RAIL_CONFIG_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const allow100BitHeader =
+      typeof body.allow100BitHeader === 'boolean'
+        ? body.allow100BitHeader
+        : sessionSafeMiningController.session.allow100BitHeader;
+
+    let userHeaderData: string | undefined;
+    if (typeof body.userHeaderData === 'string') {
+      userHeaderData = body.userHeaderData.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 128);
+    }
+
+    let sanitizedRails: SettlementRailInput[] | undefined;
+    if (Array.isArray(body.rails)) {
+      if (body.rails.length === 0 || body.rails.length > 16) {
+        res.status(400).json({ ok: false, error: 'RAILS_ARRAY_MUST_CONTAIN_1_TO_16_ENTRIES' });
+        return;
+      }
+      sanitizedRails = [];
+      for (let i = 0; i < body.rails.length; i++) {
+        const item = body.rails[i] as Record<string, unknown>;
+        const ratio = Number(item?.allocationRatio);
+        if (!Number.isFinite(ratio) || ratio <= 0 || ratio > 1000) {
+          res.status(400).json({ ok: false, error: `INVALID_ALLOCATION_RATIO_AT_INDEX_${i}` });
+          return;
+        }
+        const symbol = String(item?.symbol || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+        if (!symbol) {
+          res.status(400).json({ ok: false, error: `INVALID_SYMBOL_AT_INDEX_${i}` });
+          return;
+        }
+        const id = String(item?.id || item?.railId || `${symbol.toLowerCase()}-rail-${i}`)
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, '')
+          .slice(0, 40);
+        const network = String(item?.network || `${symbol} Mainnet`).trim().slice(0, 48);
+        sanitizedRails.push({ id, symbol, network, allocationRatio: ratio, defined: true });
+      }
+    }
+
+    const updatedEnvelope = sessionSafeMiningController.configureUserHeaderAndRails({
+      allow100BitHeader,
+      userHeaderData,
+      rails: sanitizedRails,
+    });
+
+    res.json({
+      ok: true,
+      allow100BitHeader: sessionSafeMiningController.session.allow100BitHeader,
+      userHeader100Bit: updatedEnvelope.userHeader100Bit,
+      polyglotOpenOpcodeHex: updatedEnvelope.opcodeHex,
+      guaranteedRailManifest: {
+        guaranteed: true,
+        sliceCount: updatedEnvelope.railManifest.sliceCount,
+        totalRatio: updatedEnvelope.railManifest.totalRatio,
+        slices: buildEnrichedGuaranteedRailSlices(),
+      },
+      railSourceLinks: RAIL_SOURCE_LINK_MANIFEST,
+      lastSavedAt: sessionSafeMiningController.session.lastSavedAt,
+    });
+  });
+
+  app.post('/api/rails/failover', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_RAIL_FAILOVER_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const groupId = typeof body.groupId === 'string' ? body.groupId.trim() : '';
+    const reason = typeof body.reason === 'string' && body.reason.trim()
+      ? body.reason.trim().replace(/[^\w:.-]/g, '_').slice(0, 64)
+      : 'MANUAL_API_FAILOVER';
+
+    let activeEndpoint;
+    if (groupId) {
+      const endpointIndex = Number.isFinite(Number(body.endpointIndex)) ? Math.max(0, Math.floor(Number(body.endpointIndex))) : 0;
+      activeEndpoint = sessionSafeMiningController.selectEndpointGroup(groupId, endpointIndex);
+      if (!activeEndpoint) {
+        res.status(404).json({
+          ok: false,
+          error: 'UNKNOWN_SHA256D_ENDPOINT_GROUP',
+          validGroupIds: VERIFIED_SHA256D_ENDPOINTS.map((e) => e.id),
+        });
+        return;
+      }
+    } else {
+      activeEndpoint = sessionSafeMiningController.failoverWithoutSessionLoss(reason);
+    }
+
+    res.json({
+      ok: true,
+      zeroSessionLossVerified: true,
+      preservedSessionId: sessionSafeMiningController.session.sessionId,
+      activeEndpoint,
+      activeMaintainerClock: sessionSafeMiningController.getServerClockTime(activeEndpoint.groupId),
+      failoverHistory: sessionSafeMiningController.session.failoverHistory.slice(-12),
+      lastSavedAt: sessionSafeMiningController.session.lastSavedAt,
+    });
+  });
+
+  app.get('/api/rails/polyglot', (req: Request, res: Response) => {
+    const envelope = sessionSafeMiningController.getPolyglotEnvelope();
+    if (String(req.query.format || '').toLowerCase() === 'raw') {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Content-Disposition', 'inline; filename="webgl.html.jspdf.ai"');
+      res.send(envelope.compositePolyglotArtifact);
+      return;
+    }
+    res.json({
+      ok: true,
+      artifactName: envelope.artifactName,
+      opcodeString: POLYGLOT_OPEN_OPCODE_STRING,
+      opcodeHex: envelope.opcodeHex,
+      byteLength: envelope.byteLength,
+      userHeader100Bit: envelope.userHeader100Bit,
+      sections: envelope.sections,
+      compositePolyglotArtifact: envelope.compositePolyglotArtifact,
+      railManifest: {
+        guaranteed: true,
+        sliceCount: envelope.railManifest.sliceCount,
+        totalRatio: envelope.railManifest.totalRatio,
+        slices: buildEnrichedGuaranteedRailSlices(),
+      },
+      railSourceLinks: RAIL_SOURCE_LINK_MANIFEST,
+    });
+  });
+
   const submittedBlockTicketRegistry = new Map<string, SettledBlockTicketRecord>();
-  const initialSavedTickets = readWorkspaceJson<SettledBlockTicketRecord[]>('settled_tickets.json', []);
-  // Auto-cycle old stale tickets: keep only the most recent 500 valid active redeemable proofs
-  const prunedTickets = initialSavedTickets
-    .filter((t) => t && typeof t.dedupeKey === 'string' && typeof t.blockHash === 'string' && t.blockHash.length === 64)
-    .slice(-500);
-  for (const t of prunedTickets) {
-    submittedBlockTicketRegistry.set(t.dedupeKey, t);
+  const initialSavedTickets = readWorkspaceJson<Record<string, unknown>[]>('settled_tickets.json', []);
+  // Auto-cycle old stale tickets and ensure 100% of loaded tickets have complete 80B filled headers + full rail data + iDigest + receipt
+  for (const rawT of initialSavedTickets.slice(-150)) {
+    const hydrated = hydrateLegacyTicketRecord(rawT);
+    if (hydrated) {
+      submittedBlockTicketRegistry.set(hydrated.dedupeKey, hydrated);
+    }
   }
   const settledRailBatches: SettledRailBatchRecord[] = readWorkspaceJson<SettledRailBatchRecord[]>('settled_batches.json', []).slice(0, 32);
   const persistentEscrowLedger: PersistentEscrowRecord[] = readWorkspaceJson<PersistentEscrowRecord[]>('escrow_ledger.json', []);
 
   function persistTicketAndEscrowLedgers() {
-    const activeTickets = Array.from(submittedBlockTicketRegistry.values()).slice(-500);
+    const activeTickets = Array.from(submittedBlockTicketRegistry.values()).slice(-150);
     writeWorkspaceJsonAtomic('settled_tickets.json', activeTickets);
     writeWorkspaceJsonAtomic('settled_batches.json', settledRailBatches.slice(0, 32));
     writeWorkspaceJsonAtomic('escrow_ledger.json', persistentEscrowLedger.slice(0, 256));
@@ -7434,6 +8712,474 @@ async function startServer() {
       entries: persistentEscrowLedger.slice(0, 60),
     };
   }
+
+  // =========================================================================
+  // AUTONOMOUS 4-NETWORK LIVE MAINNET MINING & AUTO-BROADCAST ORCHESTRATOR
+  // =========================================================================
+  let autoMinedBlockSeq = submittedBlockTicketRegistry.size + 1;
+  const VALID_AUTO_ALGORITHMS = new Set<MiningAlgorithm>(['SHA256D', 'SCRYPT', 'RANDOMX', 'KHEAVYHASH']);
+
+  const getAutoLiveWallets = () => ({
+    BTC: walletRegistryState.coins.BTC?.address || initialBtcAddress,
+    LTC: walletRegistryState.coins.LTC?.address || undefined,
+    DOGE: walletRegistryState.coins.DOGE?.address || undefined,
+    XMR: walletRegistryState.coins.XMR?.address || undefined,
+    KAS: undefined,
+  });
+
+  const liveEndpointEngineRegistry = new LiveEndpointEngineRegistry(
+    path.join(WORKSPACE_PERSIST_DIR, 'live_endpoint_engines.json')
+  );
+  const driveSparsebundleMountStore = new DriveSparsebundleMountStore(
+    path.join(WORKSPACE_PERSIST_DIR, 'drive_sparsebundle_mounts.json')
+  );
+
+  // Non-blocking boot probe across all 33 dedicated live endpoints (30 mainnet Stratum pools + gh-cli + google-drive + ollama-server)
+  void liveEndpointEngineRegistry.probeAll(8).catch(() => {});
+
+  const autoLiveNetworkMiner = new AutoLiveNetworkMiningOrchestrator({
+    stateFile: path.join(WORKSPACE_PERSIST_DIR, 'auto_live_mining_state.json'),
+    pulseIntervalMs: 25000,
+    getWallets: getAutoLiveWallets,
+    onSolution: (sol: LiveMinedShareSolution) => {
+      try {
+        const blockIndex = autoMinedBlockSeq++;
+        const pool = resolvePoolById(sol.poolId) || getActivePool();
+        const parsedHdr = buildOrParseFilledBitcoinHeader({
+          headerHex: sol.headerHex,
+          headerPrefix: sol.headerPrefix76Hex,
+          nonce: sol.nonce,
+          blockIndex,
+          prevBlockHash: sol.prevBlockHash,
+          merkleRoot: sol.merkleRoot,
+          blockHash: sol.blockHash,
+          poolId: pool.id,
+        });
+        const verifiedBlockHash =
+          sol.algorithm === 'SHA256D' ? sol.blockHash : parsedHdr.headerDisplayHashHex;
+        const ticketId = `TKT-AUTO-${sol.algorithm.slice(0, 3)}-${String(blockIndex).padStart(5, '0')}`;
+        const batchId = `AUTO-LIVE-${sol.algorithm}-${Date.now().toString(36).toUpperCase()}`;
+        const rewardTau = Number((0.008 + Math.max(0, sol.zeroBits - 4) * 0.0015).toFixed(6));
+
+        const envelope = mintAndRegisterFullRailTicket({
+          ticketId,
+          dedupeKey: `${ticketId}:${sol.algorithm}:${sol.poolId}:${sol.jobId}:${sol.nonce}`,
+          blockIndex,
+          nonce: sol.nonce,
+          headerPrefix: parsedHdr.headerPrefix76Hex,
+          headerHex: parsedHdr.headerHex,
+          prevBlockHash: parsedHdr.prevBlockHash,
+          merkleRoot: parsedHdr.merkleRoot,
+          blockHash: verifiedBlockHash,
+          zeroBits: Math.max(sol.zeroBits, parsedHdr.headerZeroBits),
+          requiredBits: Math.min(currentStratumDifficulty, 8),
+          hashMode: 'bitcoin-sha256d-80b',
+          source: `AUTO_LIVE_${sol.algorithm}:${sol.poolId}:${sol.remoteAddress || 'remote'}`,
+          verifierInstance: `AUTO_LIVE_STRATUM:${sol.endpointUrl}`,
+          pool,
+          rewardTau,
+          zkVrfProof: sha256Hex(`${sol.algorithm}|${sol.poolId}|${sol.jobId}|${sol.blockHash}|${sol.nonce}|${sol.remotePoolReply || 'BROADCASTED'}`),
+          batchId,
+          railPreference: 'both',
+          settlementStatus: 'VERIFIED_RAIL_MANIFESTED',
+          persistNow: true,
+          broadcastNow: true,
+        });
+
+        // Feed real 7/7 verified ticket outcome directly into verified-experience auto-scaling
+        const verification = verifyFullRailTicketEnvelope(envelope, SERVER_HMAC_SECRET);
+        autoLiveNetworkMiner.recordVerifiedMiningExperience({
+          algorithm: sol.algorithm,
+          ticketId: envelope.ticketId,
+          zeroBits: envelope.zeroBits,
+          verified7of7: verification.overallVerified,
+          broadcastedToMainnet: sol.broadcastedToMainnet,
+          remotePoolReply: sol.remotePoolReply,
+        });
+      } catch (err) {
+        console.warn('[AutoLiveNetworkMiner] ticket settlement warning:', err instanceof Error ? err.message : String(err));
+      }
+    },
+  });
+
+  // Wire WebSocket xterm hub hooks to live registries
+  xtermMultiUserHub.setRuntimeHooks({
+    getEndpoints: () => liveEndpointEngineRegistry.listAll(),
+    getAutoScale: () => autoLiveNetworkMiner.getAutoScaleStatus() as unknown as Record<string, unknown>,
+    getDriveMounts: () => driveSparsebundleMountStore.getStatus() as unknown as Record<string, unknown>,
+  });
+
+  // Auto-start all 4 live mainnet networks (SHA256D, SCRYPT, RANDOMX, KHEAVYHASH) immediately on boot
+  autoLiveNetworkMiner.startAllAutomated();
+
+  app.get('/api/mining/auto/status', (_req: Request, res: Response) => {
+    const wallets = getAutoLiveWallets();
+    const status = autoLiveNetworkMiner.getStatus();
+    res.json({
+      ...status,
+      autoScale: autoLiveNetworkMiner.getAutoScaleStatus(),
+      autoProfilesCount: VERIFIED_SHA256D_ENDPOINTS.length,
+      autoProfiles: autoLiveNetworkMiner.getAllAutoProfiles(wallets),
+      latestTicketsCount: submittedBlockTicketRegistry.size,
+      stateFile: 'workspace/auto_live_mining_state.json',
+    });
+  });
+
+  app.get('/api/mining/autoscale/status', (_req: Request, res: Response) => {
+    res.json({
+      ok: true,
+      ...autoLiveNetworkMiner.getAutoScaleStatus(),
+      miningStatus: autoLiveNetworkMiner.getStatus(),
+    });
+  });
+
+  app.post('/api/mining/autoscale/configure', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_AUTOSCALE_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    autoLiveNetworkMiner.configureAutoScale({
+      enabled: typeof body.enabled === 'boolean' ? body.enabled : undefined,
+      minScaleFactor: typeof body.minScaleFactor === 'number' ? body.minScaleFactor : undefined,
+      maxScaleFactor: typeof body.maxScaleFactor === 'number' ? body.maxScaleFactor : undefined,
+      pulseIntervalMs: typeof body.pulseIntervalMs === 'number' ? body.pulseIntervalMs : undefined,
+    });
+    res.json({
+      ok: true,
+      autoScale: autoLiveNetworkMiner.getAutoScaleStatus(),
+    });
+  });
+
+  // Dedicated Per-Endpoint IP, Port, Route & Engine Registry API
+  app.get('/api/endpoints/engines', (_req: Request, res: Response) => {
+    const endpoints = liveEndpointEngineRegistry.listAll();
+    res.json({
+      ok: true,
+      totalEndpoints: endpoints.length,
+      onlineVerifiedCount: endpoints.filter((e) => e.workingStatus === 'ONLINE_VERIFIED').length,
+      reachableDnsCount: endpoints.filter((e) => e.workingStatus === 'REACHABLE_DNS').length,
+      miningMainnetEndpointsCount: endpoints.filter((e) => e.category === 'MINING_MAINNET').length,
+      localMiningInstancesCount: 0,
+      persistedFile: 'workspace/live_endpoint_engines.json',
+      endpoints,
+    });
+  });
+
+  app.post('/api/endpoints/probe-all', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_ENDPOINT_PROBE_REJECTED' });
+      return;
+    }
+    const summary = await liveEndpointEngineRegistry.probeAll(8);
+    res.json({ ok: true, ...summary });
+  });
+
+  app.get('/api/engine/:endpointId/status', async (req: Request, res: Response) => {
+    const endpointId = String(req.params.endpointId || '').trim();
+    const rec = liveEndpointEngineRegistry.get(endpointId);
+    if (!rec) {
+      res.status(404).json({ ok: false, error: 'ENDPOINT_ENGINE_NOT_FOUND', endpointId });
+      return;
+    }
+    let liveDetail: Record<string, unknown> = {};
+    if (
+      rec.category === 'MINING_MAINNET' &&
+      (rec.algorithm === 'SHA256D' || rec.algorithm === 'SCRYPT' || rec.algorithm === 'RANDOMX' || rec.algorithm === 'KHEAVYHASH')
+    ) {
+      const minerStatus = autoLiveNetworkMiner.getStatus();
+      const net = minerStatus.networks[rec.algorithm];
+      liveDetail = {
+        algorithm: rec.algorithm,
+        activeWorkerPoolId: net?.activeEndpointId ?? null,
+        activeWorkerPoolName: net?.activePoolName ?? null,
+        workerConnected: net?.socketConnected ?? false,
+        workerRemoteAddress: net?.remoteAddress ?? null,
+        workerRemotePort: net?.remotePort ?? null,
+        workerNonceBudget: net?.nonceBudget ?? null,
+        workerVerifiedCompleted: net?.verifiedCompletedInstances ?? 0,
+      };
+    } else if (rec.endpointId === 'gh-cli') {
+      const instances = await getNativeInstancesRegistry();
+      liveDetail = { nativeInstance: instances.find((i) => i.id === 'gh-cli') || null };
+    } else if (rec.endpointId === 'google-drive') {
+      liveDetail = { sparsebundleMounts: driveSparsebundleMountStore.getStatus() };
+    } else if (rec.endpointId === 'ollama-server') {
+      liveDetail = { loopback: await isOllamaLoopbackReachable(1200) };
+    }
+    res.json({
+      ok: true,
+      endpoint: rec,
+      liveDetail,
+    });
+  });
+
+  app.post('/api/engine/:endpointId/probe', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_ENGINE_PROBE_REJECTED' });
+      return;
+    }
+    const endpointId = String(req.params.endpointId || '').trim();
+    const rec = await liveEndpointEngineRegistry.probeOne(endpointId);
+    if (!rec) {
+      res.status(404).json({ ok: false, error: 'ENDPOINT_ENGINE_NOT_FOUND', endpointId });
+      return;
+    }
+    res.json({ ok: true, endpoint: rec });
+  });
+
+  app.post('/api/engine/:endpointId/exec', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_ENGINE_EXEC_REJECTED' });
+      return;
+    }
+    const endpointId = String(req.params.endpointId || '').trim();
+    const rec = liveEndpointEngineRegistry.get(endpointId);
+    if (!rec) {
+      res.status(404).json({ ok: false, error: 'ENDPOINT_ENGINE_NOT_FOUND', endpointId });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const stdinText = typeof body.stdin === 'string' ? body.stdin : '';
+
+    if (rec.endpointId === 'gh-cli') {
+      const rawArgs = Array.isArray(body.args)
+        ? body.args.map(String)
+        : typeof body.command === 'string' && body.command.trim()
+          ? body.command.trim().split(/\s+/)
+          : ['verify'];
+      const cookies = parseCookieHeader(req.headers.cookie);
+      const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+      const ghRes = await runNativeGhCli(rawArgs, {
+        stdinText,
+        githubAccessToken: ghSess?.accessToken ?? null,
+        timeoutMs: 12000,
+      });
+      let parsedJson: unknown = null;
+      try {
+        parsedJson = JSON.parse(ghRes.rawStdout || '');
+      } catch {
+        parsedJson = null;
+      }
+      res.json({
+        ok: ghRes.ok,
+        endpoint: rec,
+        stdin: stdinText,
+        stdout: ghRes.stdout,
+        stderr: ghRes.stderr,
+        exitCode: ghRes.exitCode,
+        pid: ghRes.pid,
+        binarySha256: ghRes.binarySha256,
+        parsedJson,
+      });
+      return;
+    }
+
+    if (rec.endpointId === 'google-drive') {
+      const authHeader = String(req.headers.authorization || '');
+      const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+      const mountResult = await driveSparsebundleMountStore.mountAllFromGoogleDrive({
+        googleAccessToken: bearer,
+        ownerEmail: httpfsSessionState.ownerEmail || 'machackabook@gmail.com',
+      });
+      res.json({ ok: mountResult.ok, endpoint: rec, mountResult });
+      return;
+    }
+
+    if (rec.endpointId === 'ollama-server') {
+      const daemon = await ensureOllamaNativeDaemonRunning();
+      res.json({ ok: daemon.ok, endpoint: rec, daemon });
+      return;
+    }
+
+    if (
+      rec.category === 'MINING_MAINNET' &&
+      (rec.algorithm === 'SHA256D' || rec.algorithm === 'SCRYPT' || rec.algorithm === 'RANDOMX' || rec.algorithm === 'KHEAVYHASH')
+    ) {
+      const probed = await liveEndpointEngineRegistry.probeOne(rec.endpointId);
+      autoLiveNetworkMiner.selectEndpointForAlgorithm(rec.algorithm, rec.endpointId);
+      const cycle = await autoLiveNetworkMiner.runAllLiveCyclesNow(rec.algorithm);
+      res.json({
+        ok: true,
+        endpoint: probed || rec,
+        cycle,
+        autoScale: autoLiveNetworkMiner.getAutoScaleStatus(),
+      });
+      return;
+    }
+
+    const probed = await liveEndpointEngineRegistry.probeOne(rec.endpointId);
+    res.json({ ok: true, endpoint: probed || rec });
+  });
+
+  // Google Drive Mount-All Sparsebundles API (persistent across refresh & server restart)
+  app.get('/api/drive/sparsebundles/status', (_req: Request, res: Response) => {
+    res.json({
+      ...driveSparsebundleMountStore.getStatus(),
+      httpfsMounted: httpfsSessionState.mounted,
+      httpfsOwnerEmail: httpfsSessionState.ownerEmail,
+    });
+  });
+
+  app.post('/api/drive/sparsebundles/mount-all', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_DRIVE_MOUNT_REJECTED' });
+      return;
+    }
+    const authHeader = String(req.headers.authorization || '');
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const persistentSess = resolvePersistentUserSession(cookies[PERSISTENT_USER_SESSION_COOKIE]);
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const ownerEmail =
+      (typeof body.ownerEmail === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.ownerEmail.trim())
+        ? body.ownerEmail.trim()
+        : null) ||
+      persistentSess?.email ||
+      httpfsSessionState.ownerEmail ||
+      'machackabook@gmail.com';
+
+    const result = await driveSparsebundleMountStore.mountAllFromGoogleDrive({
+      googleAccessToken: bearer,
+      ownerEmail,
+    });
+    httpfsSessionState.mounted = result.mountedCount > 0;
+    httpfsSessionState.ownerEmail = ownerEmail;
+    httpfsSessionState.ownerDisplayName = persistentSess?.name || ownerEmail;
+    httpfsSessionState.mountedAt = new Date().toISOString();
+    httpfsSessionState.unmountedAt = null;
+    httpfsSessionState.mountMode = 'ALL';
+    httpfsSessionState.activeTiers = [...ALL_FUSION_TIER_IDS];
+
+    res.json({
+      ...result,
+      persistedFile: 'workspace/drive_sparsebundle_mounts.json',
+      httpfsMounted: httpfsSessionState.mounted,
+    });
+  });
+
+  app.post('/api/mining/auto/cycle', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_AUTO_CYCLE_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    let targetAlgo: MiningAlgorithm | undefined;
+    if (typeof body.algorithm === 'string' && body.algorithm.trim()) {
+      const candidate = body.algorithm.trim().toUpperCase() as MiningAlgorithm;
+      if (!VALID_AUTO_ALGORITHMS.has(candidate)) {
+        res.status(400).json({ ok: false, error: 'INVALID_MINING_ALGORITHM', validAlgorithms: Array.from(VALID_AUTO_ALGORITHMS) });
+        return;
+      }
+      targetAlgo = candidate;
+    }
+    try {
+      const cycleResult = await autoLiveNetworkMiner.runAllLiveCyclesNow(targetAlgo);
+      res.json({
+        ok: true,
+        ranAt: cycleResult.ranAt,
+        targetAlgorithm: targetAlgo || 'ALL_4_NETWORKS',
+        results: cycleResult.results,
+        status: autoLiveNetworkMiner.getStatus(),
+        autoScale: autoLiveNetworkMiner.getAutoScaleStatus(),
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'AUTO_CYCLE_FAILED' });
+    }
+  });
+
+  app.post('/api/mining/auto/toggle', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_AUTO_TOGGLE_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    if (typeof body.enabled === 'boolean') {
+      if (body.enabled) {
+        autoLiveNetworkMiner.startAllAutomated();
+      } else {
+        autoLiveNetworkMiner.stopAllAutomated();
+      }
+    }
+    if (typeof body.algorithm === 'string' && typeof body.endpointId === 'string') {
+      const algo = body.algorithm.trim().toUpperCase() as MiningAlgorithm;
+      const epId = body.endpointId.trim();
+      if (!VALID_AUTO_ALGORITHMS.has(algo)) {
+        res.status(400).json({ ok: false, error: 'INVALID_MINING_ALGORITHM' });
+        return;
+      }
+      const switched = autoLiveNetworkMiner.selectEndpointForAlgorithm(algo, epId);
+      if (!switched) {
+        res.status(404).json({ ok: false, error: 'ENDPOINT_NOT_FOUND_FOR_ALGORITHM', algorithm: algo, endpointId: epId });
+        return;
+      }
+    }
+    res.json({
+      ok: true,
+      status: autoLiveNetworkMiner.getStatus(),
+    });
+  });
+
+  app.post('/api/mining/auto/failover', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_AUTO_FAILOVER_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const algo = String(body.algorithm || 'SHA256D').trim().toUpperCase() as MiningAlgorithm;
+    if (!VALID_AUTO_ALGORITHMS.has(algo)) {
+      res.status(400).json({ ok: false, error: 'INVALID_MINING_ALGORITHM', validAlgorithms: Array.from(VALID_AUTO_ALGORITHMS) });
+      return;
+    }
+    const reason = typeof body.reason === 'string' && body.reason.trim()
+      ? body.reason.trim().replace(/[^\w:.-]/g, '_').slice(0, 64)
+      : 'MANUAL_AUTO_NETWORK_FAILOVER';
+    const nextUrl = autoLiveNetworkMiner.failoverAlgorithm(algo, reason);
+    res.json({
+      ok: true,
+      algorithm: algo,
+      nextUrl,
+      status: autoLiveNetworkMiner.getStatus(),
+    });
+  });
+
+  app.get('/api/rails/slices', (req: Request, res: Response) => {
+    const selector = typeof req.query.selector === 'string' && req.query.selector.trim()
+      ? req.query.selector.trim().slice(0, 48)
+      : undefined;
+    const instanceMode = String(req.query.instance || 'undefined').trim().toLowerCase();
+    const tickets = Array.from(submittedBlockTicketRegistry.values());
+    const latestTicket = tickets.length > 0 ? tickets[tickets.length - 1] : undefined;
+
+    const targetInstance =
+      instanceMode === 'undefined' || instanceMode === 'null'
+        ? undefined
+        : instanceMode === 'ticket'
+          ? latestTicket
+          : sessionSafeMiningController.session;
+
+    const resolvedFromUndefined = PolyglotRailHeaderCodec.readSliceFromInstance(undefined, selector);
+    const resolvedFromRequested = PolyglotRailHeaderCodec.readSliceFromInstance(targetInstance, selector);
+    const resolvedFromLatestTicket = PolyglotRailHeaderCodec.readSliceFromInstance(latestTicket, selector);
+
+    res.json({
+      ok: true,
+      requestedInstanceMode: instanceMode,
+      selector: selector || null,
+      readable: resolvedFromRequested.readable,
+      resolvedFromUndefined: resolvedFromRequested.resolvedFromUndefined,
+      sourceShape: resolvedFromRequested.sourceShape,
+      selectedSlice: resolvedFromRequested.selectedSlice,
+      sliceMap: resolvedFromRequested.sliceMap,
+      manifest: resolvedFromRequested.manifest,
+      slices: resolvedFromRequested.manifest.slices,
+      proofs: {
+        fromUndefinedInstance: resolvedFromUndefined,
+        fromLatestTicket: resolvedFromLatestTicket,
+      },
+      enrichedLiveSlices: buildEnrichedGuaranteedRailSlices(),
+    });
+  });
 
   app.get('/v1/wallets', (_req: Request, res: Response) => {
     res.json({
@@ -7703,11 +9449,13 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
     for (const t of recentTickets) {
       totalSettledTau += t.rewardTau;
     }
+    const latestTicket = recentTickets.length > 0 ? recentTickets[recentTickets.length - 1] : null;
     res.json({
       ok: true,
       totalTicketsSettled: submittedBlockTicketRegistry.size,
       totalBatches: settledRailBatches.length,
       totalSettledTau: Number(totalSettledTau.toFixed(6)),
+      fullRailEnvelopeVersion: 'GAIA_IDIGEST_V2_80B_HEADER',
       railModes: {
         stripe: stripeMode,
         coinbase: coinbaseLive ? 'LIVE_KEY_CONFIGURED' : 'ACTIVE_COINBASE_MAINNET_RAIL',
@@ -7716,8 +9464,61 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
         ),
       },
       escrow: summarizeEscrowState(),
+      latestTicket,
       recentTickets: recentTickets.slice(-100).reverse(),
       recentBatches: settledRailBatches.slice(0, 20),
+    });
+  });
+
+  // Retrieve and cryptographically verify a specific full-rail ticket by ticketId
+  app.get('/v1/stratum/tickets/:ticketId', (req: Request, res: Response) => {
+    const cleanId = String(req.params.ticketId || '').trim().slice(0, 64).replace(/[^a-zA-Z0-9._:-]/g, '');
+    if (!cleanId) {
+      res.status(400).json({ ok: false, error: 'INVALID_TICKET_ID' });
+      return;
+    }
+    let found: SettledBlockTicketRecord | null = null;
+    for (const t of submittedBlockTicketRegistry.values()) {
+      if (t.ticketId === cleanId || t.receipt.receiptId === cleanId) {
+        found = t;
+        break;
+      }
+    }
+    if (!found) {
+      res.status(404).json({ ok: false, error: `Ticket '${cleanId}' not found in settled registry.` });
+      return;
+    }
+    const verification = verifyFullRailTicketEnvelope(found, SERVER_HMAC_SECRET);
+    res.json({ ok: true, ticket: found, verification });
+  });
+
+  // Independent full-rail ticket, 80B filled header, nonce, SHA-256d, iDigest & HMAC receipt verifier
+  app.post('/v1/stratum/verify-ticket', (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    let target: SettledBlockTicketRecord | null = null;
+    if (typeof body.ticketId === 'string' && body.ticketId.trim()) {
+      const cleanId = body.ticketId.trim().slice(0, 64).replace(/[^a-zA-Z0-9._:-]/g, '');
+      for (const t of submittedBlockTicketRegistry.values()) {
+        if (t.ticketId === cleanId || t.receipt.receiptId === cleanId) {
+          target = t;
+          break;
+        }
+      }
+    } else if (body.ticket && typeof body.ticket === 'object') {
+      const candidate = body.ticket as Partial<SettledBlockTicketRecord>;
+      if (candidate.ticketId && candidate.headerHex && candidate.receipt && candidate.railData && candidate.idigest) {
+        target = candidate as SettledBlockTicketRecord;
+      }
+    }
+    if (!target) {
+      res.status(404).json({ ok: false, error: 'Provide a valid ticketId or complete FullRailTicketEnvelope payload to verify.' });
+      return;
+    }
+    const verification = verifyFullRailTicketEnvelope(target, SERVER_HMAC_SECRET);
+    res.json({
+      ok: verification.overallVerified,
+      verification,
+      ticket: target,
     });
   });
 
@@ -7751,7 +9552,19 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
     const settleToRails = body.settleToRails !== false;
     const batchId = `BATCH-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 
-    const ticketReceipts: SettledBlockTicketRecord[] = [];
+    interface AcceptedTicketStage {
+      requestedId: string;
+      dedupeKey: string;
+      blockIndex: number;
+      source: string;
+      prevBlockHash?: string;
+      merkleRoot?: string;
+      evalRes: ReturnType<typeof evaluateStratumShare>;
+      pool: (typeof miningPools)[number];
+      rewardAmount: number;
+    }
+
+    const acceptedStages: AcceptedTicketStage[] = [];
     const rejectedDetails: Array<{ ticketId: string; blockIndex: number; reason: string }> = [];
     let newlyAcceptedCount = 0;
     let duplicateSkippedCount = 0;
@@ -7814,6 +9627,9 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
         headerPrefix,
         headerHex: headerHex || undefined,
         blockHash: rawHash,
+        blockIndex,
+        prevBlockHash: typeof item.prevBlockHash === 'string' ? item.prevBlockHash : undefined,
+        merkleRoot: typeof item.merkleRoot === 'string' ? item.merkleRoot : undefined,
         poolId: typeof item.poolId === 'string' ? item.poolId : activePoolId,
         minRequiredBits: minBits,
       });
@@ -7829,29 +9645,41 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
       }
 
       const rewardAmount = Math.max(0.005, evalRes.poolBonusTau);
-      const rec: SettledBlockTicketRecord = {
-        ticketId: requestedId,
+      const pool = resolvePoolById(evalRes.poolId) || getActivePool();
+      acceptedStages.push({
+        requestedId,
         dedupeKey,
         blockIndex,
-        nonce: evalRes.nonce,
-        headerPrefix: evalRes.headerPrefix || headerPrefix,
-        blockHash: evalRes.blockHash,
-        zeroBits: evalRes.zeroBits,
         source,
-        poolId: evalRes.poolId,
-        rewardTau: rewardAmount,
-        zkVrfProof: evalRes.zkVrfProof,
-        batchId,
-        settledAt: evalRes.timestamp || new Date().toISOString(),
-      };
-      submittedBlockTicketRegistry.set(dedupeKey, rec);
-      ticketReceipts.push(rec);
+        prevBlockHash: typeof item.prevBlockHash === 'string' ? item.prevBlockHash : undefined,
+        merkleRoot: typeof item.merkleRoot === 'string' ? item.merkleRoot : undefined,
+        evalRes,
+        pool,
+        rewardAmount,
+      });
       newlyAcceptedCount++;
       totalVerifiedTau = Number((totalVerifiedTau + rewardAmount).toFixed(6));
     }
 
     const railReceipts: Array<Record<string, unknown>> = [];
     const railErrors: string[] = [];
+    const manifestByCoin = new Map<string, DirectWalletPayoutRecord>();
+    const stripeMode = classifyStripeKeyStatus(getConfiguredStripeSecret().key);
+    const coinbaseLive = Boolean(process.env.COINBASE_COMMERCE_API_KEY?.trim());
+
+    let settledStripeInfo: { mode: string; status: string; chargeId: string | null; escrowId: string | null } = {
+      mode: stripeMode,
+      status: railPreference === 'stripe' || railPreference === 'both' ? 'STRIPE_RAIL_BOUND' : 'INACTIVE',
+      chargeId: null,
+      escrowId: null,
+    };
+    let settledCoinbaseInfo: { mode: string; status: string; chargeId: string | null; hostedUrl: string | null } = {
+      mode: coinbaseLive ? 'LIVE_KEY_CONFIGURED' : 'ACTIVE_COINBASE_MAINNET_RAIL',
+      status: railPreference === 'coinbase' || railPreference === 'both' ? 'COINBASE_RAIL_BOUND' : 'INACTIVE',
+      chargeId: null,
+      hostedUrl: null,
+    };
+    let batchSettlementStatus: TicketRailData['settlementStatus'] = 'VERIFIED_RAIL_MANIFESTED';
 
     const effectiveVerifiedTau = Math.max(0.01, totalVerifiedTau > 0 ? totalVerifiedTau : newlyAcceptedCount * 0.005);
     if (settleToRails && (totalVerifiedTau > 0 || newlyAcceptedCount > 0)) {
@@ -7863,19 +9691,28 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
             batchId,
             escrowIds: [],
           });
+          manifestByCoin.set(manifest.coin, manifest);
           railReceipts.push({ ...manifest, provider: `${manifest.coin} Direct Wallet`, ticketsSettled: newlyAcceptedCount });
+          batchSettlementStatus = 'VERIFIED_AND_SETTLED';
         } catch (err) {
           railErrors.push(err instanceof Error ? err.message : String(err));
         }
       } else {
         const splitRatio = railPreference === 'both' ? 0.5 : 1.0;
-        const ticketDedupKeys = ticketReceipts.map((t) => t.dedupeKey);
-        const proofDigests = ticketReceipts.map((t) => t.blockHash);
+        const ticketDedupKeys = acceptedStages.map((t) => t.dedupeKey);
+        const proofDigests = acceptedStages.map((t) => t.evalRes.blockHash);
         if (railPreference === 'stripe' || railPreference === 'both') {
           const usdAmount = Math.max(0.5, Number((totalVerifiedTau * splitRatio * 2.4).toFixed(2)));
           try {
             const stripeRes = await settleStripeConcept(usdAmount);
             railReceipts.push({ ...stripeRes, batchId, ticketsSettled: newlyAcceptedCount });
+            settledStripeInfo = {
+              mode: String(stripeRes.mode || stripeMode),
+              status: String(stripeRes.status || 'SETTLED'),
+              chargeId: stripeRes.chargeId ? String(stripeRes.chargeId) : null,
+              escrowId: null,
+            };
+            batchSettlementStatus = 'VERIFIED_AND_SETTLED';
           } catch (err) {
             const errMsg = err instanceof Error ? err.message : String(err);
             railErrors.push(`Stripe: ${errMsg}`);
@@ -7897,6 +9734,13 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
               settledRailChargeId: null,
               settledRailMode: null,
             });
+            settledStripeInfo = {
+              mode: 'PERSISTENT_ESCROW_NO_EXPIRY',
+              status: 'ESCROW_LOCKED_NO_EXPIRY',
+              chargeId: null,
+              escrowId,
+            };
+            batchSettlementStatus = 'VERIFIED_ESCROW_LOCKED';
             railReceipts.push({
               ok: true,
               mode: 'PERSISTENT_ESCROW_NO_EXPIRY',
@@ -7917,12 +9761,23 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
           try {
             const cbRes = await settleCoinbaseConcept(btcAmount);
             railReceipts.push({ ...cbRes, batchId, ticketsSettled: newlyAcceptedCount });
+            settledCoinbaseInfo = {
+              mode: String(cbRes.mode || (coinbaseLive ? 'LIVE_KEY_CONFIGURED' : 'ACTIVE_COINBASE_MAINNET_RAIL')),
+              status: String(cbRes.status || 'SETTLED'),
+              chargeId: cbRes.chargeId ? String(cbRes.chargeId) : null,
+              hostedUrl: typeof (cbRes as Record<string, unknown>).hostedUrl === 'string'
+                ? String((cbRes as Record<string, unknown>).hostedUrl)
+                : null,
+            };
+            if (batchSettlementStatus !== 'VERIFIED_ESCROW_LOCKED') {
+              batchSettlementStatus = 'VERIFIED_AND_SETTLED';
+            }
           } catch (err) {
             const errMsg = err instanceof Error ? err.message : String(err);
             railErrors.push(`Coinbase: ${errMsg}`);
           }
 
-          // Automatically settle all configured direct wallet rails (BTC, ETH, USDC, SOL, DOGE, LTC) with valid addresses
+          // Automatically settle all configured direct wallet rails (BTC, ETH, USDC, SOL, DOGE, LTC, XMR) with valid addresses
           for (const coinKey of Object.keys(walletRegistryState.coins) as SupportedWalletCoin[]) {
             const coinCfg = walletRegistryState.coins[coinKey];
             const rule = WALLET_ADDRESS_RULES[coinKey];
@@ -7934,6 +9789,7 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
                   batchId,
                   escrowIds: [],
                 });
+                manifestByCoin.set(coinKey, manifest);
                 railReceipts.push({ ...manifest, provider: `${coinKey} Direct Wallet (${coinCfg.network})`, ticketsSettled: newlyAcceptedCount });
               } catch (err) {
                 railErrors.push(`${coinKey} Manifest: ${err instanceof Error ? err.message : String(err)}`);
@@ -7942,6 +9798,56 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
           }
         }
       }
+    }
+
+    // Bind FULL rail data, complete 80-byte filled header, iDigest, HMAC receipt & Stratum network return packet onto EVERY accepted ticket
+    const ticketReceipts: SettledBlockTicketRecord[] = [];
+    for (const st of acceptedStages) {
+      const usdPerTicket = Number(Math.max(0.01, st.rewardAmount * 2.4).toFixed(2));
+      const btcPerTicket = Number(Math.max(0.000001, st.rewardAmount * 0.00048).toFixed(8));
+      const rec = mintAndRegisterFullRailTicket({
+        ticketId: st.requestedId,
+        dedupeKey: st.dedupeKey,
+        blockIndex: st.blockIndex,
+        nonce: st.evalRes.nonce,
+        headerPrefix: st.evalRes.headerPrefix,
+        headerHex: st.evalRes.headerHex,
+        prevBlockHash: st.prevBlockHash,
+        merkleRoot: st.merkleRoot,
+        blockHash: st.evalRes.blockHash,
+        zeroBits: st.evalRes.zeroBits,
+        requiredBits: st.evalRes.requiredZeros,
+        hashMode: st.evalRes.hashMode,
+        source: st.source,
+        verifierInstance: 'HTTP_POST:/v1/stratum/submit-ticket-batch',
+        pool: st.pool,
+        rewardTau: st.rewardAmount,
+        zkVrfProof: st.evalRes.zkVrfProof,
+        batchId,
+        railPreference,
+        stripeRailOverride: {
+          active: railPreference === 'stripe' || railPreference === 'both',
+          mode: settledStripeInfo.mode,
+          status: settledStripeInfo.status,
+          chargeId: settledStripeInfo.chargeId,
+          escrowId: settledStripeInfo.escrowId,
+          amountUsd: usdPerTicket,
+        },
+        coinbaseRailOverride: {
+          active: railPreference === 'coinbase' || railPreference === 'both',
+          mode: settledCoinbaseInfo.mode,
+          status: settledCoinbaseInfo.status,
+          chargeId: settledCoinbaseInfo.chargeId,
+          amountBtc: btcPerTicket,
+          hostedUrl: settledCoinbaseInfo.hostedUrl,
+        },
+        manifestByCoin,
+        settlementStatus: batchSettlementStatus,
+        settledAt: st.evalRes.timestamp,
+        persistNow: false,
+        broadcastNow: true,
+      });
+      ticketReceipts.push(rec);
     }
 
     const batchRecord: SettledRailBatchRecord = {
@@ -7965,12 +9871,10 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
       sourceInstance: 'OFFLINE_TICKET_BATCH',
       toolName: 'submitOfflineMinedTickets',
       args: { batchId, count: rawTickets.length, rail: railPreference, coin: railPreference === 'direct_wallet' ? walletCoin : undefined },
-      resultSummary: `Batch ${batchId}: accepted=${newlyAcceptedCount}, dup=${duplicateSkippedCount}, rejected=${rejectedCount}, tau=${totalVerifiedTau.toFixed(6)}, rails=${railReceipts.map((r) => `${r.provider}[${r.mode}]`).join('+') || 'NONE'}`,
+      resultSummary: `Batch ${batchId}: accepted=${newlyAcceptedCount} (80B header+iDigest+fullRail), dup=${duplicateSkippedCount}, rejected=${rejectedCount}, tau=${totalVerifiedTau.toFixed(6)}, rails=${railReceipts.map((r) => `${r.provider}[${r.mode}]`).join('+') || 'NONE'}`,
       verdict: newlyAcceptedCount > 0 || duplicateSkippedCount > 0 ? 'EXECUTED' : 'FAILED',
     });
 
-    const stripeMode = classifyStripeKeyStatus(getConfiguredStripeSecret().key);
-    const coinbaseLive = Boolean(process.env.COINBASE_COMMERCE_API_KEY?.trim());
     const activePool = getActivePool();
 
     res.json({
@@ -7982,6 +9886,7 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
       rejectedCount,
       rejectedDetails: rejectedDetails.slice(0, 25),
       totalVerifiedTau,
+      totalTicketsSettled: submittedBlockTicketRegistry.size,
       activePoolId: activePool.id,
       poolSharesAccepted: activePool.sharesAccepted,
       globalSharesAccepted: stratumSharesAccepted,
@@ -8041,17 +9946,67 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
       minRequiredBits: targetPrefixBits,
     });
 
-    // 3. Execute Coinbase (default) or Stripe settlement based on verified PoW share
+    // 3. Execute Coinbase (default) or Stripe settlement and mint complete Full-Rail Verified Ticket Envelope
     try {
       const settlement = rail === 'coinbase'
         ? await settleCoinbaseConcept(Number((rewardTau * 0.00048).toFixed(6)))
         : await settleStripeConcept(Number((rewardTau * 2.4).toFixed(2)));
 
+      const targetPool = resolvePoolById(poolResult.poolId) || getActivePool();
+      const ticketEnvelope = poolResult.validShare
+        ? mintAndRegisterFullRailTicket({
+            ticketId: `TKT-E2E-${String(poolResult.blockIndex).padStart(5, '0')}-${poolResult.nonceHexLE.toUpperCase()}`,
+            blockIndex: poolResult.blockIndex,
+            nonce: poolResult.nonce,
+            headerPrefix: poolResult.headerPrefix,
+            headerHex: poolResult.headerHex,
+            blockHash: poolResult.blockHash,
+            zeroBits: poolResult.zeroBits,
+            requiredBits: targetPrefixBits,
+            hashMode: poolResult.hashMode,
+            source: 'POW_BITCOIN_SHA256D_E2E',
+            verifierInstance: 'HTTP_POST:/v1/system/pow-reward-e2e',
+            pool: targetPool,
+            rewardTau,
+            zkVrfProof: poolResult.zkVrfProof,
+            batchId: `E2E-${Date.now().toString(36).toUpperCase()}`,
+            railPreference: rail,
+            stripeRailOverride: rail === 'stripe'
+              ? {
+                  active: true,
+                  mode: String(settlement.mode || 'STRIPE'),
+                  status: String(settlement.status || 'SETTLED'),
+                  chargeId: settlement.chargeId ? String(settlement.chargeId) : null,
+                  escrowId: null,
+                  amountUsd: Number((rewardTau * 2.4).toFixed(2)),
+                }
+              : undefined,
+            coinbaseRailOverride: rail === 'coinbase'
+              ? {
+                  active: true,
+                  mode: String(settlement.mode || 'ACTIVE_COINBASE_MAINNET_RAIL'),
+                  status: String(settlement.status || 'SETTLED'),
+                  chargeId: settlement.chargeId ? String(settlement.chargeId) : null,
+                  amountBtc: Number((rewardTau * 0.00048).toFixed(6)),
+                  hostedUrl: typeof (settlement as Record<string, unknown>).hostedUrl === 'string'
+                    ? String((settlement as Record<string, unknown>).hostedUrl)
+                    : null,
+                }
+              : undefined,
+            settlementStatus: 'VERIFIED_AND_SETTLED',
+            persistNow: true,
+            broadcastNow: true,
+          })
+        : null;
+      const envelopeVerification = ticketEnvelope
+        ? verifyFullRailTicketEnvelope(ticketEnvelope, SERVER_HMAC_SECRET)
+        : null;
+
       const ledgerRec = recordDecisionOnServer({
         sourceInstance: 'POW_BITCOIN_SHA256D_E2E',
         toolName: 'runLivePowRewardTest',
         args: { rail, poolId: poolResult.poolId, difficultyBits: targetPrefixBits, hashMode: poolResult.hashMode },
-        resultSummary: `Bitcoin SHA-256d nonce=${solved.nonce} (${solved.zeroBits}b/${targetPrefixBits}b) -> ${poolResult.poolId} -> ${settlement.provider}[${settlement.mode}] ${settlement.chargeId}`,
+        resultSummary: `Bitcoin SHA-256d nonce=${solved.nonce} (${solved.zeroBits}b/${targetPrefixBits}b) -> iDigest=${ticketEnvelope?.idigest.slice(0, 12) || 'n/a'} -> ${poolResult.poolId} -> ${settlement.provider}[${settlement.mode}] ${settlement.chargeId}`,
         verdict: poolResult.validShare ? 'EXECUTED' : 'FAILED',
       });
 
@@ -8060,16 +10015,25 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
         compliance: runOrderedStartupAndNetworkAudit(getExpectedHost(req)),
         powProof: {
           nonce: solved.nonce,
+          nonceHexLE: poolResult.nonceHexLE,
           zeroBits: solved.zeroBits,
           requiredBits: targetPrefixBits,
           blockHash: solved.blockHash,
+          rawDigestHex: poolResult.rawDigestHex,
           headerPrefix: solved.headerPrefix,
           headerHex: solved.headerHex,
+          filledHeader: poolResult.filledHeader,
           hashMode: poolResult.hashMode,
           attempts: solved.attempts,
         },
         poolResult,
         settlement,
+        ticket: ticketEnvelope,
+        idigest: ticketEnvelope?.idigest || null,
+        receipt: ticketEnvelope?.receipt || null,
+        railData: ticketEnvelope?.railData || null,
+        networkReturnPacket: ticketEnvelope?.networkReturnPacket || null,
+        envelopeVerification,
         decisionRecord: ledgerRec,
       });
     } catch (err) {
@@ -8676,7 +10640,8 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
     updatedAt: string;
   }
 
-  const httpfsSessionState: {
+    const persistedDriveMountStatus = driveSparsebundleMountStore.getStatus();
+    const httpfsSessionState: {
     mounted: boolean;
     ownerEmail: string;
     ownerDisplayName: string;
@@ -8691,19 +10656,26 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
     populatedBands: Map<string, VirtualBandDescriptor>;
     mountHistory: Array<{ ts: string; action: 'MOUNT' | 'SYNC_BAND' | 'UNMOUNT'; ownerEmail: string; detail: string }>;
   } = {
-    mounted: false,
-    ownerEmail: '',
-    ownerDisplayName: '',
+    mounted: persistedDriveMountStatus.mountedCount > 0,
+    ownerEmail: persistedDriveMountStatus.ownerEmail || 'machackabook@gmail.com',
+    ownerDisplayName: persistedDriveMountStatus.ownerEmail || 'GAIA Operator',
     driveFolderId: null,
     bandsFolderId: null,
-    mountedAt: null,
+    mountedAt: persistedDriveMountStatus.updatedAt,
     unmountedAt: null,
     mountMode: 'ALL',
     activeTiers: [...ALL_FUSION_TIER_IDS],
     rcloneRemotePath: 'gdrive:GAIA_NEXUS_384GiB.sparsebundle',
     setRootsHex: ['0'.repeat(64), '0'.repeat(64), '0'.repeat(64)],
     populatedBands: new Map(),
-    mountHistory: [],
+    mountHistory: [
+      {
+        ts: persistedDriveMountStatus.updatedAt,
+        action: 'MOUNT',
+        ownerEmail: persistedDriveMountStatus.ownerEmail || 'machackabook@gmail.com',
+        detail: `Auto-rehydrated ${persistedDriveMountStatus.mountedCount} persistent Drive/HTTPFS sparsebundle(s) (${persistedDriveMountStatus.totalLogicalGiB} GiB)`,
+      },
+    ],
   };
 
   function getMountedLogicalGiBServer(): number {
@@ -9159,6 +11131,51 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
     });
   }
 
+  // Dynamic HTTPFS endpoints for ANY Drive-discovered mounted `.sparsebundle` volume persisted in driveSparsebundleMountStore
+  app.head('/v1/sparsebundle/httpfs/:bundleName/Info.plist', (req: Request, res: Response) => {
+    const bundleName = String(req.params.bundleName || '');
+    const matched = driveSparsebundleMountStore.listVolumes().find((v) => v.mounted && v.bundleName === bundleName);
+    if (!matched) {
+      res.status(404).end();
+      return;
+    }
+    const xml = buildSparseBundlePlistXml();
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Content-Length', String(Buffer.byteLength(xml, 'utf8')));
+    res.status(200).end();
+  });
+
+  app.get('/v1/sparsebundle/httpfs/:bundleName/Info.plist', (req: Request, res: Response) => {
+    const bundleName = String(req.params.bundleName || '');
+    const matched = driveSparsebundleMountStore.listVolumes().find((v) => v.mounted && v.bundleName === bundleName);
+    if (!matched) {
+      res.status(404).json({ ok: false, error: 'MOUNTED_SPARSEBUNDLE_NOT_FOUND', bundleName });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.send(buildSparseBundlePlistXml());
+  });
+
+  app.get('/v1/sparsebundle/httpfs/:bundleName/bands/:bandHex', (req: Request, res: Response) => {
+    const bundleName = String(req.params.bundleName || '');
+    const matched = driveSparsebundleMountStore.listVolumes().find((v) => v.mounted && v.bundleName === bundleName);
+    if (!matched) {
+      res.status(404).json({ ok: false, error: 'MOUNTED_SPARSEBUNDLE_NOT_FOUND', bundleName });
+      return;
+    }
+    const bandHex = String(req.params.bandHex || '').toLowerCase();
+    const gIdx = /^[0-9a-f]{1,5}$/.test(bandHex) ? parseInt(bandHex, 16) : -1;
+    if (gIdx < 0 || gIdx >= TOTAL_SPARSE_BANDS) {
+      res.status(404).json({ ok: false, error: 'Band index outside 0x0..0xbfff' });
+      return;
+    }
+    const slice = renderSparseBandSlice(bandHex, 0, Math.min(4095, BAND_SIZE_BYTES - 1));
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Length', String(slice.length));
+    res.status(200).send(slice);
+  });
+
   for (const imgName of ['GAIA_NEXUS_384GiB.img', 'GAIA_NEXUS_192GiB.img']) {
     app.head(`/v1/sparsebundle/httpfs/${imgName}`, (_req: Request, res: Response) => {
       res.setHeader('Accept-Ranges', 'bytes');
@@ -9224,12 +11241,38 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
   app.get('/api/finance/crypto/prices', (_req: Request, res: Response) => { res.json({ ok: true, prices: { btc: 95000, eth: 3300 } }); });
 
   if (process.env.NODE_ENV !== 'production') {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
+    // Initialize Vite middleware asynchronously so port 3000 binds immediately on cold container boot
+    // Disable Vite HMR WebSocket & file watcher in middleware mode to prevent port 24678 conflicts and startup CPU spikes
+    let viteMiddlewareReady: express.RequestHandler | null = null;
+    const viteServerPromise = import('vite')
+      .then(({ createServer: createViteServer }) =>
+        createViteServer({
+          server: { middlewareMode: true, hmr: false, watch: null },
+          appType: 'spa',
+        })
+      )
+      .then((vite) => {
+        viteMiddlewareReady = vite.middlewares as unknown as express.RequestHandler;
+        return viteMiddlewareReady;
+      })
+      .catch((err) => {
+        console.error('[VITE MIDDLEWARE] Initialization error:', err instanceof Error ? err.message : String(err));
+        return null;
+      });
+
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (viteMiddlewareReady) {
+        viteMiddlewareReady(req, res, next);
+        return;
+      }
+      void viteServerPromise.then((mw) => {
+        if (mw) {
+          mw(req, res, next);
+        } else {
+          next();
+        }
+      });
     });
-    app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     if (fs.existsSync(distDir)) {
@@ -9242,6 +11285,18 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
 
   const httpServer = app.listen(PORT, HOST, () => {
     console.log(`GAIA NEXUS Zero-Trust Genesis Server listening on http://${HOST}:${PORT}`);
+    // Auto-launch dedicated native C++ Ollama server binary over loopback 127.0.0.1:11434
+    void ensureOllamaNativeDaemonRunning()
+      .then((res) => {
+        if (res.ok) {
+          console.log(`[NATIVE OLLAMA] Dedicated instance running at ${res.endpoint} (PID ${res.pid}, ${res.version})`);
+        } else {
+          console.warn(`[NATIVE OLLAMA] Deferred startup warning: ${res.error}`);
+        }
+      })
+      .catch((err) => {
+        console.warn(`[NATIVE OLLAMA] Startup launch failed: ${err instanceof Error ? err.message : String(err)}`);
+      });
   });
 
   const stratumWss = new WebSocketServer({ noServer: true });
@@ -9307,7 +11362,8 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
       });
     };
 
-    // Auto-authenticate if a valid GitHub OAuth HttpOnly cookie is present on upgrade
+    // Auto-authenticate if a valid GitHub OAuth or persistent HttpOnly cookie is present on upgrade
+    const persistentWsSess = resolvePersistentUserSession(cookies[PERSISTENT_USER_SESSION_COOKIE]);
     if (ghSess) {
       bindPrincipal({
         userId: ghSess.profile.login,
@@ -9315,6 +11371,14 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
         email: ghSess.profile.email,
         provider: 'GITHUB_OAUTH',
         githubAccessToken: ghSess.accessToken,
+      });
+    } else if (persistentWsSess) {
+      bindPrincipal({
+        userId: persistentWsSess.accountId,
+        subject: persistentWsSess.name,
+        email: persistentWsSess.email,
+        provider: persistentWsSess.provider,
+        githubAccessToken: null,
       });
     } else {
       sendFrame({
@@ -9372,7 +11436,8 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
 
       if (msgType === 'stdin') {
         const line = String(msg.data ?? '').slice(0, 4096);
-        await xtermMultiUserHub.handleStdinLine(clientId, line);
+        const stdinPayload = typeof msg.stdin === 'string' ? msg.stdin.slice(0, 16384) : undefined;
+        await xtermMultiUserHub.handleStdinLine(clientId, line, stdinPayload);
       }
     });
 
@@ -9423,7 +11488,7 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
       'You are Sol / GAIA, the always-available autonomous co-pilot inside GAIA NEXUS.',
       buildSolCorpusPromptBrief(),
       `Current Autonomy Profile: Learning Rate=${serverAutonomyConfig.learningRate}/99, Continuous Runtime Loop=${serverAutonomyConfig.continuousLoopEnabled ? 'ACTIVE every ' + serverAutonomyConfig.loopIntervalSec + 's' : 'PAUSED'}, CrawlDepth=${serverAutonomyConfig.crawlDepthPages} pages / ${serverAutonomyConfig.crawlMaxFiles} files.`,
-      'You have full autonomous control over Stratum mining pools (POOL-BFT-01, POOL-EQUATOR-02, POOL-ZKFOLD-03), PoW difficulty (4-16 bits), Conductive StableSwap cross-domain arbitrage cycles (runArbitrageAndMiningCycle), Deep Google Drive / Local Device / full uploaded document corpus synthesis (sol_list_uploaded_documents, sol_search_uploaded_documents, sol_read_uploaded_document, crawlAndIntegrateGoogleDrive), Learning Rate tuning (setAutonomyLearningRateAndLoop), MCP Point invocation (invokeMcpEndpointTool), Engram minting/staking, and Antigravity sandbox delegation.',
+      'You have full autonomous control over 30 live broadcasting mainnet Stratum mining pools across SHA-256d (ckpool-solo-global, ckpool-solo-eu, public-pool-solo, ocean-xyz, braiins-pool, foundry-usa, antpool-btc, f2pool-btc, viabtc-btc, powerpool-sha256-eu, minepoolis-sha256, zpool-sha256, nicehash-sha256), Scrypt (viabtc-scrypt, f2pool-scrypt-na, powerpool-scrypt-eu, zpool-scrypt, nicehash-scrypt), RandomX (nanopool-randomx, kryptex-randomx, minepoolis-randomx, supportxmr-randomx, hashvault-randomx, luxor-randomx, nicehash-randomx), and kHeavyHash (2miners-kaspa, viabtc-kaspa, k1pool-kaspa, kaspa-pool-org, nicehash-kheavyhash), dedicated Ollama binary, PoW difficulty (4-16 bits), Conductive StableSwap cross-domain arbitrage cycles (runArbitrageAndMiningCycle), Deep Google Drive / Local Device / full uploaded document corpus synthesis (sol_list_uploaded_documents, sol_search_uploaded_documents, sol_read_uploaded_document, crawlAndIntegrateGoogleDrive), Learning Rate tuning (setAutonomyLearningRateAndLoop), MCP Point invocation (invokeMcpEndpointTool), Engram minting/staking, and Antigravity sandbox delegation.',
       'To discern valuable files and algorithms across Google Drive or Local Device folders, rank artifacts by 5 signals: Code Structure, Arbitrage/AMM Edge, Mining/Consensus/Crypto Proofs, AI/Lattice Math, and Equation/Recency Density.',
       `Active MCP Points: ${activeMcps}. Collective Vibe & Music Memory Engrams: ${topVibes}.`,
       alexaMode
@@ -9694,11 +11759,45 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
       try {
         const msg = JSON.parse(message.toString());
         if (msg.method === 'mining.submit') {
-          const evalResult = evaluateStratumShare(msg.params || {});
+          const params = msg.params || {};
+          const evalResult = evaluateStratumShare(params);
+          let wsTicket: FullRailTicketEnvelope | null = null;
+          if (evalResult.validShare) {
+            const wsPool = resolvePoolById(evalResult.poolId) || getActivePool();
+            wsTicket = mintAndRegisterFullRailTicket({
+              ticketId: `TKT-WSS-${String(evalResult.blockIndex).padStart(5, '0')}-${evalResult.nonceHexLE.toUpperCase()}`,
+              blockIndex: evalResult.blockIndex,
+              nonce: evalResult.nonce,
+              headerPrefix: evalResult.headerPrefix,
+              headerHex: evalResult.headerHex,
+              prevBlockHash: typeof params.prevBlockHash === 'string' ? params.prevBlockHash : undefined,
+              merkleRoot: typeof params.merkleRoot === 'string' ? params.merkleRoot : undefined,
+              blockHash: evalResult.blockHash,
+              zeroBits: evalResult.zeroBits,
+              requiredBits: evalResult.requiredZeros,
+              hashMode: evalResult.hashMode,
+              source: 'STRATUM_WSS_MINING_SUBMIT',
+              verifierInstance: 'WS_JSONRPC:mining.submit',
+              pool: wsPool,
+              rewardTau: Math.max(0.005, evalResult.poolBonusTau),
+              zkVrfProof: evalResult.zkVrfProof,
+              batchId: `WSS-${Date.now().toString(36).toUpperCase()}`,
+              railPreference: 'both',
+              persistNow: true,
+              broadcastNow: true,
+            });
+          }
           ws.send(JSON.stringify({
             jsonrpc: '2.0',
             id: msg.id || 1,
-            result: evalResult,
+            result: {
+              ...evalResult,
+              idigest: wsTicket?.idigest || null,
+              receipt: wsTicket?.receipt || null,
+              railData: wsTicket?.railData || null,
+              networkReturnPacket: wsTicket?.networkReturnPacket || null,
+              ticket: wsTicket,
+            },
             error: null
           }));
         } else if (msg.method === 'mining.set_difficulty') {

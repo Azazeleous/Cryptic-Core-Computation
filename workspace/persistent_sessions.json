@@ -1,0 +1,24 @@
+{
+  "schema": "gaia.persistent-user-sessions/v1",
+  "updatedAt": "2026-12-28T21:22:00.564Z",
+  "sessions": [
+    {
+      "sessionId": "ps_b7154999282315a7",
+      "tokenSha256": "251dd73e071e0bf1e45356299b62d2bb50eaa39dfd1f9f38ab7e75ac404a7056",
+      "accountId": "acct_ed3518ef632c7856",
+      "name": "Brandon Demeiso Hamilton",
+      "email": null,
+      "githubLogin": null,
+      "provider": "PASSCODE",
+      "avatarUrl": null,
+      "verifiedViaHttps": false,
+      "scopes": [
+        "full-system",
+        "xterm-multiuser"
+      ],
+      "createdAt": "2026-12-28T21:22:00.563Z",
+      "lastSeenAt": "2026-12-28T21:22:00.563Z",
+      "expiresAt": "2027-01-27T21:22:00.563Z"
+    }
+  ]
+}

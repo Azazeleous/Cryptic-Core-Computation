@@ -530,3 +530,164 @@ export async function verifyGoogleHttpsEndpoints(accessToken?: string | null): P
     clearTimeout(timer);
   }
 }
+
+// ============================================================================
+// Persistent Disk-Backed User Login Session Store (Survives Refresh & Restart)
+// ============================================================================
+// Security invariant: ONLY SHA-256 digests of opaque session tokens and non-secret
+// verified user profile metadata are written to `workspace/persistent_sessions.json` (0600).
+// Plaintext OAuth access tokens and raw session tokens are NEVER written to disk.
+
+export const PERSISTENT_USER_SESSION_COOKIE = 'gaia_persistent_uid';
+const PERSISTENT_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const PERSISTENT_SESSIONS_FILE = path.resolve(process.cwd(), 'workspace', 'persistent_sessions.json');
+
+export interface PersistentUserSessionRecord {
+  sessionId: string;
+  tokenSha256: string;
+  accountId: string;
+  name: string;
+  email: string | null;
+  githubLogin: string | null;
+  provider: AccountAuthProvider;
+  avatarUrl: string | null;
+  verifiedViaHttps: boolean;
+  scopes: string[];
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+}
+
+interface PersistentSessionsDiskFile {
+  schema: 'gaia.persistent-user-sessions/v1';
+  updatedAt: string;
+  sessions: PersistentUserSessionRecord[];
+}
+
+function loadPersistentSessionsFromDisk(): Map<string, PersistentUserSessionRecord> {
+  const map = new Map<string, PersistentUserSessionRecord>();
+  try {
+    if (!fs.existsSync(PERSISTENT_SESSIONS_FILE)) return map;
+    const raw = fs.readFileSync(PERSISTENT_SESSIONS_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<PersistentSessionsDiskFile>;
+    const now = Date.now();
+    if (Array.isArray(parsed.sessions)) {
+      for (const s of parsed.sessions) {
+        if (!s || typeof s.tokenSha256 !== 'string' || typeof s.accountId !== 'string') continue;
+        if (Date.parse(s.expiresAt) <= now) continue;
+        map.set(s.tokenSha256, s);
+      }
+    }
+  } catch {
+    // start clean if file unreadable
+  }
+  return map;
+}
+
+const persistentSessionsMap = loadPersistentSessionsFromDisk();
+
+function savePersistentSessionsToDisk(): void {
+  try {
+    const dir = path.dirname(PERSISTENT_SESSIONS_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const now = Date.now();
+    const active: PersistentUserSessionRecord[] = [];
+    for (const [k, s] of persistentSessionsMap.entries()) {
+      if (Date.parse(s.expiresAt) <= now) {
+        persistentSessionsMap.delete(k);
+      } else {
+        active.push(s);
+      }
+    }
+    const payload: PersistentSessionsDiskFile = {
+      schema: 'gaia.persistent-user-sessions/v1',
+      updatedAt: new Date().toISOString(),
+      sessions: active.slice(-200),
+    };
+    const tmp = `${PERSISTENT_SESSIONS_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(payload, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, PERSISTENT_SESSIONS_FILE);
+    try { fs.chmodSync(PERSISTENT_SESSIONS_FILE, 0o600); } catch {}
+  } catch {
+    // non-fatal
+  }
+}
+
+export function createPersistentUserSession(account: {
+  accountId: string;
+  name: string;
+  email?: string | null;
+  githubLogin?: string | null;
+  provider: AccountAuthProvider;
+  avatarUrl?: string | null;
+  verifiedViaHttps?: boolean;
+  scopes?: string[];
+}): { rawSessionToken: string; record: PersistentUserSessionRecord } {
+  const rawSessionToken = crypto.randomBytes(32).toString('hex');
+  const tokenSha256 = sha256Hex(rawSessionToken);
+  const nowIso = new Date().toISOString();
+  const expiresIso = new Date(Date.now() + PERSISTENT_SESSION_TTL_MS).toISOString();
+  const record: PersistentUserSessionRecord = {
+    sessionId: `ps_${crypto.randomBytes(8).toString('hex')}`,
+    tokenSha256,
+    accountId: account.accountId,
+    name: account.name,
+    email: account.email ?? null,
+    githubLogin: account.githubLogin ?? null,
+    provider: account.provider,
+    avatarUrl: account.avatarUrl ?? null,
+    verifiedViaHttps: Boolean(account.verifiedViaHttps),
+    scopes: Array.isArray(account.scopes) ? account.scopes.slice(0, 24) : [],
+    createdAt: nowIso,
+    lastSeenAt: nowIso,
+    expiresAt: expiresIso,
+  };
+  persistentSessionsMap.set(tokenSha256, record);
+  savePersistentSessionsToDisk();
+  return { rawSessionToken, record };
+}
+
+export function resolvePersistentUserSession(rawSessionToken: string | undefined): PersistentUserSessionRecord | null {
+  if (!rawSessionToken || rawSessionToken.length < 32 || rawSessionToken.length > 256) return null;
+  const candidateDigest = sha256Hex(rawSessionToken.trim());
+  const rec = persistentSessionsMap.get(candidateDigest);
+  if (!rec) return null;
+  if (Date.parse(rec.expiresAt) <= Date.now()) {
+    persistentSessionsMap.delete(candidateDigest);
+    savePersistentSessionsToDisk();
+    return null;
+  }
+  const a = Buffer.from(rec.tokenSha256, 'hex');
+  const b = Buffer.from(candidateDigest, 'hex');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  rec.lastSeenAt = new Date().toISOString();
+  return rec;
+}
+
+export function revokePersistentUserSession(rawSessionToken: string | undefined): boolean {
+  if (!rawSessionToken) return false;
+  const digest = sha256Hex(rawSessionToken.trim());
+  const deleted = persistentSessionsMap.delete(digest);
+  if (deleted) savePersistentSessionsToDisk();
+  return deleted;
+}
+
+export function listActivePersistentSessions(): Array<Omit<PersistentUserSessionRecord, 'tokenSha256'>> {
+  const now = Date.now();
+  const out: Array<Omit<PersistentUserSessionRecord, 'tokenSha256'>> = [];
+  for (const s of persistentSessionsMap.values()) {
+    if (Date.parse(s.expiresAt) > now) {
+      const { tokenSha256: _hidden, ...pub } = s;
+      out.push(pub);
+    }
+  }
+  return out;
+}
+
+export function buildPersistentSessionCookieHeader(rawSessionToken: string, clear = false): string {
+  if (clear) {
+    return `${PERSISTENT_USER_SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0`;
+  }
+  return `${PERSISTENT_USER_SESSION_COOKIE}=${encodeURIComponent(rawSessionToken)}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${Math.floor(PERSISTENT_SESSION_TTL_MS / 1000)}`;
+}
+

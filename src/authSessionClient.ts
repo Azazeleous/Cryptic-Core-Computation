@@ -48,9 +48,81 @@ class GaiaAuthSessionManager {
     return tok ? { ...extra, Authorization: `Bearer ${tok}` } : { ...extra };
   }
 
+  public async persistCurrentSession(extra?: {
+    googleAccessToken?: string;
+    email?: string | null;
+    name?: string | null;
+    accountId?: string;
+  }): Promise<void> {
+    try {
+      const res = await fetch('/api/auth/session/persist', {
+        method: 'POST',
+        credentials: 'include',
+        headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          ...(extra?.googleAccessToken ? { googleAccessToken: extra.googleAccessToken } : {}),
+          ...(extra?.email ? { email: extra.email } : {}),
+          ...(extra?.name ? { name: extra.name } : {}),
+          ...(extra?.accountId ? { accountId: extra.accountId } : {}),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        aiSessionToken?: string;
+        aiSessionExpiresAt?: number;
+      };
+      if (res.ok && data.ok && data.aiSessionToken) {
+        this.token = data.aiSessionToken;
+        if (data.aiSessionExpiresAt) {
+          this.state.expiresAt = data.aiSessionExpiresAt;
+        }
+      }
+    } catch {
+      // non-fatal; existing in-memory token remains active
+    }
+  }
+
   public async refreshStatus(): Promise<GaiaAuthState> {
     try {
+      // 1. First restore any persistent HttpOnly cookie session surviving browser refresh or server restart
+      const persistRes = await fetch('/api/auth/session/status', {
+        credentials: 'include',
+      });
+      const persistData = (await persistRes.json()) as {
+        ok?: boolean;
+        authenticated?: boolean;
+        aiSessionToken?: string;
+        aiSessionExpiresAt?: number;
+        session?: {
+          subject?: string;
+          email?: string | null;
+          provider?: string;
+        } | null;
+      };
+      if (persistRes.ok && persistData.ok && persistData.authenticated && persistData.aiSessionToken && persistData.session) {
+        this.token = persistData.aiSessionToken;
+        const prov = persistData.session.provider;
+        const mappedMethod: GaiaAuthState['authMethod'] =
+          prov === 'GITHUB_OAUTH'
+            ? 'GITHUB_OAUTH'
+            : prov === 'GOOGLE_OAUTH' || prov === 'FIREBASE_GOOGLE'
+              ? 'GOOGLE_OAUTH'
+              : 'OPERATOR_PREVIEW';
+        this.state = {
+          authenticated: true,
+          subject: persistData.session.subject || persistData.session.email || 'Operator',
+          email: persistData.session.email ?? null,
+          authMethod: mappedMethod,
+          expiresAt: persistData.aiSessionExpiresAt || Date.now() + 12 * 3600 * 1000,
+          passcodeRequired: false,
+          lastError: null,
+        };
+        this.emit();
+        return this.getState();
+      }
+
       const res = await fetch('/v1/auth/status', {
+        credentials: 'include',
         headers: this.getAuthHeaders(),
       });
       const data = (await res.json()) as {
@@ -107,6 +179,7 @@ class GaiaAuthSessionManager {
       expiresAt: data.expiresAt || Date.now() + 12 * 3600 * 1000,
       lastError: null,
     };
+    void this.persistCurrentSession({ name: this.state.subject });
     this.emit();
     return this.getState();
   }
@@ -153,6 +226,7 @@ class GaiaAuthSessionManager {
       expiresAt: data.expiresAt || Date.now() + 24 * 3600 * 1000,
       lastError: null,
     };
+    void this.persistCurrentSession({ name: this.state.subject, email: this.state.email });
     this.emit();
     return this.getState();
   }
@@ -160,6 +234,7 @@ class GaiaAuthSessionManager {
   public async authenticateWithGoogleToken(accessToken: string): Promise<GaiaAuthState> {
     const res = await fetch('/v1/auth/session', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode: 'google_oauth', accessToken }),
     });
@@ -187,6 +262,7 @@ class GaiaAuthSessionManager {
       expiresAt: data.expiresAt || Date.now() + 12 * 3600 * 1000,
       lastError: null,
     };
+    void this.persistCurrentSession({ googleAccessToken: accessToken, email: this.state.email, name: this.state.subject });
     this.emit();
     return this.getState();
   }
@@ -198,6 +274,7 @@ class GaiaAuthSessionManager {
   }> {
     const res = await fetch('/api/accounts/google/verify', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ accessToken }),
     });
@@ -321,6 +398,9 @@ class GaiaAuthSessionManager {
       expiresAt: null,
       lastError: reason,
     };
+    if (reason !== 'Session expired' && typeof fetch === 'function') {
+      void fetch('/api/auth/session/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    }
     this.emit();
   }
 }

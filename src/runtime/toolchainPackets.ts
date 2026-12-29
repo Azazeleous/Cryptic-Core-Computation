@@ -39,6 +39,11 @@ import {
 
 const execFileAsync = promisify(execFile);
 
+import {
+  ensureOllamaNativeDaemonRunning,
+  runNativeBtcSoloMiner,
+} from './nativeBinaryLauncher.ts';
+
 export type ToolchainPacketId = 'gh' | 'gauth' | 'node' | 'git' | 'npm' | 'agy' | 'ollama';
 
 export interface ToolchainPacketDescriptor {
@@ -281,18 +286,18 @@ export async function inspectAllToolchainPackets(): Promise<ToolchainPacketDescr
     },
     {
       id: 'ollama',
-      name: 'Ollama Local Bridge',
-      mode: 'LOCAL_ENDPOINT_BRIDGE',
-      available: ollamaProbe.reachable,
-      version: ollamaProbe.reachable ? `daemon ${ollamaProbe.version}` : `${OLLAMA_PACKET_VERSION} (daemon offline)`,
-      binaryPath: `${OLLAMA_BASE_URL} (loopback REST bridge)`,
-      sourceFile: 'src/runtime/toolchainPackets.ts',
-      sourceSha256: toolchainSrcSha,
-      binarySha256: null,
-      commands: ['ollama --version', 'ollama list', 'ollama ps', 'ollama show <model>'],
+      name: 'Ollama Dedicated Native Binary',
+      mode: 'HOST_BINARY_BRIDGE',
+      available: ollamaProbe.reachable || fs.existsSync(path.join(process.cwd(), 'native', 'bin', 'ollama-server')),
+      version: ollamaProbe.reachable ? `daemon ${ollamaProbe.version}` : `${OLLAMA_PACKET_VERSION} (native binary ready)`,
+      binaryPath: path.join(process.cwd(), 'native', 'bin', 'ollama-server'),
+      sourceFile: 'native/src/ollama_server.cpp',
+      sourceSha256: cachedSha256(path.join(process.cwd(), 'native', 'src', 'ollama_server.cpp')) || toolchainSrcSha,
+      binarySha256: cachedSha256(path.join(process.cwd(), 'native', 'bin', 'ollama-server')),
+      commands: ['ollama serve', 'ollama --version', 'ollama list', 'ollama ps', 'ollama show <model>'],
       note: ollamaProbe.reachable
-        ? 'Connected to live local Ollama daemon on 127.0.0.1:11434.'
-        : 'Loopback REST packet embedded; no local Ollama daemon listening on 127.0.0.1:11434.',
+        ? 'Connected to live dedicated native Ollama binary on 127.0.0.1:11434.'
+        : 'Compiled native binary ready at native/bin/ollama-server; run `ollama serve` or launch from AI Hub.',
     },
   ];
 }
@@ -581,6 +586,32 @@ export async function executeToolchainPacket(
 
   // packet === 'ollama'
   const sub = (args[0] || '--version').toLowerCase();
+  if (sub === 'serve' || sub === 'start') {
+    const launched = await ensureOllamaNativeDaemonRunning();
+    return {
+      ok: launched.ok,
+      packet: 'ollama',
+      stdout: launched.ok
+        ? [
+            `Ollama dedicated native binary running at ${launched.endpoint}`,
+            `PID: ${launched.pid ?? 'n/a'} · Version: ${launched.version ?? 'native'}`,
+            `Binary: ${launched.binaryPath} (SHA-256: ${launched.binarySha256?.slice(0, 16) ?? 'n/a'}…)`,
+          ]
+        : [],
+      stderr: launched.ok ? [] : [launched.error || 'Failed to launch native Ollama server'],
+      exitCode: launched.ok ? 0 : 1,
+    };
+  }
+  if (sub === 'btc-probe') {
+    const res = await runNativeBtcSoloMiner({ mode: 'probe' });
+    return {
+      ok: res.ok,
+      packet: 'ollama',
+      stdout: res.result ? [JSON.stringify(res.result)] : [],
+      stderr: res.ok ? [] : [res.error || 'BTC probe failed'],
+      exitCode: res.ok ? 0 : 1,
+    };
+  }
   if (sub === '--version' || sub === '-v' || sub === 'version') {
     const probe = await probeOllamaDaemon();
     if (!probe.reachable) {

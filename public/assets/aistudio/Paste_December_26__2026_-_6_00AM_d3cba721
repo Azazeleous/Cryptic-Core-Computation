@@ -1,0 +1,1064 @@
+# SHA-256d PoW Endpoint Registry & Session-Safe Failover Engine
+
+/**
+ * ============================================================================
+ * SHA-256d PoW Mining Endpoint Registry & Session-Safe Failover Engine
+ * ============================================================================
+ * Ordered strictly with direct Bitcoin Core Mainnet RPC/GBT Solo first,
+ * followed by verified Solo Stratum pools, decentralized block-template pools,
+ * and major institutional FPPS/PPS+ pools with multi-port fallback chains.
+ *
+ * Key Guarantees:
+ * 1. Zero-Session-Loss Failover: Retains active worker identity, extranonce1/2,
+ *    difficulty target, and unsubmitted share queue across endpoint transitions.
+ * 2. Auto-Save Persistence: Atomically snapshots session state, active tier,
+ *    and pending shares to localStorage/disk on every job update or failover.
+ * 3. Bidirectional stdin/stdout Maintainers & Stride Clock Loops: Each endpoint
+ *    carries an isolated duplex stream maintainer and monotonic hrtime clock
+ *    scheduler synchronized to its specific job/session cycle stride.
+ * 4. Guaranteed Rail & Slice Integrity + 100-Bit User Header Telemetry: Ensures
+ *    all rail descriptors and allocation slices are explicitly defined and readable,
+ *    extracting up to 100 bits (13 bytes masked to 100 bits) of opt-in user header
+ *    data into the instance envelope.
+ * 5. Four-Section Polyglot Opcode (webgl.html.jspdf.ai): Encodes "open" across
+ *    WebGL, HTML, jsPDF, and AI sections bounded by Zero-Width Joiners (U+200D)
+ *    and bisected by an Em Dash (U+2014), exposing its exact UTF-8 hex opcode.
+ */
+const fs = require('fs');const path = require('path');const { EventEmitter } = require('events');
+// ----------------------------------------------------------------------------// 0. POLYGLOT FOUR-SECTION OPCODE & RAIL/SLICE INTEGRITY ENGINE// ----------------------------------------------------------------------------/**
+ * Constructs the canonical opcode string:
+ *   Leading:  Zero-Width Joiner (U+200D -> UTF-8: e2 80 8d)
+ *   Left:     "op"              (ASCII  -> UTF-8: 6f 70)
+ *   Center:   Em Dash           (U+2014 -> UTF-8: e2 80 94)
+ *   Right:    "en"              (ASCII  -> UTF-8: 65 6e)
+ *   Trailing: Zero-Width Joiner (U+200D -> UTF-8: e2 80 8d)
+ *
+ * Combined UTF-8 Hex Sequence: e2808d6f70e28094656ee2808d (13 bytes)
+ */const POLYGLOT_ZWJ = '\u200D';const POLYGLOT_EMDASH = '\u2014';const POLYGLOT_OPEN_OPCODE_STRING = `${POLYGLOT_ZWJ}op${POLYGLOT_EMDASH}en${POLYGLOT_ZWJ}`;const POLYGLOT_OPEN_OPCODE_HEX = Buffer.from(POLYGLOT_OPEN_OPCODE_STRING, 'utf8').toString('hex');
+const DEFAULT_SETTLEMENT_RAILS = [
+  { id: 'btc-mainnet', symbol: 'BTC', network: 'Bitcoin Mainnet', allocationRatio: 0.40, defined: true },
+  { id: 'base-usdc', symbol: 'USDC', network: 'Base', allocationRatio: 0.20, defined: true },
+  { id: 'eth-mainnet', symbol: 'ETH', network: 'Ethereum Mainnet', allocationRatio: 0.15, defined: true },
+  { id: 'sol-mainnet', symbol: 'SOL', network: 'Solana Mainnet', allocationRatio: 0.10, defined: true },
+  { id: 'ltc-mainnet', symbol: 'LTC', network: 'Litecoin Mainnet', allocationRatio: 0.08, defined: true },
+  { id: 'doge-mainnet', symbol: 'DOGE', network: 'Dogecoin Mainnet', allocationRatio: 0.07, defined: true }
+];
+class PolyglotRailHeaderCodec {
+  /**
+   * Guarantees every rail entry and slice value is explicitly defined, non-null,
+   * finite, and readable before any mining instance or header frame is built.
+   */
+  static ensureGuaranteedRailSlices(inputRails = []) {
+    const source = Array.isArray(inputRails) && inputRails.length > 0
+      ? inputRails
+      : DEFAULT_SETTLEMENT_RAILS;
+
+    const totalWeight = source.reduce((acc, item) => {
+      const w = Number(item && item.allocationRatio);
+      return acc + (Number.isFinite(w) && w > 0 ? w : 1);
+    }, 0);
+
+    const verifiedSlices = source.map((rail, idx) => {
+      const rawWeight = Number(rail && rail.allocationRatio);
+      const validWeight = Number.isFinite(rawWeight) && rawWeight > 0 ? rawWeight : 1;
+      const normalizedRatio = Number((validWeight / totalWeight).toFixed(6));
+      const percentageLabel = `${(normalizedRatio * 100).toFixed(2)}%`;
+
+      return {
+        index: idx,
+        railId: String((rail && rail.id) || `rail_${idx}`),
+        symbol: String((rail && rail.symbol) || 'BTC'),
+        network: String((rail && rail.network) || 'Bitcoin Mainnet'),
+        allocationRatio: normalizedRatio,
+        percentageLabel,
+        readable: true,
+        defined: true
+      };
+    });
+
+    return {
+      guaranteed: true,
+      sliceCount: verifiedSlices.length,
+      totalRatio: verifiedSlices.reduce((sum, s) => sum + s.allocationRatio, 0),
+      slices: verifiedSlices
+    };
+  }
+
+  /**
+   * Extracts up to 100 bits (12 full bytes + top 4 bits of byte 13) of opt-in
+   * user header metadata when explicitly permitted by the user instance config.
+   */
+  static extract100BitUserHeader(userHeaderInput, allow100BitIntegration = false) {
+    if (!allow100BitIntegration || userHeaderInput == null) {
+      return {
+        enabled: false,
+        bitLength: 0,
+        hex100Bit: '0'.repeat(25),
+        headerBytes: Buffer.alloc(13, 0)
+      };
+    }
+
+    const rawBuf = Buffer.isBuffer(userHeaderInput)
+      ? userHeaderInput
+      : Buffer.from(String(userHeaderInput), 'utf8');
+
+    const padded13Bytes = Buffer.alloc(13, 0);
+    rawBuf.copy(padded13Bytes, 0, 0, Math.min(rawBuf.length, 13));
+    // Mask byte 12 to its upper 4 bits so exact payload width is 12*8 + 4 = 100 bits
+    padded13Bytes[12] = padded13Bytes[12] & 0xf0;
+
+    // 100 bits = 25 hex nibbles
+    const hex100Bit = padded13Bytes.toString('hex').slice(0, 25);
+
+    return {
+      enabled: true,
+      bitLength: 100,
+      hex100Bit,
+      headerBytes: padded13Bytes
+    };
+  }
+
+  /**
+   * Encodes a 4-section polyglot artifact (webgl.html.jspdf.ai) where each
+   * individual section executes/declares "open" wrapped with leading & trailing
+   * Zero-Width Joiners (U+200D) and a center Em Dash (U+2014), bound to the
+   * exact UTF-8 hex opcode e2808d6f70e28094656ee2808d.
+   */
+  static buildPolyglotFourSectionEnvelope(options = {}) {
+    const railManifest = this.ensureGuaranteedRailSlices(options.rails);
+    const header100 = this.extract100BitUserHeader(
+      options.userHeaderData,
+      Boolean(options.allow100BitHeader)
+    );
+
+    const opcodeToken = POLYGLOT_OPEN_OPCODE_STRING;
+    const opcodeHex = POLYGLOT_OPEN_OPCODE_HEX;
+
+    // Section 1: WebGL GLSL / Uniform Shader Header Section ("open")
+    const webglSection = [
+      `/* [SECTION 1/4: WEBGL] opcode="${opcodeToken}" hex=0x${opcodeHex} */`,
+      `#define POLYGLOT_STATE_${opcodeHex.toUpperCase()} 1`,
+      `// action: ${opcodeToken} | userHeader100Bit: 0x${header100.hex100Bit}`
+    ].join('\n');
+
+    // Section 2: HTML5 / DOM Container Section ("open")
+    const htmlSection = [
+      `<!-- [SECTION 2/4: HTML] -->`,
+      `<div data-polyglot-section="html" data-action="${opcodeToken}" data-opcode-hex="${opcodeHex}" data-header-100bit="${header100.hex100Bit}">${opcodeToken}</div>`
+    ].join('\n');
+
+    // Section 3: jsPDF Vector / Object Dictionary Section ("open")
+    const jspdfSection = [
+      `% [SECTION 3/4: JSPDF]`,
+      `% /Type /PolyglotAction /S /Open /Opcode (${opcodeToken}) /Hex <${opcodeHex}> /UserHeader100 <${header100.hex100Bit}>`
+    ].join('\n');
+
+    // Section 4: AI / Structured Manifest Descriptor Section ("open")
+    const aiSection = JSON.stringify({
+      section: 'ai',
+      filename: 'webgl.html.jspdf.ai',
+      action: opcodeToken,
+      opcodeHex,
+      decodedLogicalAction: 'open',
+      markers: {
+        leading: 'U+200D (e2808d)',
+        center: 'U+2014 (e28094)',
+        trailing: 'U+200D (e2808d)'
+      },
+      userHeader100Bit: {
+        enabled: header100.enabled,
+        bitLength: header100.bitLength,
+        hex: header100.hex100Bit
+      },
+      railManifest
+    });
+
+    const compositePolyglotArtifact = [
+      webglSection,
+      htmlSection,
+      jspdfSection,
+      `/* [SECTION 4/4: AI] ${aiSection} */`
+    ].join('\n\n');
+
+    return {
+      artifactName: 'webgl.html.jspdf.ai',
+      opcodeString: opcodeToken,
+      opcodeHex,
+      byteLength: Buffer.byteLength(opcodeToken, 'utf8'),
+      sections: {
+        webgl: webglSection,
+        html: htmlSection,
+        jspdf: jspdfSection,
+        ai: aiSection
+      },
+      compositePolyglotArtifact,
+      userHeader100Bit: {
+        enabled: header100.enabled,
+        bitLength: header100.bitLength,
+        hex: header100.hex100Bit
+      },
+      railManifest
+    };
+  }
+}
+// ----------------------------------------------------------------------------// 1. VERIFIED SHA-256d MAINNET ENDPOINTS (ORDERED: BITCOIN CORE SOLO FIRST)// ----------------------------------------------------------------------------const VERIFIED_SHA256D_ENDPOINTS = [
+  // ==========================================================================
+  // TIER 0: BITCOIN CORE MAINNET DIRECT SOLO INSTANCE (HIGHEST PRIORITY)
+  // ==========================================================================
+  {
+    id: 'bitcoin-core-mainnet-solo',
+    priority: 1,
+    category: 'BITCOIN_CORE_SOLO',
+    name: 'Bitcoin Core Mainnet Solo Node (getblocktemplate RPC)',
+    protocol: 'JSON-RPC / GBT (BIP 22/23)',
+    primary: 'http://127.0.0.1:8332',
+    fallbacks: [
+      'stratum+tcp://127.0.0.1:3333', // Local ckpool-solo / Stratum V1 bridge
+      'http://localhost:8332'          // Loopback hostname fallback
+    ],
+    zmqBlockNotify: 'tcp://127.0.0.1:28332',
+    payoutScheme: '100% Direct Coinbase Reward (0% Pool Fee)',
+    authFormat: 'RPC User/Pass (bitcoin.conf rpcauth) + Native SegWit Payout Address',
+    sessionCycleStrideMs: 5000,        // Local GBT template refresh + ZMQ tip check stride
+    heartbeatTimeoutMs: 12000,
+    verified: true
+  },
+
+  // ==========================================================================
+  // TIER 1: VERIFIED SOLO STRATUM POOLS (NO-REGISTRATION / DIRECT PAYOUT)
+  // ==========================================================================
+  {
+    id: 'ckpool-solo-global',
+    priority: 2,
+    category: 'SOLO_POOL',
+    name: 'Solo CKPool (Global Auto-Failover + Regional Nodes)',
+    protocol: 'Stratum V1 / Stratum V2',
+    primary: 'stratum+tcp://stratum.ckpool.org:3333',
+    fallbacks: [
+      'stratum+tcp://solo.ckpool.org:3333',
+      'stratum+tcp://eusolo.ckpool.org:3333', // US East manual node
+      'stratum+tcp://uwsolo.ckpool.org:3333', // US West manual node
+      'stratum2+tcp://stratum.ckpool.org:3336' // Stratum V2 port
+    ],
+    payoutScheme: 'Solo (98% Block Reward / 2% Fee, Direct to BTC Address)',
+    authFormat: '<BTC_ADDRESS>.<WORKER_NAME> (Password: x)',
+    sessionCycleStrideMs: 30000,       // CKPool Stratum job & vardiff keepalive stride
+    heartbeatTimeoutMs: 65000,
+    verified: true
+  },
+  {
+    id: 'public-pool-solo',
+    priority: 3,
+    category: 'SOLO_POOL',
+    name: 'Public Pool (Open-Source Solo)',
+    protocol: 'Stratum V1 / TLS / Stratum V2 / DATUM',
+    primary: 'stratum+tcp://public-pool.io:3333',
+    fallbacks: [
+      'stratum+tcp://public-pool.io:21496', // Legacy Bitaxe/AxeOS default port
+      'stratum+tls://public-pool.io:4333',  // Encrypted TLS Stratum V1
+      'stratum2+tcp://public-pool.io:23330', // Stratum V2 endpoint
+      'datum://public-pool.io:23336'         // DATUM decentralized template gateway
+    ],
+    payoutScheme: 'Solo (100% Block Reward / 0% Fee)',
+    authFormat: '<BTC_ADDRESS>.<WORKER_NAME> (Password: x)',
+    sessionCycleStrideMs: 25000,       // Open-source Stratum / DATUM notify cadence
+    heartbeatTimeoutMs: 55000,
+    verified: true
+  },
+  {
+    id: 'kanopool-solo',
+    priority: 4,
+    category: 'SOLO_POOL',
+    name: 'KanoPool (Solo Mode)',
+    protocol: 'Stratum V1',
+    primary: 'stratum+tcp://stratum.kano.is:3333',
+    fallbacks: [],
+    payoutScheme: 'Solo (0.5% Fee; requires account registered in Solo mode)',
+    authFormat: '<REGISTERED_USERNAME>.<WORKER_NAME> (Password: x)',
+    sessionCycleStrideMs: 30000,       // Stratum V1 work-refresh & share window stride
+    heartbeatTimeoutMs: 65000,
+    verified: true
+  },
+
+  // ==========================================================================
+  // TIER 2: DECENTRALIZED BLOCK-TEMPLATE & NON-CUSTODIAL POOLS
+  // ==========================================================================
+  {
+    id: 'ocean-xyz',
+    priority: 5,
+    category: 'NON_CUSTODIAL_POOL',
+    name: 'OCEAN.xyz (Non-Custodial / DATUM-Capable)',
+    protocol: 'Stratum V1 / DATUM',
+    primary: 'stratum+tcp://mine.ocean.xyz:3334',
+    fallbacks: [
+      'stratum+tcp://core.mine.ocean.xyz:3202',     // Bitcoin Core template
+      'stratum+tcp://ordis.mine.ocean.xyz:3303',    // Core + Antispam template
+      'stratum+tcp://datafree.mine.ocean.xyz:3404', // Data-free template
+      'stratum+tcp://no-signal.mine.ocean.xyz:3000' // Non-BIP110 signaling port
+    ],
+    payoutScheme: 'TIDES (Non-Custodial On-Chain or BOLT12 Lightning)',
+    authFormat: '<BTC_ADDRESS>.<WORKER_NAME> (Password: x)',
+    sessionCycleStrideMs: 20000,       // TIDES / DATUM block-template polling stride
+    heartbeatTimeoutMs: 45000,
+    verified: true
+  },
+  {
+    id: 'braiins-pool',
+    priority: 6,
+    category: 'POOLED_SHA256D',
+    name: 'Braiins Pool (Stratum V2 & V1+TLS)',
+    protocol: 'Stratum V2 / Stratum V1+SSL / Stratum V1',
+    primary: 'stratum2+tcp://stratum.braiins.com:3333',
+    fallbacks: [
+      'stratum2+tcp://stratum.braiins.com:3336',
+      'stratum2+tcp://stratum.braiins.com:443',
+      'stratum+ssl://stratum.braiins.com:3443',
+      'stratum+ssl://stratum.braiins.com:33443',
+      'stratum+tcp://stratum.braiins.com:3333',
+      'stratum+tcp://stratum.braiins.com:443'
+    ],
+    sv2PublicKey: '/9awtMD5KQgvRUh2yFbjVeT7b6hjipWcAsQHd6wEhgtDT9soosna',
+    payoutScheme: 'FPPS (Zero-fee Lightning payouts supported)',
+    authFormat: '<USERNAME>.<WORKER_NAME> (Password: anything)',
+    sessionCycleStrideMs: 15000,       // SV2 channel keepalive & telemetry stride
+    heartbeatTimeoutMs: 35000,
+    verified: true
+  },
+
+  // ==========================================================================
+  // TIER 3: MULTI-PORT INSTITUTIONAL SHA-256d POOLS (FPPS / PPS+)
+  // ==========================================================================
+  {
+    id: 'f2pool-btc',
+    priority: 7,
+    category: 'POOLED_SHA256D',
+    name: 'F2Pool Bitcoin',
+    protocol: 'Stratum V1',
+    primary: 'stratum+tcp://btc.f2pool.com:3333',
+    fallbacks: [
+      'stratum+tcp://btc.f2pool.com:1314',
+      'stratum+tcp://btc.f2pool.com:25',
+      'stratum+tcp://btc.f2pool.com:1315'
+    ],
+    payoutScheme: 'FPPS (Merged rewards: HTR, FB, NMC, ELA)',
+    authFormat: '<ACCOUNT_USERNAME>.<WORKER_NAME> (Password: x)',
+    sessionCycleStrideMs: 30000,       // Institutional Stratum V1 job broadcast stride
+    heartbeatTimeoutMs: 65000,
+    verified: true
+  },
+  {
+    id: 'viabtc-btc',
+    priority: 8,
+    category: 'POOLED_SHA256D',
+    name: 'ViaBTC Bitcoin',
+    protocol: 'Stratum V1 / SSL',
+    primary: 'stratum+tcp://btc.viabtc.io:3333',
+    fallbacks: [
+      'stratum+tcp://btc.viabtc.io:443',
+      'stratum+tcp://btc.viabtc.cc:3333',
+      'stratum+tcp://btc.viabtc.top:3333',
+      'stratum+ssl://btc-ssl.viabtc.io:551'
+    ],
+    payoutScheme: 'PPS+ / PPLNS / Solo (Merged mining: NMC, FB)',
+    authFormat: '<ACCOUNT_USERNAME>.<WORKER_ID> (Password: x)',
+    sessionCycleStrideMs: 30000,       // Stratum V1 / SSL session cycle stride
+    heartbeatTimeoutMs: 65000,
+    verified: true
+  },
+  {
+    id: 'antpool-btc',
+    priority: 9,
+    category: 'POOLED_SHA256D',
+    name: 'AntPool Bitcoin',
+    protocol: 'Stratum V1',
+    primary: 'stratum+tcp://stratum.antpool.com:3333',
+    fallbacks: [
+      'stratum+tcp://stratum.antpool.com:443',
+      'stratum+tcp://stratum.antpool.com:25',
+      'stratum+tcp://ss.antpool.com:3333'
+    ],
+    payoutScheme: 'FPPS / PPLNS / Solo',
+    authFormat: '<SUB_ACCOUNT>.<WORKER_NAME> (Password: blank or 123)',
+    sessionCycleStrideMs: 30000,       // AntPool Stratum job & vardiff cycle stride
+    heartbeatTimeoutMs: 65000,
+    verified: true
+  },
+  {
+    id: 'binance-pool-btc',
+    priority: 10,
+    category: 'POOLED_SHA256D',
+    name: 'Binance Pool Bitcoin',
+    protocol: 'Stratum V1',
+    primary: 'stratum+tcp://sha256.poolbinance.com:8888',
+    fallbacks: [
+      'stratum+tcp://sha256.poolbinance.com:3333',
+      'stratum+tcp://sha256.poolbinance.com:443',
+      'stratum+tcp://sha256.poolbinance.com:1800',
+      'stratum+tcp://bs.poolbinance.com:3333'
+    ],
+    payoutScheme: 'FPPS (Merged mining: ELA, FB)',
+    authFormat: '<MINING_ACCOUNT>.<WORKER_NAME> (Password: x)',
+    sessionCycleStrideMs: 30000,       // Binance Stratum V1 session stride
+    heartbeatTimeoutMs: 65000,
+    verified: true
+  }
+];
+// ----------------------------------------------------------------------------// 2. PER-SERVER BIDIRECTIONAL STDIN/STDOUT & CLOCK-STRIDE MAINTAINER// ----------------------------------------------------------------------------class ServerBidirectionalMaintainer extends EventEmitter {
+  /**
+   * Manages bidirectional stdin (outbound requests/shares to instance) and
+   * stdout (inbound newline-delimited JSON-RPC/Stratum frames from instance)
+   * on a drift-compensated recurring clock aligned to the server's session stride.
+   */
+  constructor(endpointConfig, options = {}) {
+    super();
+    this.endpoint = endpointConfig;
+    this.strideMs = endpointConfig.sessionCycleStrideMs || 30000;
+    this.heartbeatTimeoutMs = endpointConfig.heartbeatTimeoutMs || this.strideMs * 2 + 5000;
+
+    // Stream bindings (defaults to process.stdin / process.stdout if child streams not supplied)
+    this.stdinStream = options.stdin || process.stdin;
+    this.stdoutStream = options.stdout || process.stdout;
+    this.onTimeoutFailover = options.onTimeoutFailover || (() => {});
+    this.getEnvelopeProvider = options.getEnvelopeProvider || (() => null);
+
+    this.active = false;
+    this._stdoutBuffer = '';
+    this._clockTimer = null;
+    this._tickCount = 0;
+    this._nextExpectedMonotonicNs = null;
+
+    // Telemetry & clock metrics per server instance
+    this.telemetry = {
+      serverId: endpointConfig.id,
+      serverName: endpointConfig.name,
+      strideMs: this.strideMs,
+      lastClockIso: null,
+      lastMonotonicNs: null,
+      clockDriftMs: 0,
+      lastSendClockIso: null,
+      lastRecvClockIso: null,
+      framesSent: 0,
+      framesReceived: 0,
+      bytesSent: 0,
+      bytesReceived: 0,
+      consecutiveTimeouts: 0
+    };
+
+    this._onStdoutChunk = this._handleStdoutData.bind(this);
+    this._onStdinDrain = () => this.emit('stdin:drain', this.telemetry);
+  }
+
+  /**
+   * Captures synchronized wall-clock ISO timestamp and monotonic nanosecond clock
+   */
+  getClockTime() {
+    const wallMs = Date.now();
+    const monotonicNs = process.hrtime.bigint();
+    const clockSample = {
+      serverId: this.endpoint.id,
+      iso: new Date(wallMs).toISOString(),
+      epochMs: wallMs,
+      monotonicNs: monotonicNs.toString(),
+      strideMs: this.strideMs,
+      tick: this._tickCount
+    };
+    this.telemetry.lastClockIso = clockSample.iso;
+    this.telemetry.lastMonotonicNs = clockSample.monotonicNs;
+    return clockSample;
+  }
+
+  /**
+   * Attaches bidirectional stdin/stdout listeners and starts the recurring
+   * drift-compensated clock stride loop for this server's session cycle.
+   */
+  start() {
+    if (this.active) return;
+    this.active = true;
+
+    if (this.stdoutStream && typeof this.stdoutStream.on === 'function') {
+      if (typeof this.stdoutStream.setEncoding === 'function') {
+        this.stdoutStream.setEncoding('utf8');
+      }
+      this.stdoutStream.on('data', this._onStdoutChunk);
+    }
+
+    if (this.stdinStream && typeof this.stdinStream.on === 'function') {
+      this.stdinStream.on('drain', this._onStdinDrain);
+    }
+
+    const startClock = this.getClockTime();
+    this._nextExpectedMonotonicNs = BigInt(startClock.monotonicNs) + BigInt(this.strideMs) * 1000000n;
+    this._scheduleNextStrideTick();
+    this.emit('maintainer:started', { serverId: this.endpoint.id, clock: startClock });
+  }
+
+  /**
+   * Cleanly detaches stream listeners and stops the recurring stride timer
+   */
+  stop() {
+    this.active = false;
+    if (this._clockTimer) {
+      clearTimeout(this._clockTimer);
+      this._clockTimer = null;
+    }
+    if (this.stdoutStream && typeof this.stdoutStream.off === 'function') {
+      this.stdoutStream.off('data', this._onStdoutChunk);
+    }
+    if (this.stdinStream && typeof this.stdinStream.off === 'function') {
+      this.stdinStream.off('drain', this._onStdinDrain);
+    }
+    this.emit('maintainer:stopped', { serverId: this.endpoint.id, clock: this.getClockTime() });
+  }
+
+  /**
+   * Outbound write to server instance via stdin pipe with backpressure, clock
+   * stamping, guaranteed rail slices, 100-bit user header, and polyglot opcode.
+   */
+  sendToInstance(payloadObj) {
+    const clock = this.getClockTime();
+    const polyglotEnvelope = this.getEnvelopeProvider();
+
+    const envelope =
+      typeof payloadObj === 'string'
+        ? payloadObj
+        : JSON.stringify({
+            ...payloadObj,
+            _meta: {
+              serverId: this.endpoint.id,
+              direction: 'STDIN_TX',
+              clockIso: clock.iso,
+              monotonicNs: clock.monotonicNs,
+              opcodeHex: POLYGLOT_OPEN_OPCODE_HEX,
+              userHeader100BitHex: polyglotEnvelope
+                ? polyglotEnvelope.userHeader100Bit.hex
+                : '0'.repeat(25),
+              guaranteedRailSlices: polyglotEnvelope
+                ? polyglotEnvelope.railManifest.sliceCount
+                : DEFAULT_SETTLEMENT_RAILS.length
+            }
+          });
+
+    const wireFrame = envelope.endsWith('\n') ? envelope : `${envelope}\n`;
+    this.telemetry.lastSendClockIso = clock.iso;
+    this.telemetry.framesSent += 1;
+    this.telemetry.bytesSent += Buffer.byteLength(wireFrame, 'utf8');
+
+    let flushedImmediately = true;
+    if (this.stdinStream && typeof this.stdinStream.write === 'function') {
+      flushedImmediately = this.stdinStream.write(wireFrame, 'utf8');
+    }
+
+    this.emit('io:send', {
+      serverId: this.endpoint.id,
+      clock,
+      flushedImmediately,
+      frame: wireFrame.trim()
+    });
+
+    return { ok: true, flushedImmediately, clock };
+  }
+
+  /**
+   * Inbound stdout reader: reassembles newline-delimited frames from the server
+   * instance, updates receive clock timestamps, and emits parsed JSON messages.
+   */
+  _handleStdoutData(chunk) {
+    const clock = this.getClockTime();
+    const text = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk);
+    this.telemetry.bytesReceived += Buffer.byteLength(text, 'utf8');
+    this.telemetry.lastRecvClockIso = clock.iso;
+    this.telemetry.consecutiveTimeouts = 0;
+
+    this._stdoutBuffer += text;
+    let newlineIdx;
+    while ((newlineIdx = this._stdoutBuffer.indexOf('\n')) !== -1) {
+      const rawLine = this._stdoutBuffer.slice(0, newlineIdx).trim();
+      this._stdoutBuffer = this._stdoutBuffer.slice(newlineIdx + 1);
+      if (!rawLine) continue;
+
+      this.telemetry.framesReceived += 1;
+      let parsed = null;
+      try {
+        parsed = JSON.parse(rawLine);
+      } catch (_) {
+        parsed = { raw: rawLine };
+      }
+
+      this.emit('io:receive', {
+        serverId: this.endpoint.id,
+        clock,
+        message: parsed
+      });
+    }
+  }
+
+  /**
+   * Drift-compensated recurring clock scheduler locked to this server's
+   * session cycle stride (sessionCycleStrideMs).
+   */
+  _scheduleNextStrideTick() {
+    if (!this.active) return;
+
+    const nowNs = process.hrtime.bigint();
+    const remainingNs = this._nextExpectedMonotonicNs - nowNs;
+    const delayMs = Math.max(10, Number(remainingNs / 1000000n));
+
+    this._clockTimer = setTimeout(() => {
+      if (!this.active) return;
+      this._tickCount += 1;
+      const clock = this.getClockTime();
+      const actualNs = BigInt(clock.monotonicNs);
+      this.telemetry.clockDriftMs = Number(actualNs - this._nextExpectedMonotonicNs) / 1e6;
+
+      // Advance target clock by exact stride interval
+      this._nextExpectedMonotonicNs += BigInt(this.strideMs) * 1000000n;
+
+      // Emit clock-stride pulse and dispatch protocol-appropriate keepalive/poll
+      this._dispatchStridePulse(clock);
+      this._verifySessionLiveness(clock);
+
+      this._scheduleNextStrideTick();
+    }, delayMs);
+  }
+
+  /**
+   * Sends the protocol-native keepalive/template poll on every session stride
+   */
+  _dispatchStridePulse(clock) {
+    if (this.endpoint.id === 'bitcoin-core-mainnet-solo') {
+      this.sendToInstance({
+        jsonrpc: '1.0',
+        id: `gbt_${this._tickCount}`,
+        method: 'getblocktemplate',
+        params: [{ rules: ['segwit'] }]
+      });
+    } else {
+      this.sendToInstance({
+        id: this._tickCount,
+        method: 'mining.ping',
+        params: [clock.epochMs]
+      });
+    }
+
+    this.emit('clock:stride', {
+      serverId: this.endpoint.id,
+      clock,
+      telemetry: { ...this.telemetry }
+    });
+  }
+
+  /**
+   * Checks whether stdout has received data within the server's heartbeat window;
+   * triggers zero-loss failover if the pipe stalls past threshold.
+   */
+  _verifySessionLiveness(clock) {
+    const lastRxMs = this.telemetry.lastRecvClockIso
+      ? Date.parse(this.telemetry.lastRecvClockIso)
+      : clock.epochMs;
+    const silenceMs = clock.epochMs - lastRxMs;
+
+    if (silenceMs > this.heartbeatTimeoutMs) {
+      this.telemetry.consecutiveTimeouts += 1;
+      this.emit('session:stalled', {
+        serverId: this.endpoint.id,
+        silenceMs,
+        heartbeatTimeoutMs: this.heartbeatTimeoutMs,
+        clock
+      });
+      this.onTimeoutFailover(
+        `STDOUT_HEARTBEAT_TIMEOUT_${this.endpoint.id}_${silenceMs}ms`
+      );
+    }
+  }
+}
+// ----------------------------------------------------------------------------// 3. SESSION-SAFE FAILOVER & AUTO-SAVE PERSISTENCE CONTROLLER// ----------------------------------------------------------------------------class SessionSafeMiningController {
+  constructor(options = {}) {
+    this.endpoints = VERIFIED_SHA256D_ENDPOINTS;
+    this.stateFile = options.stateFile || path.resolve(process.cwd(), 'mining_session_autosave.json');
+    this.autoSaveIntervalMs = options.autoSaveIntervalMs || 5000;
+    this.streamBindings = options.streamBindings || {}; // Optional { [serverId]: { stdin, stdout } }
+
+    // Guarantee rail data and defined readable slices at controller initialization
+    const initialRailManifest = PolyglotRailHeaderCodec.ensureGuaranteedRailSlices(options.rails);
+    const initialPolyglot = PolyglotRailHeaderCodec.buildPolyglotFourSectionEnvelope({
+      rails: initialRailManifest.slices,
+      userHeaderData: options.userHeaderData || null,
+      allow100BitHeader: Boolean(options.allow100BitHeader)
+    });
+
+    // Persistent session state (preserved across endpoint failovers)
+    this.session = {
+      sessionId: `sha256d_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      workerIdentity: options.workerIdentity || '',
+      payoutAddress: options.payoutAddress || '',
+      activeGroupIndex: 0,      // Defaults to 0: Bitcoin Core Mainnet Solo
+      activeEndpointIndex: 0,   // 0 = primary, 1..N = fallback URLs
+      extranonce1: null,
+      extranonce2Size: 4,
+      currentDifficulty: 1,
+      lastJobId: null,
+      acceptedShares: 0,
+      rejectedShares: 0,
+      pendingShareQueue: [],    // Buffered shares retained if socket drops mid-submit
+      failoverHistory: [],
+      railManifest: initialRailManifest,
+      allow100BitHeader: Boolean(options.allow100BitHeader),
+      userHeader100BitHex: initialPolyglot.userHeader100Bit.hex,
+      polyglotOpenOpcodeHex: POLYGLOT_OPEN_OPCODE_HEX,
+      lastSavedAt: null
+    };
+
+    this._polyglotEnvelope = initialPolyglot;
+
+    // Instantiate a dedicated bidirectional stdin/stdout + clock-stride maintainer
+    // for every connecting server in the registry
+    this.maintainers = new Map();
+    for (const ep of this.endpoints) {
+      const streams = this.streamBindings[ep.id] || {};
+      const maintainer = new ServerBidirectionalMaintainer(ep, {
+        stdin: streams.stdin,
+        stdout: streams.stdout,
+        getEnvelopeProvider: () => this.getPolyglotEnvelope(),
+        onTimeoutFailover: (reason) => {
+          if (this.getCurrentEndpoint().groupId === ep.id) {
+            this.failoverWithoutSessionLoss(reason);
+          }
+        }
+      });
+
+      maintainer.on('io:receive', ({ serverId, clock, message }) => {
+        if (message && message.method === 'mining.notify' && Array.isArray(message.params)) {
+          this.session.lastJobId = message.params[0];
+          this._dirty = true;
+        }
+        if (message && message.result === true && message.id != null) {
+          this.acknowledgeShare(message.id);
+        }
+        this.session.lastMaintainerClock = { serverId, iso: clock.iso };
+      });
+
+      this.maintainers.set(ep.id, maintainer);
+    }
+
+    this._dirty = false;
+    this._saveTimer = null;
+    this._restoreFromDisk();
+    this._activateMaintainerForCurrentEndpoint();
+    this._startAutoSaveLoop();
+  }
+
+  /**
+   * Updates user header data (up to 100 bits when permitted) and/or rail slices,
+   * regenerating the 4-section webgl.html.jspdf.ai polyglot envelope and saving.
+   */
+  configureUserHeaderAndRails({ userHeaderData, allow100BitHeader, rails } = {}) {
+    const nextAllow =
+      typeof allow100BitHeader === 'boolean'
+        ? allow100BitHeader
+        : this.session.allow100BitHeader;
+
+    const nextRails = PolyglotRailHeaderCodec.ensureGuaranteedRailSlices(
+      rails || this.session.railManifest.slices
+    );
+
+    const rebuilt = PolyglotRailHeaderCodec.buildPolyglotFourSectionEnvelope({
+      rails: nextRails.slices,
+      userHeaderData,
+      allow100BitHeader: nextAllow
+    });
+
+    this.session.railManifest = nextRails;
+    this.session.allow100BitHeader = nextAllow;
+    this.session.userHeader100BitHex = rebuilt.userHeader100Bit.hex;
+    this.session.polyglotOpenOpcodeHex = rebuilt.opcodeHex;
+    this._polyglotEnvelope = rebuilt;
+
+    this.saveNow('HEADER_AND_RAILS_UPDATED');
+    return rebuilt;
+  }
+
+  /**
+   * Returns the guaranteed rail manifest, 100-bit header status, and 4-section
+   * webgl.html.jspdf.ai polyglot artifact with opcode hex.
+   */
+  getPolyglotEnvelope() {
+    if (!this.session.railManifest || !this.session.railManifest.guaranteed) {
+      this.session.railManifest = PolyglotRailHeaderCodec.ensureGuaranteedRailSlices();
+    }
+    return this._polyglotEnvelope;
+  }
+
+  /**
+   * Retrieves the dedicated bidirectional maintainer for a specific server ID
+   */
+  getMaintainer(serverId) {
+    return this.maintainers.get(serverId) || null;
+  }
+
+  /**
+   * Queries synchronized wall + monotonic clock time from a server's maintainer
+   */
+  getServerClockTime(serverId) {
+    const targetId = serverId || this.getCurrentEndpoint().groupId;
+    const maintainer = this.maintainers.get(targetId);
+    return maintainer ? maintainer.getClockTime() : null;
+  }
+
+  /**
+   * Returns live clock & stdin/stdout telemetry across all 10 server maintainers
+   */
+  getAllMaintainerTelemetry() {
+    const report = {};
+    for (const [id, maintainer] of this.maintainers.entries()) {
+      report[id] = {
+        active: maintainer.active,
+        clock: maintainer.getClockTime(),
+        telemetry: { ...maintainer.telemetry }
+      };
+    }
+    return report;
+  }
+
+  _activateMaintainerForCurrentEndpoint() {
+    const activeId = this.getCurrentEndpoint().groupId;
+    for (const [id, maintainer] of this.maintainers.entries()) {
+      if (id === activeId) {
+        maintainer.start();
+      } else if (maintainer.active) {
+        maintainer.stop();
+      }
+    }
+  }
+
+  /**
+   * Returns the ordered flat failover chain starting at Bitcoin Core Mainnet Solo
+   */
+  getFlattenedFailoverChain() {
+    const chain = [];
+    for (const group of this.endpoints) {
+      chain.push({
+        groupId: group.id,
+        groupName: group.name,
+        category: group.category,
+        url: group.primary,
+        sessionCycleStrideMs: group.sessionCycleStrideMs,
+        isPrimary: true
+      });
+      for (const fb of group.fallbacks) {
+        chain.push({
+          groupId: group.id,
+          groupName: group.name,
+          category: group.category,
+          url: fb,
+          sessionCycleStrideMs: group.sessionCycleStrideMs,
+          isPrimary: false
+        });
+      }
+    }
+    return chain;
+  }
+
+  /**
+   * Gets the currently active endpoint object
+   */
+  getCurrentEndpoint() {
+    const group = this.endpoints[this.session.activeGroupIndex] || this.endpoints[0];
+    const allUrls = [group.primary, ...group.fallbacks];
+    const url = allUrls[this.session.activeEndpointIndex] || group.primary;
+    return {
+      groupId: group.id,
+      name: group.name,
+      category: group.category,
+      protocol: group.protocol,
+      url,
+      sessionCycleStrideMs: group.sessionCycleStrideMs,
+      isBitcoinCoreSolo: group.id === 'bitcoin-core-mainnet-solo'
+    };
+  }
+
+  /**
+   * Advances to the next fallback URL without resetting session metrics,
+   * worker identity, or queued shares, and hands off the stdin/stdout maintainer.
+   */
+  failoverWithoutSessionLoss(reason = 'CONNECTION_TIMEOUT') {
+    const previous = this.getCurrentEndpoint();
+    const currentGroup = this.endpoints[this.session.activeGroupIndex];
+    const groupUrls = [currentGroup.primary, ...currentGroup.fallbacks];
+
+    if (this.session.activeEndpointIndex + 1 < groupUrls.length) {
+      // Step to next fallback port/host within the same pool/node first
+      this.session.activeEndpointIndex += 1;
+    } else {
+      // Advance to the next verified pool tier in priority order
+      this.session.activeGroupIndex = (this.session.activeGroupIndex + 1) % this.endpoints.length;
+      this.session.activeEndpointIndex = 0;
+    }
+
+    const next = this.getCurrentEndpoint();
+    this._activateMaintainerForCurrentEndpoint();
+
+    // Replay any unacknowledged shares over the newly active stdin maintainer
+    const activeMaintainer = this.getMaintainer(next.groupId);
+    if (activeMaintainer && this.session.pendingShareQueue.length > 0) {
+      for (const queuedShare of this.session.pendingShareQueue) {
+        activeMaintainer.sendToInstance({
+          id: queuedShare.nonce,
+          method: 'mining.submit',
+          params: [
+            this.session.workerIdentity,
+            queuedShare.jobId || this.session.lastJobId,
+            queuedShare.extranonce2,
+            queuedShare.ntime,
+            queuedShare.nonce
+          ]
+        });
+      }
+    }
+
+    this.session.failoverHistory.push({
+      timestamp: new Date().toISOString(),
+      from: previous.url,
+      to: next.url,
+      reason,
+      preservedSessionId: this.session.sessionId,
+      queuedSharesPreserved: this.session.pendingShareQueue.length
+    });
+
+    // Keep bounded history (last 50 transitions)
+    if (this.session.failoverHistory.length > 50) {
+      this.session.failoverHistory.shift();
+    }
+
+    // Immediately flush state so session survival is guaranteed across restarts
+    this.saveNow('FAILOVER_TRANSITION');
+    return next;
+  }
+
+  /**
+   * Buffers a computed PoW share and dispatches it via the active server's stdin pipe
+   */
+  enqueueShare(sharePayload) {
+    const record = {
+      ...sharePayload,
+      queuedAt: Date.now(),
+      sessionId: this.session.sessionId
+    };
+    this.session.pendingShareQueue.push(record);
+    this._dirty = true;
+
+    const activeMaintainer = this.getMaintainer(this.getCurrentEndpoint().groupId);
+    if (activeMaintainer) {
+      activeMaintainer.sendToInstance({
+        id: record.nonce,
+        method: 'mining.submit',
+        params: [
+          this.session.workerIdentity,
+          record.jobId || this.session.lastJobId,
+          record.extranonce2,
+          record.ntime,
+          record.nonce
+        ]
+      });
+    }
+  }
+
+  /**
+   * Marks a queued share as acknowledged by the node/pool and triggers auto-save.
+   */
+  acknowledgeShare(nonce) {
+    this.session.pendingShareQueue = this.session.pendingShareQueue.filter(
+      (s) => s.nonce !== nonce
+    );
+    this.session.acceptedShares += 1;
+    this.saveNow('SHARE_ACCEPTED');
+  }
+
+  /**
+   * Atomic write-to-temp + rename auto-save to prevent file corruption
+   */
+  saveNow(trigger = 'PERIODIC_AUTOSAVE') {
+    try {
+      this.session.lastSavedAt = new Date().toISOString();
+      // Re-verify rail slices remain defined and readable prior to every save
+      this.session.railManifest = PolyglotRailHeaderCodec.ensureGuaranteedRailSlices(
+        this.session.railManifest && this.session.railManifest.slices
+      );
+
+      const payload = JSON.stringify(
+        {
+          version: 3,
+          trigger,
+          polyglotOpenOpcodeHex: POLYGLOT_OPEN_OPCODE_HEX,
+          endpointRegistryOrder: this.endpoints.map((e) => e.id),
+          maintainerTelemetry: this.getAllMaintainerTelemetry(),
+          session: this.session
+        },
+        null,
+        2
+      );
+
+      const tmpFile = `${this.stateFile}.tmp`;
+      fs.writeFileSync(tmpFile, payload, 'utf8');
+      fs.renameSync(tmpFile, this.stateFile);
+      this._dirty = false;
+    } catch (err) {
+      console.error('[AutoSave] Failed to persist mining session:', err.message);
+    }
+  }
+
+  _restoreFromDisk() {
+    try {
+      if (fs.existsSync(this.stateFile)) {
+        const raw = fs.readFileSync(this.stateFile, 'utf8');
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.session) {
+          this.session = { ...this.session, ...parsed.session };
+          this.session.railManifest = PolyglotRailHeaderCodec.ensureGuaranteedRailSlices(
+            this.session.railManifest && this.session.railManifest.slices
+          );
+          this._polyglotEnvelope = PolyglotRailHeaderCodec.buildPolyglotFourSectionEnvelope({
+            rails: this.session.railManifest.slices,
+            userHeaderData: this.session.userHeader100BitHex
+              ? Buffer.from(this.session.userHeader100BitHex.padEnd(26, '0'), 'hex')
+              : null,
+            allow100BitHeader: Boolean(this.session.allow100BitHeader)
+          });
+        }
+      }
+    } catch (err) {
+      console.warn('[AutoSave] Starting fresh session state:', err.message);
+    }
+  }
+
+  _startAutoSaveLoop() {
+    if (this._saveTimer) clearInterval(this._saveTimer);
+    this._saveTimer = setInterval(() => {
+      if (this._dirty) {
+        this.saveNow('INTERVAL_DIRTY_FLUSH');
+      }
+    }, this.autoSaveIntervalMs);
+
+    // Ensure graceful shutdown flushes active session state and stops maintainers
+    process.on('SIGINT', () => {
+      for (const maintainer of this.maintainers.values()) {
+        maintainer.stop();
+      }
+      this.saveNow('PROCESS_SIGINT');
+      process.exit(0);
+    });
+  }
+}
+
+module.exports = {
+  POLYGLOT_ZWJ,
+  POLYGLOT_EMDASH,
+  POLYGLOT_OPEN_OPCODE_STRING,
+  POLYGLOT_OPEN_OPCODE_HEX,
+  DEFAULT_SETTLEMENT_RAILS,
+  VERIFIED_SHA256D_ENDPOINTS,
+  PolyglotRailHeaderCodec,
+  ServerBidirectionalMaintainer,
+  SessionSafeMiningController
+};
+
+

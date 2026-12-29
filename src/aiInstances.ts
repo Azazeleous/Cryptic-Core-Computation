@@ -8,6 +8,7 @@
 import { gaiaAuthSession } from './authSessionClient.ts';
 
 export type AiInstanceId =
+  | 'OLLAMA_LOCAL'
   | 'GEMINI_SOL'
   | 'GEMINI_STRATEGIST'
   | 'GEMINI_ARCHITECT'
@@ -21,6 +22,8 @@ export interface AiInstanceInfo {
   name: string;
   role: string;
   model: string;
+  endpoint?: string;
+  nativeBinary?: string | null;
   defaultThinkingLevel: AiThinkingLevel;
   turns: number;
   lastActiveAt: string | null;
@@ -97,7 +100,7 @@ class AiInstancesCoordinator {
   }> {
     if (!gaiaAuthSession.getToken()) {
       return {
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-helium',
         apiKeyConfigured: false,
         instances: [],
       };
@@ -116,7 +119,7 @@ class AiInstancesCoordinator {
       throw new Error(data.error || `HTTP ${res.status}`);
     }
     return {
-      model: data.model || 'gemini-4-hydrogen',
+      model: data.model || 'gemini-helium',
       apiKeyConfigured: Boolean(data.apiKeyConfigured),
       instances: data.instances || [],
     };
@@ -699,6 +702,70 @@ class AiInstancesCoordinator {
     if (!res.ok) {
       throw new Error(`Reset failed (HTTP ${res.status})`);
     }
+  }
+
+  public async getNativeInstancesRegistry(): Promise<{
+    ok: boolean;
+    nativeInstances: Array<{
+      id: string;
+      name: string;
+      role: string;
+      endpoint: string;
+      host: string;
+      port: number;
+      protocol: string;
+      sourceFile: string;
+      binaryPath: string;
+      binarySha256: string | null;
+      binaryCompiled: boolean;
+      running: boolean;
+      pid: number | null;
+      lastProbeAt: string | null;
+      lastProbeOk: boolean | null;
+      lastProbeDetail: Record<string, unknown> | null;
+    }>;
+    aiInstances: AiInstanceInfo[];
+    activePoolId: string;
+    timestamp: string;
+  }> {
+    const res = await fetch('/api/instances/registry');
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || `Registry fetch failed (HTTP ${res.status})`);
+    }
+    return data;
+  }
+
+  public async launchNativeInstance(
+    id: string,
+    payload: Record<string, unknown> = {}
+  ): Promise<Record<string, unknown>> {
+    const res = await fetch(`/api/instances/${encodeURIComponent(id)}/launch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json()) as Record<string, unknown>;
+    if (!res.ok || !data.ok) {
+      throw new Error(String(data.error || `Launch '${id}' failed (HTTP ${res.status})`));
+    }
+    return data;
+  }
+
+  public async probeNativeInstance(
+    id: string,
+    payload: Record<string, unknown> = {}
+  ): Promise<Record<string, unknown>> {
+    const res = await fetch(`/api/instances/${encodeURIComponent(id)}/probe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json()) as Record<string, unknown>;
+    if (!res.ok || !data.ok) {
+      throw new Error(String(data.error || `Probe '${id}' failed (HTTP ${res.status})`));
+    }
+    return data;
   }
 }
 

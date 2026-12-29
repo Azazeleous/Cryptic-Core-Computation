@@ -1,0 +1,184 @@
+{
+  "version": 4,
+  "liveBroadcastingOnly": true,
+  "trigger": "INTERVAL_DIRTY_FLUSH",
+  "polyglotOpenOpcodeHex": "e2808d6f70e28094656ee2808d",
+  "endpointRegistryOrder": [
+    "ckpool-solo-global",
+    "ckpool-solo-eu",
+    "public-pool-solo",
+    "ocean-xyz",
+    "braiins-pool",
+    "foundry-usa",
+    "antpool-btc",
+    "f2pool-btc",
+    "viabtc-btc",
+    "powerpool-sha256-eu",
+    "minepoolis-sha256",
+    "zpool-sha256",
+    "nicehash-sha256",
+    "viabtc-scrypt",
+    "f2pool-scrypt-na",
+    "powerpool-scrypt-eu",
+    "zpool-scrypt",
+    "nicehash-scrypt",
+    "nanopool-randomx",
+    "kryptex-randomx",
+    "minepoolis-randomx",
+    "supportxmr-randomx",
+    "hashvault-randomx",
+    "luxor-randomx",
+    "nicehash-randomx",
+    "2miners-kaspa",
+    "viabtc-kaspa",
+    "k1pool-kaspa",
+    "kaspa-pool-org",
+    "nicehash-kheavyhash"
+  ],
+  "activeEndpoint": {
+    "groupId": "ckpool-solo-global",
+    "priority": 1,
+    "algorithm": "SHA256D",
+    "name": "Solo CKPool (Global / US)",
+    "category": "SOLO_POOL",
+    "protocol": "Stratum V1 TCP",
+    "url": "stratum+tcp://solo.ckpool.org:3333",
+    "payoutScheme": "Solo (98% Block Reward / 2% Fee, Direct to BTC Address)",
+    "sessionCycleStrideMs": 30000,
+    "liveBroadcastingOnly": true,
+    "socketConnected": true,
+    "socketState": "CONNECTED_LIVE",
+    "remoteAddress": "2604:2dc0:100:240f::1",
+    "remotePort": 3333,
+    "liveJobId": "6b2a11bb00004e47",
+    "liveExtranonce1": "9820e36b",
+    "liveDifficulty": 10000
+  },
+  "session": {
+    "sessionId": "live_stratum_1798489745439_x188u1",
+    "workerIdentity": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu.gaia_nexus",
+    "payoutAddress": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+    "activeGroupIndex": 0,
+    "activeEndpointIndex": 0,
+    "extranonce1": "9820e36b",
+    "extranonce2Size": 8,
+    "currentDifficulty": 10000,
+    "lastJobId": "6b2a11bb00004e47",
+    "acceptedShares": 1689,
+    "rejectedShares": 0,
+    "liveBroadcastedShares": 1657,
+    "pendingShareQueue": [],
+    "failoverHistory": [],
+    "railManifest": {
+      "guaranteed": true,
+      "sliceCount": 6,
+      "totalRatio": 1,
+      "slices": [
+        {
+          "index": 0,
+          "railId": "btc-mainnet",
+          "symbol": "BTC",
+          "network": "Bitcoin Mainnet",
+          "allocationRatio": 0.4,
+          "percentageLabel": "40.00%",
+          "readable": true,
+          "defined": true,
+          "sourceLink": {
+            "modulePath": "src/runtime/sha256dRailRegistry.ts",
+            "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+            "apiEndpoint": "/api/rails/registry",
+            "walletRegistryKey": "walletRegistryState.coins.BTC"
+          }
+        },
+        {
+          "index": 1,
+          "railId": "base-usdc",
+          "symbol": "USDC",
+          "network": "Base",
+          "allocationRatio": 0.2,
+          "percentageLabel": "20.00%",
+          "readable": true,
+          "defined": true,
+          "sourceLink": {
+            "modulePath": "src/runtime/sha256dRailRegistry.ts",
+            "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+            "apiEndpoint": "/api/rails/registry",
+            "walletRegistryKey": "walletRegistryState.coins.USDC"
+          }
+        },
+        {
+          "index": 2,
+          "railId": "eth-mainnet",
+          "symbol": "ETH",
+          "network": "Ethereum Mainnet",
+          "allocationRatio": 0.15,
+          "percentageLabel": "15.00%",
+          "readable": true,
+          "defined": true,
+          "sourceLink": {
+            "modulePath": "src/runtime/sha256dRailRegistry.ts",
+            "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+            "apiEndpoint": "/api/rails/registry",
+            "walletRegistryKey": "walletRegistryState.coins.ETH"
+          }
+        },
+        {
+          "index": 3,
+          "railId": "sol-mainnet",
+          "symbol": "SOL",
+          "network": "Solana Mainnet",
+          "allocationRatio": 0.1,
+          "percentageLabel": "10.00%",
+          "readable": true,
+          "defined": true,
+          "sourceLink": {
+            "modulePath": "src/runtime/sha256dRailRegistry.ts",
+            "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+            "apiEndpoint": "/api/rails/registry",
+            "walletRegistryKey": "walletRegistryState.coins.SOL"
+          }
+        },
+        {
+          "index": 4,
+          "railId": "ltc-mainnet",
+          "symbol": "LTC",
+          "network": "Litecoin Mainnet",
+          "allocationRatio": 0.08,
+          "percentageLabel": "8.00%",
+          "readable": true,
+          "defined": true,
+          "sourceLink": {
+            "modulePath": "src/runtime/sha256dRailRegistry.ts",
+            "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+            "apiEndpoint": "/api/rails/registry",
+            "walletRegistryKey": "walletRegistryState.coins.LTC"
+          }
+        },
+        {
+          "index": 5,
+          "railId": "doge-mainnet",
+          "symbol": "DOGE",
+          "network": "Dogecoin Mainnet",
+          "allocationRatio": 0.07,
+          "percentageLabel": "7.00%",
+          "readable": true,
+          "defined": true,
+          "sourceLink": {
+            "modulePath": "src/runtime/sha256dRailRegistry.ts",
+            "exportedSymbol": "DEFAULT_SETTLEMENT_RAILS",
+            "apiEndpoint": "/api/rails/registry",
+            "walletRegistryKey": "walletRegistryState.coins.DOGE"
+          }
+        }
+      ]
+    },
+    "allow100BitHeader": true,
+    "userHeader100BitHex": "6d61636861636b61626f6f6b4",
+    "polyglotOpenOpcodeHex": "e2808d6f70e28094656ee2808d",
+    "lastSavedAt": "2026-12-28T21:21:56.843Z",
+    "lastMaintainerClock": {
+      "serverId": "ckpool-solo-global",
+      "iso": "2026-12-28T21:21:56.264Z"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "gaia.drive-sparsebundle-mounts/v1",
+  "updatedAt": "2026-12-28T21:22:00.410Z",
+  "ownerEmail": "machackabook@gmail.com",
+  "autoRehydrateOnBoot": true,
+  "volumes": [
+    {
+      "bundleId": "gaia-nexus-384gib",
+      "bundleName": "GAIA_NEXUS_384GiB.sparsebundle",
+      "source": "GAIA_CANONICAL_HTTPFS",
+      "driveFileId": null,
+      "mimeType": "application/vnd.gaia.sparsebundle",
+      "logicalVolumeGiB": 384,
+      "bandSizeBytes": 8388608,
+      "ownerEmail": "machackabook@gmail.com",
+      "mounted": true,
+      "mountedAt": "2026-12-28T21:21:36.875Z",
+      "httpfsPlistRoute": "/v1/sparsebundle/httpfs/GAIA_NEXUS_384GiB.sparsebundle/Info.plist",
+      "httpfsBandsRoute": "/v1/sparsebundle/httpfs/GAIA_NEXUS_384GiB.sparsebundle/bands/",
+      "rcloneRemotePath": "gdrive:GAIA_NEXUS_384GiB.sparsebundle",
+      "webViewLink": null
+    },
+    {
+      "bundleId": "gaia-nexus-192gib",
+      "bundleName": "GAIA_NEXUS_192GiB.sparsebundle",
+      "source": "GAIA_CANONICAL_HTTPFS",
+      "driveFileId": null,
+      "mimeType": "application/vnd.gaia.sparsebundle",
+      "logicalVolumeGiB": 192,
+      "bandSizeBytes": 8388608,
+      "ownerEmail": "machackabook@gmail.com",
+      "mounted": true,
+      "mountedAt": "2026-12-28T21:21:36.875Z",
+      "httpfsPlistRoute": "/v1/sparsebundle/httpfs/GAIA_NEXUS_192GiB.sparsebundle/Info.plist",
+      "httpfsBandsRoute": "/v1/sparsebundle/httpfs/GAIA_NEXUS_192GiB.sparsebundle/bands/",
+      "rcloneRemotePath": "gdrive:GAIA_NEXUS_192GiB.sparsebundle",
+      "webViewLink": null
+    }
+  ]
+}
