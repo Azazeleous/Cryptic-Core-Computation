@@ -167,6 +167,7 @@ import { subNanoPicoCadenceEngine } from './src/runtime/subNanoPicoCadenceEngine
 import { crystallineCheckpointEngine } from './src/runtime/crystallineCheckpointEngine.ts';
 import { seqCascadeAvalancheEngine } from './src/runtime/seqCascadeAvalancheEngine.ts';
 import { theOasisBundle } from './src/oasis/theOasisBundle.ts';
+import { verifyBitcoinHeader80 } from './src/oasis/core/oasisProofGate.ts';
 import {
   solSovereignScryptOperator,
   type SolMultimodalAttachment,
@@ -9255,6 +9256,17 @@ async function startServer() {
       KAS: undefined,
     }),
     mintAndVerifyTicket: (input) => {
+      if (input.algorithm !== 'SHA256D') {
+        throw new Error('OASIS_ALGORITHM_VERIFIER_UNAVAILABLE: no consensus verifier is registered for this algorithm.');
+      }
+      const proof = verifyBitcoinHeader80({
+        headerHex: input.headerHex,
+        expectedHeaderPrefix76Hex: input.headerPrefix76Hex,
+        expectedNonce: input.nonce,
+        expectedDisplayedHashHex: input.blockHash,
+        requiredLeadingZeroBits: input.requiredBits,
+      });
+      if (!proof.valid) throw new Error(`OASIS_INDEPENDENT_PROOF_REJECTED:${proof.reason || 'INVALID_PROOF'}`);
       const blockIndex = autoMinedBlockSeq++;
       const pool = resolvePoolById(input.endpointId) || getActivePool();
       const ticketId = `TKT-SEQ-${input.algorithm.slice(0, 3)}-${String(blockIndex).padStart(5, '0')}`;
@@ -9270,7 +9282,7 @@ async function startServer() {
         merkleRoot: input.merkleRoot,
         blockHash: input.blockHash,
         zeroBits: input.zeroBits,
-        requiredBits: Math.min(input.requiredBits, input.zeroBits),
+        requiredBits: input.requiredBits,
         hashMode: 'bitcoin-sha256d-80b',
         source: `SEQ_CASCADE_${input.seqTag}:${input.endpointId}`,
         verifierInstance: `DEDICATED_POOL_ENGINE:${input.endpointUrl}`,
@@ -9374,7 +9386,7 @@ async function startServer() {
     hmacSecret: SERVER_HMAC_SECRET,
   });
   // Full auto, auto-start on load, looped till infinity — each broadcast triggers the next full-pathname pool!
-  theOasisBundle.startInfiniteBroadcastLoop(3_500);
+  // No provider loop starts on boot. Operator authorization and a real network job are required.
 
   // Bind & start SOL Sovereign Multimodal SCRYPT AI Mining Operator (mines all 30 pools EXCEPT Solana)
   solSovereignScryptOperator.bindCallbacks({
@@ -9538,7 +9550,7 @@ async function startServer() {
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const seqExpression = typeof body.seq === 'string' ? body.seq.slice(0, 64) : '';
     const maxSlots = typeof body.maxSlots === 'number' ? body.maxSlots : undefined;
-    const liveSocketProbe = Boolean(body.liveSocketProbe);
+    const liveSocketProbe = body.liveSocketProbe === true;
     const report = await seqCascadeAvalancheEngine.runSeqCascadeAvalanche({
       seqExpression,
       maxSlots,
@@ -9631,6 +9643,31 @@ async function startServer() {
     res.json({ ...optimized, checkpoint });
   });
 
+  const requireOasisOperator = (req: Request, res: Response, action: string): boolean => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OASIS_REQUEST_REJECTED', action });
+      return false;
+    }
+    if (process.env.OASIS_LIVE_EXECUTION_ENABLED !== 'true') {
+      res.status(423).json({ ok: false, error: 'OASIS_LIVE_EXECUTION_DISABLED', action });
+      return false;
+    }
+    const expected = process.env.OASIS_OPERATOR_TOKEN || '';
+    const supplied = String(req.headers['x-oasis-operator-token'] || '');
+    if (!expected) {
+      res.status(503).json({ ok: false, error: 'OASIS_OPERATOR_TOKEN_NOT_CONFIGURED', action });
+      return false;
+    }
+    const expectedBytes = Buffer.from(expected);
+    const suppliedBytes = Buffer.from(supplied);
+    if (expectedBytes.length !== suppliedBytes.length || !expectedBytes.length ||
+        !crypto.timingSafeEqual(expectedBytes, suppliedBytes)) {
+      res.status(401).json({ ok: false, error: 'OASIS_OPERATOR_AUTH_REQUIRED', action });
+      return false;
+    }
+    return true;
+  };
+
   // ---- THE OASIS: MASTER 30-POOL DATABASE · FULL-PATHNAME SELECTOR · INFINITE BROADCAST-TRIGGERED RING ----
   app.get('/api/oasis/status', (_req: Request, res: Response) => {
     res.json(theOasisBundle.getStatusSummary());
@@ -9641,7 +9678,7 @@ async function startServer() {
   });
 
   app.get('/api/oasis/pool/:poolKey', (req: Request, res: Response) => {
-    const poolKey = decodeURIComponent(String(req.params.poolKey || '')).trim();
+    const poolKey = String(req.params.poolKey || '').trim();
     const detail = theOasisBundle.getPoolDetail(poolKey);
     if (!detail) {
       res.status(404).json({ ok: false, error: 'OASIS_POOL_NOT_FOUND', poolKey });
@@ -9651,10 +9688,7 @@ async function startServer() {
   });
 
   app.post('/api/oasis/selector/select', async (req: Request, res: Response) => {
-    if (req.headers.origin && !isSameOriginRequest(req)) {
-      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OASIS_SELECT_REJECTED' });
-      return;
-    }
+    if (!requireOasisOperator(req, res, 'SELECT')) return;
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const selectorFullPath =
       typeof body.selectorFullPath === 'string' && body.selectorFullPath.trim()
@@ -9678,10 +9712,7 @@ async function startServer() {
   });
 
   app.post('/api/oasis/sweep-all', async (req: Request, res: Response) => {
-    if (req.headers.origin && !isSameOriginRequest(req)) {
-      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OASIS_SWEEP_REJECTED' });
-      return;
-    }
+    if (!requireOasisOperator(req, res, 'SWEEP_ALL')) return;
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const startKey = typeof body.startSelectorFullPath === 'string' ? body.startSelectorFullPath.trim() : undefined;
     const sweep = await theOasisBundle.runFull30PoolBroadcastSweep(startKey, Boolean(body.liveSocketProbe));
@@ -9689,17 +9720,14 @@ async function startServer() {
   });
 
   app.post('/api/oasis/pool/:poolKey/pipeflow', async (req: Request, res: Response) => {
-    if (req.headers.origin && !isSameOriginRequest(req)) {
-      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OASIS_PIPEFLOW_REJECTED' });
-      return;
-    }
+    if (!requireOasisOperator(req, res, 'PIPEFLOW')) return;
     const poolKey = decodeURIComponent(String(req.params.poolKey || '')).trim();
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     try {
       const execution = await theOasisBundle.executePoolByKey(poolKey, {
         triggeredBy: typeof body.triggeredBy === 'string' ? body.triggeredBy.slice(0, 80) : 'DIRECT_POOL_PIPEFLOW_API',
         liveSocketProbe: Boolean(body.liveSocketProbe),
-        triggerNextOnBroadcast: body.triggerNextOnBroadcast !== false,
+        triggerNextOnBroadcast: body.triggerNextOnBroadcast === true,
       });
       res.json({ ok: true, execution });
     } catch (err) {
@@ -9708,10 +9736,7 @@ async function startServer() {
   });
 
   app.post('/api/oasis/pool/:poolKey/worker/tune', (req: Request, res: Response) => {
-    if (req.headers.origin && !isSameOriginRequest(req)) {
-      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OASIS_TUNE_REJECTED' });
-      return;
-    }
+    if (!requireOasisOperator(req, res, 'TUNE')) return;
     const poolKey = decodeURIComponent(String(req.params.poolKey || '')).trim();
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const updated = theOasisBundle.tunePoolWorkerParams(poolKey, {
@@ -9732,10 +9757,7 @@ async function startServer() {
   });
 
   app.post('/api/oasis/loop/control', (req: Request, res: Response) => {
-    if (req.headers.origin && !isSameOriginRequest(req)) {
-      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OASIS_LOOP_REJECTED' });
-      return;
-    }
+    if (!requireOasisOperator(req, res, 'LOOP_CONTROL')) return;
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     if (typeof body.stepDelayMs === 'number' && Number.isFinite(body.stepDelayMs)) {
       theOasisBundle.setStepDelayMs(body.stepDelayMs);
