@@ -121,6 +121,8 @@ export interface OasisConnectionStdioOutput {
   arxRoundtripVerified: boolean;
   remoteProbeAttempted: boolean;
   remoteProbeConnected: boolean;
+  remoteProtocolResponseReceived: boolean;
+  remoteShareAccepted: boolean;
   remoteReply: string | null;
   connectedAtIso: string;
   sourceFullPath: string;
