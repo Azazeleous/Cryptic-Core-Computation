@@ -9582,7 +9582,7 @@ async function startServer() {
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     try {
       const ticket = await seqCascadeAvalancheEngine.executeTicketThroughPipeline(endpointId, {
-        liveSocketProbe: Boolean(body.liveSocketProbe),
+        liveSocketProbe: body.liveSocketProbe === true,
       });
       res.json({ ok: true, ticket });
     } catch (err) {
@@ -9599,7 +9599,7 @@ async function startServer() {
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     try {
       const ticket = await seqCascadeAvalancheEngine.executeTicketThroughPipeline(endpointId, {
-        liveSocketProbe: Boolean(body.liveSocketProbe),
+        liveSocketProbe: body.liveSocketProbe === true,
       });
       res.json({
         ok: true,
@@ -9717,11 +9717,12 @@ async function startServer() {
     try {
       const result = await theOasisBundle.selectByFullPathnameAndCycle(
         selectorFullPath,
-        Boolean(body.liveSocketProbe),
+        body.liveSocketProbe === true,
       );
       res.json({ ok: true, execution: result, status: theOasisBundle.getStatusSummary() });
     } catch (err) {
-      res.status(404).json({ ok: false, error: err instanceof Error ? err.message : 'OASIS_POOL_NOT_FOUND' });
+      const message = err instanceof Error ? err.message : 'OASIS_EXECUTION_FAILED';
+      res.status(message.startsWith('OASIS_POOL_NOT_FOUND') ? 404 : 409).json({ ok: false, error: message });
     }
   });
 
@@ -9729,18 +9730,23 @@ async function startServer() {
     if (!requireOasisOperator(req, res, 'SWEEP_ALL')) return;
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const startKey = typeof body.startSelectorFullPath === 'string' ? body.startSelectorFullPath.trim() : undefined;
-    const sweep = await theOasisBundle.runFull30PoolBroadcastSweep(startKey, Boolean(body.liveSocketProbe));
-    res.json(sweep);
+    try {
+      const sweep = await theOasisBundle.runFull30PoolBroadcastSweep(startKey, body.liveSocketProbe === true);
+      res.json(sweep);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'OASIS_SWEEP_FAILED';
+      res.status(message.startsWith('OASIS_POOL_NOT_FOUND') ? 404 : 409).json({ ok: false, error: message });
+    }
   });
 
   app.post('/api/oasis/pool/:poolKey/pipeflow', async (req: Request, res: Response) => {
     if (!requireOasisOperator(req, res, 'PIPEFLOW')) return;
-    const poolKey = decodeURIComponent(String(req.params.poolKey || '')).trim();
+    const poolKey = String(req.params.poolKey || '').trim();
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     try {
       const execution = await theOasisBundle.executePoolByKey(poolKey, {
         triggeredBy: typeof body.triggeredBy === 'string' ? body.triggeredBy.slice(0, 80) : 'DIRECT_POOL_PIPEFLOW_API',
-        liveSocketProbe: Boolean(body.liveSocketProbe),
+        liveSocketProbe: body.liveSocketProbe === true,
         triggerNextOnBroadcast: body.triggerNextOnBroadcast === true,
       });
       res.json({ ok: true, execution });
@@ -9751,7 +9757,7 @@ async function startServer() {
 
   app.post('/api/oasis/pool/:poolKey/worker/tune', (req: Request, res: Response) => {
     if (!requireOasisOperator(req, res, 'TUNE')) return;
-    const poolKey = decodeURIComponent(String(req.params.poolKey || '')).trim();
+    const poolKey = String(req.params.poolKey || '').trim();
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const updated = theOasisBundle.tunePoolWorkerParams(poolKey, {
       targetZeroBits: typeof body.targetZeroBits === 'number' ? body.targetZeroBits : undefined,
@@ -9767,7 +9773,7 @@ async function startServer() {
       res.status(404).json({ ok: false, error: 'OASIS_POOL_NOT_FOUND', poolKey });
       return;
     }
-    res.json({ ok: true, workerParams: updated });
+    res.json({ ok: true, workerParams: { ...updated, workerPassword: '[REDACTED]' } });
   });
 
   app.post('/api/oasis/loop/control', (req: Request, res: Response) => {
