@@ -945,6 +945,7 @@ export class SeqCascadeAvalancheEngine {
    * 30-pool row without starving event-loop latency.
    */
   public startAutoCascadeLoop(intervalMs = 15_000): void {
+    if (process.env.OASIS_LIVE_EXECUTION_ENABLED !== 'true') return;
     if (this.autoCascadeTimer) return;
     // Immediately execute an initial 4-pool multi-algorithm wave at boot (1 per difficulty tier)
     void this.runBootWave().catch(() => {});
