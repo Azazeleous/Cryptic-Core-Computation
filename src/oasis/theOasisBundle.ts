@@ -585,11 +585,15 @@ export class TheOasisMasterBundle {
   }
 
   /**
-   * Starts The Oasis in Full-Auto, Auto-Start-On-Load, Looped-Till-Infinity mode.
-   * Immediately executes the active full-pathname pool on load; its broadcast
-   * triggers the next pool in the 30-pool ring continuously until infinity.
+   * Starts the ring only when the operator explicitly enables live execution.
+   * Server boot never starts provider work automatically.
    */
   public startInfiniteBroadcastLoop(stepDelayMs = 3_500): void {
+    if (process.env.OASIS_LIVE_EXECUTION_ENABLED !== 'true') {
+      this.loopedTillInfinity = false;
+      this.broadcastTriggeredChainActive = false;
+      return;
+    }
     this.stepDelayMs = Math.min(30_000, Math.max(500, Math.round(stepDelayMs)));
     if (this.loopedTillInfinity && this.broadcastTriggeredChainActive) return;
     this.loopedTillInfinity = true;
