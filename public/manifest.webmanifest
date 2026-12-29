@@ -1,0 +1,32 @@
+{
+  "id": "/pwa/index.html",
+  "name": "GAIA NEXUS · 4D Sierpinski & Golden Spiral Engine",
+  "short_name": "GAIA NEXUS",
+  "description": "High-performance 4D Six-Axis Sierpinski & Golden Spiral Engine with off-thread Web Workers PoW mining, Omni Signal Bus, and gated panel stdin/stdout nodes.",
+  "start_url": "/pwa/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

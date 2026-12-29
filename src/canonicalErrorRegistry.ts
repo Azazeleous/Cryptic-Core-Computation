@@ -61,78 +61,8 @@ export interface SystemDefinitions {
 }
 
 export class CanonicalErrorRegistryService {
-  // ERR-001 through ERR-004 are preserved with their original IDs and sequence;
-  // ERR-005 and ERR-006 register the 2 live WebGL uSideSign runtime shader errors.
-  public errors: CanonicalErrorRecord[] = [
-    {
-      id: 'ERR-001',
-      severity: 'ERROR',
-      sourceModule: 'RenderPipeline',
-      message: 'WebGL precision qualifier synchronization between shader stages (uSideSign uniform).',
-      timestamp: new Date(Date.now() - 300000).toISOString(),
-      resolutionState: 'UNRESOLVED',
-      originCategory: 'REGISTRY_DIAGNOSTIC',
-      occurrences: 1,
-      observedAtRuntime: true
-    },
-    {
-      id: 'ERR-002',
-      severity: 'WARN',
-      sourceModule: 'MemoryAPI',
-      message: '/v1/memory sync heartbeat timeout fallback to offline cache.',
-      timestamp: new Date(Date.now() - 240000).toISOString(),
-      resolutionState: 'UNRESOLVED',
-      originCategory: 'REGISTRY_DIAGNOSTIC',
-      occurrences: 1,
-      observedAtRuntime: false
-    },
-    {
-      id: 'ERR-003',
-      severity: 'ERROR',
-      sourceModule: 'PoWMiningWorker',
-      message: 'Web Worker thread sync fallback activated (SYNC_FALLBACK mode).',
-      timestamp: new Date(Date.now() - 180000).toISOString(),
-      resolutionState: 'UNRESOLVED',
-      originCategory: 'REGISTRY_DIAGNOSTIC',
-      occurrences: 1,
-      observedAtRuntime: false
-    },
-    {
-      id: 'ERR-004',
-      severity: 'WARN',
-      sourceModule: 'ZeroTrustPeer',
-      message: 'Peer security scrutiny quarantine check triggered (QUARANTINED_NO_PASS).',
-      timestamp: new Date(Date.now() - 60000).toISOString(),
-      resolutionState: 'UNRESOLVED',
-      originCategory: 'REGISTRY_DIAGNOSTIC',
-      occurrences: 1,
-      observedAtRuntime: false
-    },
-    {
-      id: 'ERR-005',
-      severity: 'ERROR',
-      sourceModule: 'WebGLProgram:voidLatticePoints',
-      message: "Runtime shader program link error: Precisions of uniform 'uSideSign' differ between VERTEX (highp) and FRAGMENT (mediump) shaders in voidNodeVS/voidNodeFS.",
-      timestamp: new Date(Date.now() - 30000).toISOString(),
-      resolutionState: 'UNRESOLVED',
-      originCategory: 'RUNTIME_TRAP',
-      signature: 'WEBGL_USIDESIGN_VOID_NODE',
-      occurrences: 1,
-      observedAtRuntime: true
-    },
-    {
-      id: 'ERR-006',
-      severity: 'ERROR',
-      sourceModule: 'WebGLProgram:voidEdgeLines',
-      message: "Runtime shader program link error: Precisions of uniform 'uSideSign' differ between VERTEX (highp) and FRAGMENT (mediump) shaders in voidEdgeVS/voidEdgeFS.",
-      timestamp: new Date(Date.now() - 25000).toISOString(),
-      resolutionState: 'UNRESOLVED',
-      originCategory: 'RUNTIME_TRAP',
-      signature: 'WEBGL_USIDESIGN_VOID_EDGE',
-      occurrences: 1,
-      observedAtRuntime: true
-    }
-  ];
+  // Starts empty on clean boot: ONLY genuine runtime errors/warnings captured live are recorded.
+  public errors: CanonicalErrorRecord[] = [];
 
   public logs: CanonicalLogRecord[] = Array.from({ length: 16 }, (_, i) => ({
     id: `LOG-${String(i + 1).padStart(3, '0')}`,
@@ -142,7 +72,7 @@ export class CanonicalErrorRegistryService {
   }));
 
   public readonly reconciliationNote =
-    "Unified error count combines the 4 preserved diagnostic/fallback records (ERR-001..ERR-004: 2 ERROR + 2 WARN) with the 2 live runtime 'errors running the code' WebGL shader link traps (ERR-005..ERR-006: uSideSign vertex highp vs fragment mediump precision mismatch in voidNodeFS/voidEdgeFS). All HUD, Debug, and AUDIT panels derive directly from this single registry (6 unified error records; 16 logs).";
+    'Live-only canonical error registry: starts at 0 errors and 0 warnings on clean boot. Only genuine runtime traps or verification failures captured during live execution are appended. All HUD, Debug, and AUDIT panels read from this single source of truth.';
 
   public readonly mockLedger: MockLedgerEntry[] = [
     {

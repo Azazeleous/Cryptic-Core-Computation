@@ -194,11 +194,23 @@ export function deleteGithubSession(sessionId: string | undefined): void {
   if (sessionId) githubSessions.delete(sessionId);
 }
 
-export function renderOAuthCallbackHtml(success: boolean, errorMessage?: string): string {
+export function renderOAuthCallbackHtml(
+  success: boolean,
+  errorMessage?: string,
+  redirectPath = '/pwa/index.html',
+): string {
+  const safeRedirect =
+    typeof redirectPath === 'string' &&
+    redirectPath.startsWith('/') &&
+    !redirectPath.startsWith('//') &&
+    /^\/[a-zA-Z0-9._/?=&%-]{0,200}$/.test(redirectPath)
+      ? redirectPath
+      : '/pwa/index.html';
   const payload = success
-    ? { type: 'OAUTH_AUTH_SUCCESS', provider: 'github' }
+    ? { type: 'OAUTH_AUTH_SUCCESS', provider: 'github', redirect: safeRedirect }
     : { type: 'OAUTH_AUTH_ERROR', provider: 'github', error: errorMessage || 'Authentication failed' };
   const safeJson = JSON.stringify(payload).replace(/</g, '\\u003c');
+  const safeRedirectJson = JSON.stringify(safeRedirect).replace(/</g, '\\u003c');
   const statusText = success
     ? 'GitHub authentication verified. This window will close automatically.'
     : 'GitHub authentication failed. You can close this window and try again.';
@@ -210,11 +222,12 @@ export function renderOAuthCallbackHtml(success: boolean, errorMessage?: string)
     <script>
       (function () {
         var msg = ${safeJson};
+        var nextUrl = ${safeRedirectJson};
         if (window.opener) {
           window.opener.postMessage(msg, window.location.origin);
           window.close();
         } else {
-          window.location.href = '/';
+          window.location.href = nextUrl;
         }
       })();
     </script>

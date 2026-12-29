@@ -2,12 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>GAIA / NEXUS · 4D Sierpinski &amp; Golden Spiral Engine</title>
   <meta name="description" content="High-performance 4D Six-Axis Sierpinski & Golden Spiral Engine with Web Workers PoW mining, ZK-Fold IVC accumulator, and V5 geodesic lattice.">
+  <meta name="theme-color" content="#020617">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GAIA NEXUS">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta property="og:title" content="GAIA / NEXUS · 4D Sierpinski & Golden Spiral Engine">
   <meta property="og:description" content="High-performance 4D Six-Axis Sierpinski & Golden Spiral Engine with Web Workers PoW mining, ZK-Fold IVC accumulator, and V5 geodesic lattice.">
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
@@ -247,8 +255,11 @@
       </div>
     </div>
 
-    <div id="header-realign-strip" class="hidden md:flex flex-1 h-8 items-center justify-center pointer-events-auto cursor-pointer" title="Double-click anywhere on header bar to realign panels">
-      <span class="glass rounded-full px-2.5 py-0.5 mono text-[8.5px] text-slate-400 hover:text-sky-200 border border-slate-700/60 transition">2×CLICK BAR: REALIGN PANELS</span>
+    <div id="header-realign-strip" class="hidden md:flex flex-1 h-8 items-center justify-center gap-1.5 pointer-events-auto" title="Double-click anywhere on header bar to realign panels">
+      <button id="btn-header-github-auth" type="button" class="glass rounded-lg px-2.5 py-1 mono text-[9px] text-emerald-200 hover:bg-emerald-900/50 border border-emerald-400/45 font-semibold cursor-pointer transition" title="Launch standalone GitHub gh auth login window (/auth/github?redirect=/pwa/index.html) independent of Google login">GH AUTH ↗</button>
+      <button id="btn-header-ollama-launch" type="button" class="glass rounded-lg px-2.5 py-1 mono text-[9px] text-amber-200 hover:bg-amber-900/50 border border-amber-400/45 font-semibold cursor-pointer transition" title="Launch standalone Ollama daemon &amp; stdio console (/auth/ollama?redirect=/pwa/index.html)">OLLAMA ↗</button>
+      <button id="btn-install-pwa" type="button" class="hidden glass rounded-lg px-2.5 py-1 mono text-[9px] text-sky-200 hover:bg-sky-900/50 border border-sky-400/45 font-semibold cursor-pointer transition" title="Install GAIA NEXUS as a standalone PWA">INSTALL PWA</button>
+      <button id="apk-bridge-status-pill" type="button" class="glass rounded-lg px-2 py-1 mono text-[8.5px] text-cyan-200 hover:text-white border border-cyan-500/35 cursor-pointer transition" title="Click to configure local Termux/Bun APK daemon URL (default http://127.0.0.1:8080)">NODE: LIVE · IDB SYNC</button>
     </div>
 
     <div class="relative flex flex-wrap items-center gap-2 pointer-events-auto">
@@ -651,6 +662,21 @@
             </div>
             <div id="auto-live-networks-list" class="space-y-1 text-[7.5px] text-slate-300">
               Syncing autonomous SHA256D · SCRYPT · RANDOMX · KHEAVYHASH mainnet sockets…
+            </div>
+          </div>
+
+          <!-- OMNI SIGNAL BUS — Gaia/Azazel Real-Time Broadcast Layer -->
+          <div id="omni-signal-bus-box" class="bg-slate-950/90 px-2 py-1.5 rounded border border-fuchsia-500/35 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-fuchsia-300 font-semibold text-[8.5px] uppercase tracking-wider">OMNI SIGNAL BUS · gaia_azazel_signal</span>
+              <span id="omni-bus-status-badge" class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-200 border border-amber-400/35 text-[7px] font-semibold">CONNECTING…</span>
+            </div>
+            <div class="flex gap-1">
+              <input id="inp-omni-signal" type="text" maxlength="512" placeholder="Broadcast Gaia/Azazel signal…" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-[8px] text-fuchsia-100 outline-none focus:border-fuchsia-400" />
+              <button id="btn-omni-broadcast" type="button" data-fn-desc="Broadcast a live signal frame onto the server-authoritative Gaia/Azazel OMNI SIGNAL BUS channel (/ws/omni-signal)" class="px-2 py-0.5 rounded bg-fuchsia-500/25 hover:bg-fuchsia-500/35 text-fuchsia-100 border border-fuchsia-400/45 text-[7.5px] font-semibold whitespace-nowrap">BROADCAST</button>
+            </div>
+            <div id="omni-signal-feed" class="space-y-0.5 max-h-24 overflow-y-auto custom-scroll text-[7px] text-slate-300 font-mono">
+              <div class="text-slate-500">Opening OMNI-KERNEL signal channel…</div>
             </div>
           </div>
 
@@ -3314,8 +3340,15 @@
           camera.position.set(0, 1.8, 13.5);
           camera.rotation.order = 'YXZ';
 
-          const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          const isMobileWebView = /Android|iPhone|iPad|iPod|wv\b/i.test(navigator.userAgent || '') ||
+            window.location.protocol === 'file:' ||
+            window.location.hostname === 'appassets.androidplatform.net';
+          const renderer = new THREE.WebGLRenderer({
+            antialias: !isMobileWebView,
+            preserveDrawingBuffer: false,
+            powerPreference: 'high-performance',
+          });
+          renderer.setPixelRatio(1);
           renderer.setSize(initSize.width, initSize.height);
           renderer.setClearColor(0x020617, 1.0);
           container.innerHTML = '';
@@ -5445,24 +5478,25 @@
               const gpuOk = await this.initWebGPU();
               try {
                 const concurrency = navigator.hardwareConcurrency || 4;
-                const count = Math.max(1, gpuOk ? Math.floor(concurrency / 2) : concurrency);
+                const maxWorkerCap = isMobileWebView ? 2 : 3;
+                const count = Math.max(1, Math.min(maxWorkerCap, gpuOk ? Math.floor(concurrency / 2) : Math.max(1, concurrency - 1)));
                 const blob = new Blob([POW_WORKER_SRC], { type: 'application/javascript' });
                 const url = URL.createObjectURL(blob);
                 for (let w = 0; w < count; w++) {
                   const wk = new Worker(url);
                   wk.onmessage = (ev) => this.handleWorkerMessage(w, ev.data);
-                  wk.onerror = () => { this.workerMode = 'SYNC_FALLBACK'; };
+                  wk.onerror = () => { this.workerMode = 'WORKER_RECOVERY'; };
                   this.workers.push(wk);
                 }
                 this.activeWorkerCount = count;
-                this.workerMode = gpuOk ? `WebGPU + ${count} CPU CORES (AFAC)` : `${count} CPU CORES (AFAC)`;
+                this.workerMode = gpuOk ? `WebGPU + ${count} WORKER THREADS` : `${count} OFF-THREAD WORKERS`;
                 const wpEl = document.getElementById('worker-pool-ui');
                 if (wpEl) wpEl.textContent = this.workerMode;
                 this.dispatchNextBlockJob();
               } catch (_) {
-                this.workerMode = 'MAIN_THREAD';
+                this.workerMode = 'WORKER_DEFERRED';
                 const wpEl = document.getElementById('worker-pool-ui');
-                if (wpEl) wpEl.textContent = 'MAIN THREAD (FALLBACK)';
+                if (wpEl) wpEl.textContent = 'WORKERS DEFERRED (UI PROTECTED)';
               }
             },
 
@@ -5946,30 +5980,38 @@
               return processed > 0;
             },
 
+            lastUiFlushTime: 0,
             updateRateAndUI() {
               const now = performance.now();
-              if (now - this.lastRateTime >= 350) {
+              if (now - this.lastRateTime >= 400) {
                 const deltaHashes = this.totalHashes - this.lastRateHashes;
-                const deltaTime = (now - this.lastRateTime) / 1000;
+                const deltaTime = Math.max(0.001, (now - this.lastRateTime) / 1000);
                 this.hashRate = Math.round(deltaHashes / deltaTime);
                 this.cpuHashRate = Math.round(this.hashRate * (this.webgpuActive ? 0.3 : 1.0));
                 this.gpuHashRate = this.webgpuActive ? Math.round(this.hashRate * 0.7) : 0;
                 this.lastRateTime = now;
                 this.lastRateHashes = this.totalHashes;
               }
-              this.updateUI();
+              if (now - this.lastUiFlushTime >= 260) {
+                this.lastUiFlushTime = now;
+                this.updateUI();
+              }
             },
 
-            runBoundedTick(budgetMs = 3.5) {
+            runBoundedTick(_budgetMs = 0) {
               if (this.cyclicPhase === 'REVERSE_VERIFY') {
-                this.stepReverseVerificationSweep(16);
+                const now = performance.now();
+                if (now - this.lastUiFlushTime >= 100) {
+                  this.lastUiFlushTime = now;
+                  this.stepReverseVerificationSweep(8);
+                }
                 return;
               }
               if (!this.running || this.cursor >= TOTAL_SQUARES) return;
               if (window.__creedAdmittance?.isMiningHalted?.()) {
                 this.haltedByCreed = true;
                 this.inFlight = false;
-                this.updateUI();
+                this.updateRateAndUI();
                 return;
               }
               this.haltedByCreed = false;
@@ -5977,15 +6019,11 @@
                 this.updateRateAndUI();
                 return;
               }
-              if (this.workers.length > 0 && this.workerMode !== 'SYNC_FALLBACK') {
+              // Off-main-thread only: NEVER block requestAnimationFrame with synchronous SHA-256d loops.
+              if (this.workers.length > 0) {
                 if (!this.inFlight) this.dispatchNextBlockJob(0);
-                this.updateRateAndUI();
-                return;
               }
-              const t0 = performance.now();
-              while (this.cursor < TOTAL_SQUARES && (performance.now() - t0) < budgetMs) {
-                if (!this.mineSingleBlockSync()) break;
-              }
+              this.updateRateAndUI();
             },
 
             updateUI() {
@@ -6290,7 +6328,6 @@
           const voidNodePathAttr = new THREE.BufferAttribute(voidNodePathFlags, 1);
 
           const voidNodeVS = `
-            precision mediump float;
             attribute vec4 aCoord4D;
             attribute vec3 aColor;
             attribute vec3 aNodeMeta;
@@ -6327,10 +6364,8 @@
             }
           `;
           const voidNodeFS = `
-            precision mediump float;
             uniform float uOpacity;
             uniform float uTime;
-            uniform float uSideSign;
             varying vec3 vCol;
             varying float vVis;
             varying float vPinAmt;
@@ -6437,7 +6472,6 @@
           }
 
           const voidEdgeVS = `
-            precision mediump float;
             attribute vec4 aCoord4D;
             attribute vec4 aEdgeMeta;
             uniform mat4 uRot4D;
@@ -6459,7 +6493,6 @@
             }
           `;
           const voidEdgeFS = `
-            precision mediump float;
             uniform float uTime;
             uniform float uFnvOffset;
             uniform float uEigenCoherence;
@@ -10051,6 +10084,7 @@
           });
           document.getElementById('btn-reset').addEventListener('click', resetCameraView);
           document.getElementById('btn-png').addEventListener('click', () => {
+            renderer.render(scene, camera);
             const link = document.createElement('a');
             link.download = `gaia-nexus-4d-v${monolithEngine.version}.png`;
             link.href = renderer.domElement.toDataURL('image/png');
@@ -13027,6 +13061,189 @@
           document.getElementById('btn-probe-all-engines')?.addEventListener('click', () => {
             void autoLiveNetworksController.probeAllEndpointEngines();
           });
+
+          /* ============================== OMNI SIGNAL BUS Gaia/Azazel Broadcast Layer ============================== */
+          const System = window.System || {
+            log(message) {
+              const clean = String(message ?? '');
+              appendAuditLog(clean);
+              const feed = document.getElementById('omni-signal-feed');
+              if (feed) {
+                if (feed.children.length === 1 && feed.firstElementChild?.classList?.contains('text-slate-500')) {
+                  feed.innerHTML = '';
+                }
+                const row = document.createElement('div');
+                row.className = 'bg-slate-900/80 px-1.5 py-0.5 rounded border border-fuchsia-500/20 text-fuchsia-100/95 break-words';
+                row.textContent = clean;
+                feed.prepend(row);
+                while (feed.children.length > 30) {
+                  feed.removeChild(feed.lastElementChild);
+                }
+              }
+            }
+          };
+          window.System = System;
+
+          const OmniBus = {
+            socket: null,
+            channel: 'gaia_azazel_signal',
+            connected: false,
+            peers: 0,
+            reconnectDelayMs: 1200,
+            reconnectTimer: null,
+            pendingQueue: [],
+            seenSignalIds: new Set(),
+
+            updateBadge(stateLabel, isOnline) {
+              const badge = document.getElementById('omni-bus-status-badge');
+              if (!badge) return;
+              badge.textContent = stateLabel;
+              badge.className = isOnline
+                ? 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/45 text-[7px] font-semibold'
+                : 'px-1.5 py-0.5 rounded bg-slate-800 text-amber-200 border border-amber-400/35 text-[7px] font-semibold';
+            },
+
+            ingestSignalFrame(msg) {
+              if (!msg || typeof msg !== 'object') return;
+              if (msg.channel !== this.channel) return;
+              const sigId = typeof msg.signalId === 'string' ? msg.signalId : null;
+              if (sigId) {
+                if (this.seenSignalIds.has(sigId)) return;
+                this.seenSignalIds.add(sigId);
+                if (this.seenSignalIds.size > 512) {
+                  const first = this.seenSignalIds.values().next().value;
+                  if (first) this.seenSignalIds.delete(first);
+                }
+              }
+              const senderTag = msg.sender ? `[${msg.sender}] ` : '';
+              const dotTag = msg.azazelMicrodot ? ` · ${msg.azazelMicrodot}` : '';
+              System.log(`🌐 Incoming Signal: ${senderTag}${msg.payload}${dotTag}`);
+            },
+
+            connect() {
+              if (this.reconnectTimer) {
+                clearTimeout(this.reconnectTimer);
+                this.reconnectTimer = null;
+              }
+              if (this.socket && (this.socket.readyState === 0 || this.socket.readyState === 1)) {
+                return;
+              }
+              try {
+                const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const wsUrl = `${wsProto}//${location.host}/ws/omni-signal?channel=${encodeURIComponent(this.channel)}`;
+                this.socket = new WebSocket(wsUrl);
+                this.updateBadge('CONNECTING…', false);
+
+                this.socket.onopen = () => {
+                  this.connected = true;
+                  this.reconnectDelayMs = 1200;
+                  this.updateBadge(`ONLINE · ${Math.max(1, this.peers)} PEER(S)`, true);
+                  System.log(`OMNI-KERNEL: Signal channel opened (${this.channel})`);
+                  while (this.pendingQueue.length > 0 && this.socket?.readyState === 1) {
+                    const queued = this.pendingQueue.shift();
+                    if (queued) this.socket.send(JSON.stringify(queued));
+                  }
+                };
+
+                this.socket.onmessage = (e) => {
+                  if (!e.data) return;
+                  let msg;
+                  try {
+                    msg = JSON.parse(e.data);
+                  } catch (_) {
+                    return;
+                  }
+                  if (!msg || typeof msg !== 'object') return;
+
+                  if (msg.type === 'sync') {
+                    this.peers = Number(msg.peers || 1);
+                    this.updateBadge(`ONLINE · ${this.peers} PEER(S)`, true);
+                    if (Array.isArray(msg.history)) {
+                      for (const item of msg.history.slice(-12)) {
+                        this.ingestSignalFrame(item);
+                      }
+                    }
+                    return;
+                  }
+
+                  if (msg.type === 'presence') {
+                    if (msg.channel === this.channel) {
+                      this.peers = Number(msg.peers || this.peers);
+                      this.updateBadge(`ONLINE · ${this.peers} PEER(S)`, true);
+                    }
+                    return;
+                  }
+
+                  if (msg.channel !== this.channel) return;
+                  if (typeof msg.peers === 'number') {
+                    this.peers = msg.peers;
+                    this.updateBadge(`ONLINE · ${this.peers} PEER(S)`, true);
+                  }
+                  this.ingestSignalFrame(msg);
+                };
+
+                this.socket.onclose = () => {
+                  this.connected = false;
+                  this.updateBadge('RECONNECTING…', false);
+                  const wait = this.reconnectDelayMs;
+                  this.reconnectDelayMs = Math.min(12000, Math.round(this.reconnectDelayMs * 1.6));
+                  this.reconnectTimer = setTimeout(() => this.connect(), wait);
+                };
+
+                this.socket.onerror = () => {
+                  this.updateBadge('RETRYING…', false);
+                };
+              } catch (_) {
+                this.connected = false;
+                this.updateBadge('OFFLINE', false);
+                System.log('Signal bus offline (retrying connection)');
+              }
+            },
+
+            broadcast(text) {
+              const clean = String(text ?? '').trim();
+              if (!clean) return false;
+              const frame = {
+                channel: this.channel,
+                payload: clean,
+                origin: location.hostname || 'gaia-nexus',
+                time: Date.now(),
+                signalId: `cli_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+              };
+              if (this.socket && this.socket.readyState === 1) {
+                this.socket.send(JSON.stringify(frame));
+                return true;
+              }
+              this.pendingQueue.push(frame);
+              if (this.pendingQueue.length > 32) this.pendingQueue.shift();
+              // Also deliver over HTTP broadcast fallback so signal is persisted and relayed immediately
+              void fetch('/api/omni-bus/broadcast', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(frame)
+              }).catch(() => {});
+              return true;
+            }
+          };
+
+          window.OmniBus = OmniBus;
+          OmniBus.connect();
+
+          const sendOmniUiInput = () => {
+            const inp = document.getElementById('inp-omni-signal');
+            const val = inp?.value?.trim() || '';
+            if (!val) return;
+            OmniBus.broadcast(val);
+            if (inp) inp.value = '';
+          };
+          document.getElementById('btn-omni-broadcast')?.addEventListener('click', sendOmniUiInput);
+          document.getElementById('inp-omni-signal')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              sendOmniUiInput();
+            }
+          });
           document.getElementById('auto-live-networks-list')?.addEventListener('click', (e) => {
             const btn = e.target?.closest?.('[data-auto-failover-algo]');
             const algo = btn?.getAttribute?.('data-auto-failover-algo');
@@ -15250,11 +15467,21 @@
 
           let lastFrameTime = performance.now();
           let fpsFrames = 0, fpsLast = performance.now(), fpsVal = 60;
+          let lastVoidProjTime = 0;
+          let lastRaycastTime = 0;
+          let lastHudCanvasTime = 0;
+          let cachedActiveId = -1, cachedInvId = -1;
+          const tabHypercubeEl = document.getElementById('tab-hypercube');
+          const tabCrypticsEl = document.getElementById('tab-cryptics');
+          const tabMathEl = document.getElementById('tab-math');
+          const cullUiEl = document.getElementById('v5-cull-stats-ui');
+          const eigenUiEl = document.getElementById('v5-eigen-readout');
+          const topTelEl = document.getElementById('top-telemetry');
 
           function animate(now) {
             requestAnimationFrame(animate);
-            if (webglContextLost) return;
-            const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            if (webglContextLost || document.hidden) return;
+            const rawDt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
             const dt = prefersReducedMotion ? rawDt * 0.25 : rawDt;
             const frameMs = rawDt * 1000;
             lastFrameTime = now;
@@ -15314,25 +15541,23 @@
             if (squareFillMat?.userData?.shaderUniforms?.uTime) {
               squareFillMat.userData.shaderUniforms.uTime.value = shared4DUniforms.uTime.value;
             }
-            if (miningEngine.running && miningEngine.cursor < TOTAL_SQUARES && !squareRecords[miningEngine.cursor]?.mined) {
-              const liveFillT = 0.16 + 0.76 * (0.5 + 0.5 * Math.sin(shared4DUniforms.uTime.value * 2.8));
-              const liveHue0 = (shared4DUniforms.uTime.value * 42 + miningEngine.cursor * 19.7) % 360;
-              const liveHue1 = (liveHue0 + 54) % 360;
-              setBlockHueGradientFill(miningEngine.cursor, Math.max(miningEngine.activeBlockFillProgress || 0.12, liveFillT), liveHue0, liveHue1, false);
-            }
             roseUniforms.uTime.value += dt;
             microdotUniforms.uAngleUV.value += dt * 0.22;
             microdotUniforms.uAngleVW.value -= dt * 0.17;
             signalCoordinator.sampleFrame(rawDt);
 
-            // Update V_5 lattice GPU 4D projection, 64-hue FNV-ISO offset & spatial frustum culler
+            // Update V_5 lattice GPU 4D projection & spatial frustum culler (throttled to ~20 Hz to sustain 60 FPS WebGL)
             v5Uniforms.uRp4H.value = state.rp4H;
             v5Uniforms.uEigenCoherence.value = state.roseCoherence;
-            v5Uniforms.uFnvOffset.value = ((performance.now() * 0.008) + miningEngine.cursor * 0.37) % 64.0;
-            if (voidMatrixGroup.visible || dualityMirrorGroup.visible) updateVoidLatticeProjection(m4);
-            updateV5HoverVisualHighlight(m4, dt);
-            updateZkVrfChains(dt, m4);
-            miningEngine.runBoundedTick(4.0);
+            v5Uniforms.uFnvOffset.value = ((now * 0.008) + miningEngine.cursor * 0.37) % 64.0;
+            if ((voidMatrixGroup.visible || dualityMirrorGroup.visible) && (now - lastVoidProjTime >= 50)) {
+              lastVoidProjTime = now;
+              updateVoidLatticeProjection(m4);
+              updateV5HoverVisualHighlight(m4, dt);
+              updateZkVrfChains(dt, m4);
+            }
+            // Strictly off-main-thread PoW job dispatch (zero synchronous hashing in rAF)
+            miningEngine.runBoundedTick(0);
 
             if (typeof osmosisCoreMesh !== 'undefined') {
               osmosisCoreMesh.rotation.y += dt * 0.4;
@@ -15343,11 +15568,13 @@
             }
 
             processCameraAndFlight(dt);
-            const { activeId, invId } = performRaycastInspection();
-            updateSequentialSpiralFilling(activeId, invId);
-
-            drawOscilloscope(miningEngine.hashRate, 0, frameMs);
-            miningEngine.dynamicBalance(frameMs);
+            if (now - lastRaycastTime >= 80) {
+              lastRaycastTime = now;
+              const hit = performRaycastInspection();
+              cachedActiveId = hit.activeId;
+              cachedInvId = hit.invId;
+              updateSequentialSpiralFilling(cachedActiveId, cachedInvId);
+            }
 
             // Update Hamiltonian Phase Driver 4D Energy Field, 6D Before/After Anchors & 0.0.0.0 Flush Duality Dovetail
             const hamPhase = shared4DUniforms.uTime.value * 2.5;
@@ -15363,7 +15590,7 @@
               microdotBeforeRing.rotation.z = shared4DUniforms.uTime.value * 0.18;
               microdotAfterRing.rotation.z = -shared4DUniforms.uTime.value * 0.22;
               microdotAfterRing.rotation.x = Math.sin(shared4DUniforms.uTime.value * 0.35) * 0.25;
-              syncEngramMicrodotMarkers(m4);
+              if (now - lastHudCanvasTime >= 66) syncEngramMicrodotMarkers(m4);
             }
             if (sierpinskiSephirothGroup.visible) {
               sierpinskiSephirothGroup.rotation.y += dt * 0.08 * (1 + engramStakeState.activeStakes.length * 0.15);
@@ -15389,14 +15616,26 @@
               }
             }
 
-            if (!document.getElementById('tab-hypercube').classList.contains('hidden')) {
-              drawAudioSpectrum(shared4DUniforms.uTime.value);
-            }
-            if (!document.getElementById('tab-cryptics').classList.contains('hidden')) {
-              drawPowChunkVisualizer();
-            }
-            if (!document.getElementById('tab-math').classList.contains('hidden')) {
-              signalCoordinator.updateUI();
+            // Throttle secondary 2D HUD canvases to ~15 Hz so WebGL stays responsive on Android WebView
+            if (now - lastHudCanvasTime >= 66) {
+              lastHudCanvasTime = now;
+              if (miningEngine.running && miningEngine.cursor < TOTAL_SQUARES && !squareRecords[miningEngine.cursor]?.mined) {
+                const liveFillT = 0.16 + 0.76 * (0.5 + 0.5 * Math.sin(shared4DUniforms.uTime.value * 2.8));
+                const liveHue0 = (shared4DUniforms.uTime.value * 42 + miningEngine.cursor * 19.7) % 360;
+                const liveHue1 = (liveHue0 + 54) % 360;
+                setBlockHueGradientFill(miningEngine.cursor, Math.max(miningEngine.activeBlockFillProgress || 0.12, liveFillT), liveHue0, liveHue1, false);
+              }
+              drawOscilloscope(miningEngine.hashRate, 0, frameMs);
+              miningEngine.dynamicBalance(frameMs);
+              if (tabHypercubeEl && !tabHypercubeEl.classList.contains('hidden')) {
+                drawAudioSpectrum(shared4DUniforms.uTime.value);
+              }
+              if (tabCrypticsEl && !tabCrypticsEl.classList.contains('hidden')) {
+                drawPowChunkVisualizer();
+              }
+              if (tabMathEl && !tabMathEl.classList.contains('hidden')) {
+                signalCoordinator.updateUI();
+              }
             }
 
             fpsFrames++;
@@ -15404,24 +15643,21 @@
               fpsVal = Math.round((fpsFrames * 1000) / (now - fpsLast));
               fpsFrames = 0;
               fpsLast = now;
-              const cullUi = document.getElementById('v5-cull-stats-ui');
-              if (cullUi) {
-                const errCount = window.LivingSystemConvergence?.errorRegistry?.getErrorCount() ?? 6;
-                cullUi.textContent = `Nodes A:${v5Culler.visibleNodesA}/625 B:${v5Culler.visibleNodesB}/625 · Edges: 4,000 · Errs: ${errCount} · SKIP ${v5Culler.skippedUploadsPerSec}/s`;
+              if (cullUiEl) {
+                const errCount = window.LivingSystemConvergence?.errorRegistry?.getErrorCount() ?? 0;
+                cullUiEl.textContent = `Nodes A:${v5Culler.visibleNodesA}/625 B:${v5Culler.visibleNodesB}/625 · Edges: 4,000 · Errs: ${errCount} · SKIP ${v5Culler.skippedUploadsPerSec}/s`;
               }
-              const eigenUi = document.getElementById('v5-eigen-readout');
-              if (eigenUi) {
+              if (eigenUiEl) {
                 const hueShift = Math.floor(v5Uniforms.uFnvOffset.value) % 64;
-                eigenUi.textContent = `64 HUES (Δ=${hueShift}) · #312,#937+L₁(${activeVoidPathIds.length}) PIN · V₅ 1,250 Nodes / 4,000 Edges`;
+                eigenUiEl.textContent = `64 HUES (Δ=${hueShift}) · #312,#937+L₁(${activeVoidPathIds.length}) PIN · V₅ 1,250 Nodes / 4,000 Edges`;
               }
-              const tel = document.getElementById('top-telemetry');
-              if (tel) {
+              if (topTelEl) {
                 const convNow = window.LivingSystemConvergence?.getConvergenceState?.();
                 const blksDisplay = convNow ? convNow.acceptedBlocksCount : 0;
-                const errCount = convNow ? convNow.unifiedErrorCount : (window.LivingSystemConvergence?.errorRegistry?.getErrorCount() ?? 6);
-                const rootVerdict = convNow ? convNow.creedRootVerdict : (window.__creedAdmittance?.getRootVerdict?.() ?? 'YELLOW');
+                const errCount = convNow ? convNow.unifiedErrorCount : (window.LivingSystemConvergence?.errorRegistry?.getErrorCount() ?? 0);
+                const rootVerdict = convNow ? convNow.creedRootVerdict : (window.__creedAdmittance?.getRootVerdict?.() ?? 'GREEN');
                 const visV5Total = v5Culler.visibleNodesA + v5Culler.visibleNodesB;
-                tel.textContent = `${fpsVal} FPS · BLKS ${blksDisplay}/16384×3 · V₅ Nodes ${visV5Total}/1250 · Edges 4,000 · Errs ${errCount} · CREED ${rootVerdict}`;
+                topTelEl.textContent = `${fpsVal} FPS · BLKS ${blksDisplay}/16384×3 · V₅ Nodes ${visV5Total}/1250 · Edges 4,000 · Errs ${errCount} · CREED ${rootVerdict}`;
               }
               syncAuditDefinitionsCard();
             }

@@ -13,6 +13,7 @@ import '@xterm/xterm/css/xterm.css';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { auth, popupRedirectResolver } from './services/firebase.ts';
 import { gaiaAuthSession } from './authSessionClient.ts';
+import { gaiaApkBridge } from './runtime/apkBridgeClient.ts';
 
 interface PersistentAccountItem {
   accountId: string;
@@ -187,6 +188,14 @@ export function initXtermGithubCordovaUi(): void {
   const googleDot = el('span', 'font-extrabold text-[#4285F4]', 'G');
   btnGoogleSignin.append(googleDot, document.createTextNode('+ Add Google Account'));
 
+  const btnOllamaLaunch = el(
+    'button',
+    'px-2 py-1 rounded bg-amber-950/80 hover:bg-amber-900/80 text-amber-200 border border-amber-400/40 text-[9.5px] font-semibold cursor-pointer',
+    'Launch Ollama ↗',
+  );
+  btnOllamaLaunch.id = 'gaia-btn-ollama-launch';
+  btnOllamaLaunch.type = 'button';
+
   const btnVerifyHttps = el(
     'button',
     'px-2 py-1 rounded bg-indigo-950/80 hover:bg-indigo-900/80 text-indigo-200 border border-indigo-400/40 text-[9.5px] font-semibold cursor-pointer',
@@ -195,7 +204,7 @@ export function initXtermGithubCordovaUi(): void {
   btnVerifyHttps.id = 'gaia-btn-verify-https';
   btnVerifyHttps.type = 'button';
 
-  authBtnRow.append(btnGithubConnect, btnGithubDisconnect, btnGoogleSignin, btnVerifyHttps);
+  authBtnRow.append(btnGithubConnect, btnGithubDisconnect, btnOllamaLaunch, btnGoogleSignin, btnVerifyHttps);
   authCard.appendChild(authBtnRow);
 
   // Collapsible Direct GitHub `gh auth login` Drawer (opens directly on click when OAuth App secrets aren't configured)
@@ -989,52 +998,23 @@ export function initXtermGithubCordovaUi(): void {
     }
   });
 
-  // GitHub Login (`gh auth login`) button: uses OAuth Popup when configured, otherwise opens direct GitHub login drawer
-  btnGithubConnect.addEventListener('click', async () => {
-    authStatusLine.textContent = 'Checking GitHub OAuth / gh auth login configuration...';
-    try {
-      const res = await fetch('/api/auth/github/url', { credentials: 'include' });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        url?: string;
-        redirectUri?: string;
-        error?: string;
-      };
-      if (data.redirectUri) {
-        githubRedirectUri = data.redirectUri;
-        ghCallbackNote.textContent = `OAuth App callback URI (optional): ${githubRedirectUri}`;
-      }
-      if (!res.ok || !data.url) {
-        ghCliDrawer.classList.remove('hidden');
-        authStatusLine.textContent =
-          'Opened direct gh auth login drawer — sign in on GitHub to create a token and verify live over HTTPS (or configure GITHUB_CLIENT_ID/SECRET for 1-click OAuth).';
-        return;
-      }
+  // GitHub Login (`gh auth login`) button: launches /auth/github?redirect=/pwa/index.html independently of Google login
+  btnGithubConnect.addEventListener('click', () => {
+    const launchedUrl = gaiaApkBridge.launchAuthWindow('github');
+    ghCliDrawer.classList.remove('hidden');
+    authStatusLine.textContent = `Opened standalone GitHub gh auth login window (${launchedUrl}) — works independently of Google login.`;
+    appendMirrorLine(`[github:auth-login] Launched ${launchedUrl}`);
+  });
 
-      const popup = window.open(data.url, 'gaia_github_oauth', 'width=600,height=700');
-      if (!popup) {
-        ghCliDrawer.classList.remove('hidden');
-        authStatusLine.textContent =
-          'Popup blocked by browser. Allow popups or use the direct gh auth login token drawer below.';
-        return;
-      }
-      authStatusLine.textContent = 'Waiting for GitHub OAuth sign-in in popup window...';
-      if (oauthPopupTimer) window.clearInterval(oauthPopupTimer);
-      oauthPopupTimer = window.setInterval(() => {
-        if (popup.closed) {
-          if (oauthPopupTimer) {
-            window.clearInterval(oauthPopupTimer);
-            oauthPopupTimer = null;
-          }
-          if (!githubConnected) {
-            authStatusLine.textContent = 'GitHub OAuth popup closed before completion.';
-          }
-        }
-      }, 500);
-    } catch (err) {
-      ghCliDrawer.classList.remove('hidden');
-      authStatusLine.textContent = err instanceof Error ? err.message : 'Unable to start GitHub OAuth.';
-    }
+  // Ollama Launch button: opens /auth/ollama?redirect=/pwa/index.html independently of Google login
+  btnOllamaLaunch.addEventListener('click', () => {
+    const launchedUrl = gaiaApkBridge.launchAuthWindow('ollama');
+    authStatusLine.textContent = `Opened standalone Ollama Launch & Stdio Console (${launchedUrl}) — works independently of Google login.`;
+    appendMirrorLine(`[ollama:launch] Launched ${launchedUrl}`);
+    void gaiaApkBridge.invokePanelStdioNode('ollama', 'launch').then((res) => {
+      const lines = Array.isArray(res['stdout']) ? (res['stdout'] as string[]) : [];
+      for (const line of lines.slice(0, 4)) appendMirrorLine(`[ollama:stdout] ${line}`);
+    }).catch(() => {});
   });
 
   // Direct `gh auth login` token submission -> HTTPS verified on server -> HttpOnly cookie + persistent account
@@ -1063,8 +1043,14 @@ export function initXtermGithubCordovaUi(): void {
 
   window.addEventListener('message', (event: MessageEvent) => {
     if (event.origin !== window.location.origin) return;
-    const payload = event.data as { type?: string; provider?: string; error?: string } | null;
-    if (!payload || payload.provider !== 'github') return;
+    const payload = event.data as { type?: string; provider?: string; error?: string; running?: boolean } | null;
+    if (!payload) return;
+    if (payload.type === 'OLLAMA_LAUNCH_READY') {
+      authStatusLine.textContent = `Ollama Launch Window connected (daemon ${payload.running ? 'ONLINE' : 'STANDBY'}).`;
+      appendMirrorLine(`[ollama:launch] Window ready (running=${Boolean(payload.running)})`);
+      return;
+    }
+    if (payload.provider !== 'github') return;
     if (payload.type === 'OAUTH_AUTH_ERROR') {
       if (oauthPopupTimer) {
         window.clearInterval(oauthPopupTimer);

@@ -25,7 +25,9 @@ import { initAdamAcceptanceDashboardUi } from './adamAcceptanceDashboardUi.ts';
 import { initAdamEngineV1Ui } from './adamEngineV1Ui.ts';
 import { initXtermGithubCordovaUi } from './xtermGithubCordovaUi.ts';
 import { initWorkspaceAndFreeAiUi } from './workspaceAndFreeAiUi.ts';
+import { initApkBridgeClient } from './runtime/apkBridgeClient.ts';
 
+initApkBridgeClient();
 initGaiaDriveBridge();
 initDriveSparseMount();
 initMerklePowD3Chart();

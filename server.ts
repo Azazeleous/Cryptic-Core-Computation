@@ -116,6 +116,13 @@ import {
   getNativeInstancesRegistry,
 } from './src/runtime/nativeBinaryLauncher.ts';
 import {
+  listPanelStdioNodes,
+  executePanelStdioNode,
+  sanitizeSafeRelativeRedirect,
+  renderStandaloneGithubAuthPage,
+  renderStandaloneOllamaLaunchPage,
+} from './src/runtime/panelStdioNodeRouter.ts';
+import {
   buildOrParseFilledBitcoinHeader,
   buildFullRailTicketEnvelope,
   verifyFullRailTicketEnvelope,
@@ -144,6 +151,11 @@ import {
 } from './src/runtime/autoLiveNetworkMiner.ts';
 import { LiveEndpointEngineRegistry } from './src/runtime/liveEndpointEngineRegistry.ts';
 import { DriveSparsebundleMountStore } from './src/runtime/driveSparsebundleMountStore.ts';
+import {
+  OMNI_DEFAULT_CHANNEL,
+  normalizeOmniChannel,
+  omniSignalBus,
+} from './src/runtime/omniSignalBus.ts';
 import {
   DEV_APP_ORIGIN,
   VERIFIED_APP_ORIGINS,
@@ -3141,17 +3153,88 @@ async function startServer() {
     res.json({ ok: true, url: `${GITHUB_AUTHORIZE_URL}?${params.toString()}` });
   });
 
+  const GITHUB_REDIRECT_COOKIE_NAME = 'gaia_oauth_redirect';
+
+  // Standalone GitHub Auth Launch Route (/auth/github?redirect=/pwa/index.html)
+  // Works completely independently of Google login.
+  app.get(['/auth/github', '/auth/github/'], (req: Request, res: Response) => {
+    const safeRedirect = sanitizeSafeRelativeRedirect(req.query['redirect'], '/pwa/index.html');
+    const mode = typeof req.query['mode'] === 'string' ? req.query['mode'].trim().toLowerCase() : '';
+    const clientId = process.env['GITHUB_CLIENT_ID']?.trim();
+    const clientSecret = process.env['GITHUB_CLIENT_SECRET']?.trim();
+    const oauthConfigured = Boolean(clientId && clientSecret);
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const existingGhSession = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+
+    if (oauthConfigured && mode !== 'cli' && !existingGhSession) {
+      const { state, nonce } = createOAuthState();
+      res.cookie(GITHUB_STATE_COOKIE_NAME, nonce, {
+        ...GITHUB_STATE_COOKIE_OPTS,
+        maxAge: 10 * 60 * 1000,
+      });
+      res.cookie(GITHUB_REDIRECT_COOKIE_NAME, safeRedirect, {
+        ...GITHUB_STATE_COOKIE_OPTS,
+        maxAge: 10 * 60 * 1000,
+      });
+      const params = new URLSearchParams({
+        client_id: clientId!,
+        redirect_uri: getGithubRedirectUri('/auth/callback'),
+        response_type: 'code',
+        scope: GITHUB_OAUTH_SCOPE,
+        state,
+      });
+      res.redirect(302, `${GITHUB_AUTHORIZE_URL}?${params.toString()}`);
+      return;
+    }
+
+    res.type('html').send(
+      renderStandaloneGithubAuthPage({
+        redirectPath: safeRedirect,
+        oauthConfigured,
+        connectedProfile: existingGhSession?.profile ?? null,
+        callbackUrl: getGithubRedirectUri('/auth/callback'),
+      }),
+    );
+  });
+
+  // Standalone Ollama Launch & Stdio Route (/auth/ollama?redirect=/pwa/index.html)
+  // Works completely independently of Google login.
+  app.get(['/auth/ollama', '/auth/ollama/'], async (req: Request, res: Response) => {
+    const safeRedirect = sanitizeSafeRelativeRedirect(req.query['redirect'], '/pwa/index.html');
+    const daemon = await ensureOllamaNativeDaemonRunning().catch((err: unknown) => ({
+      ok: false,
+      running: false,
+      pid: null,
+      endpoint: 'http://127.0.0.1:11434',
+      version: null,
+      binaryPath: '',
+      binarySha256: null,
+      error: err instanceof Error ? err.message : String(err),
+    }));
+    res.type('html').send(
+      renderStandaloneOllamaLaunchPage({
+        redirectPath: safeRedirect,
+        daemonRunning: daemon.running,
+        daemonPid: daemon.pid ?? null,
+        endpoint: daemon.endpoint || 'http://127.0.0.1:11434',
+        note: daemon.error || (daemon.version ? `Native Ollama ${daemon.version}` : ''),
+      }),
+    );
+  });
+
   app.get(['/auth/callback', '/auth/callback/'], async (req: Request, res: Response) => {
     const error = typeof req.query['error'] === 'string' ? req.query['error'] : undefined;
     const code = typeof req.query['code'] === 'string' ? req.query['code'] : undefined;
     const state = typeof req.query['state'] === 'string' ? req.query['state'] : undefined;
     const cookies = parseCookieHeader(req.headers.cookie);
     const stateNonce = cookies[GITHUB_STATE_COOKIE_NAME];
+    const safeRedirect = sanitizeSafeRelativeRedirect(cookies[GITHUB_REDIRECT_COOKIE_NAME], '/pwa/index.html');
 
     res.clearCookie(GITHUB_STATE_COOKIE_NAME, GITHUB_STATE_COOKIE_OPTS);
+    res.clearCookie(GITHUB_REDIRECT_COOKIE_NAME, GITHUB_STATE_COOKIE_OPTS);
 
     if (error || !code || !consumeOAuthState(state, stateNonce)) {
-      res.status(400).type('html').send(renderOAuthCallbackHtml(false, error || 'Invalid OAuth state'));
+      res.status(400).type('html').send(renderOAuthCallbackHtml(false, error || 'Invalid OAuth state', safeRedirect));
       return;
     }
 
@@ -3230,10 +3313,10 @@ async function startServer() {
         maxAge: 7 * 24 * 60 * 60 * 1000,
       });
       res.append('Set-Cookie', buildPersistentSessionCookieHeader(persisted.rawSessionToken));
-      res.type('html').send(renderOAuthCallbackHtml(true));
+      res.type('html').send(renderOAuthCallbackHtml(true, undefined, safeRedirect));
     } catch (err) {
       console.error('GitHub OAuth callback error:', err);
-      res.status(500).type('html').send(renderOAuthCallbackHtml(false, 'GitHub token exchange failed'));
+      res.status(500).type('html').send(renderOAuthCallbackHtml(false, 'GitHub token exchange failed', safeRedirect));
     }
   });
 
@@ -4048,12 +4131,57 @@ async function startServer() {
     'sparsebundle',
     'drive',
     'drive-mount',
+    'omni',
+    'omnibus',
+    'signal',
     'session',
     'sessions',
     'help',
     'https',
     'adam',
+    'ollama',
+    'node',
+    'nodes',
   ]);
+
+  // Gated Panel Stdin/Stdout Node Registry & Execution Routes
+  // Every panel section & function routes through its own gated stdin->stdout node.
+  // github:* and ollama:* operate independently of Google login.
+  app.get('/api/stdio/nodes', (_req: Request, res: Response) => {
+    res.json({
+      ok: true,
+      totalNodes: listPanelStdioNodes().length,
+      nodes: listPanelStdioNodes(),
+    });
+  });
+
+  app.post('/api/stdio/node/:section/:fn', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req) && !isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_STDIO_NODE_REJECTED' });
+      return;
+    }
+    const section = String(req.params['section'] || '').trim();
+    const fn = String(req.params['fn'] || '').trim();
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+
+    const result = await executePanelStdioNode(section, fn, {
+      stdin: typeof body['stdin'] === 'string' ? body['stdin'] : '',
+      args: Array.isArray(body['args']) ? body['args'].map(String) : [],
+      params: body['params'] && typeof body['params'] === 'object' ? (body['params'] as Record<string, unknown>) : {},
+      githubConnected: Boolean(ghSess),
+      githubProfile: ghSess?.profile ?? null,
+      githubAccessToken: ghSess?.accessToken ?? null,
+      originLabel: String(req.headers.host || 'gaia-nexus'),
+      services: {
+        liveEndpointEngineRegistry,
+        driveSparsebundleMountStore,
+        autoLiveNetworkMiner,
+      },
+    });
+    res.status(result.exitCode === 404 ? 404 : 200).json(result);
+  });
 
   app.post('/api/stdio/exec', async (req: Request, res: Response) => {
     if (req.headers.origin && !isSameOriginRequest(req) && !isAllowedRequestOrigin(req.headers.origin)) {
@@ -8796,6 +8924,15 @@ async function startServer() {
           broadcastedToMainnet: sol.broadcastedToMainnet,
           remotePoolReply: sol.remotePoolReply,
         });
+
+        // Broadcast real verified mainnet mining experience across the Gaia/Azazel OMNI SIGNAL BUS
+        omniSignalBus.broadcast({
+          channel: OMNI_DEFAULT_CHANNEL,
+          payload: `[MINING VERIFIED ${sol.algorithm}] ${envelope.ticketId} · ${sol.poolId} (${sol.remoteAddress || 'mainnet'}) · ${envelope.zeroBits}z · 7/7=${verification.overallVerified ? 'PASS' : 'CHECK'}`,
+          origin: 'gaia-mainnet-miner',
+          sender: 'GAIA_AZAZEL_MINER',
+          signalId: `mine_${envelope.ticketId}`,
+        });
       } catch (err) {
         console.warn('[AutoLiveNetworkMiner] ticket settlement warning:', err instanceof Error ? err.message : String(err));
       }
@@ -9055,6 +9192,42 @@ async function startServer() {
       ...result,
       persistedFile: 'workspace/drive_sparsebundle_mounts.json',
       httpfsMounted: httpfsSessionState.mounted,
+    });
+  });
+
+  // OMNI SIGNAL BUS — Gaia / Azazel Server-Authoritative Real-Time Broadcast Layer API
+  app.get('/api/omni-bus/status', (req: Request, res: Response) => {
+    const channel = typeof req.query.channel === 'string' ? req.query.channel : OMNI_DEFAULT_CHANNEL;
+    res.json(omniSignalBus.getStatus(channel));
+  });
+
+  app.post('/api/omni-bus/broadcast', (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req) && !isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_OMNI_BROADCAST_REJECTED' });
+      return;
+    }
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const payload = typeof body.payload === 'string' ? body.payload : (typeof body.text === 'string' ? body.text : '');
+    const channel = normalizeOmniChannel(body.channel);
+    const origin = typeof body.origin === 'string' && body.origin.trim() ? body.origin.trim().slice(0, 120) : 'gaia-http-client';
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const persistentSess = resolvePersistentUserSession(cookies[PERSISTENT_USER_SESSION_COOKIE]);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    const sender =
+      (typeof body.sender === 'string' && body.sender.trim() ? body.sender.trim().slice(0, 80) : null) ||
+      persistentSess?.name ||
+      ghSess?.profile.name ||
+      'OMNI_OPERATOR';
+    const signalId = typeof body.signalId === 'string' ? body.signalId : undefined;
+
+    const result = omniSignalBus.broadcast({ channel, payload, origin, sender, signalId });
+    if (!result.ok) {
+      res.status(400).json(result);
+      return;
+    }
+    res.json({
+      ...result,
+      status: omniSignalBus.getStatus(channel),
     });
   });
 
@@ -11243,7 +11416,7 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
   if (process.env.NODE_ENV !== 'production') {
     // Initialize Vite middleware asynchronously so port 3000 binds immediately on cold container boot
     // Disable Vite HMR WebSocket & file watcher in middleware mode to prevent port 24678 conflicts and startup CPU spikes
-    let viteMiddlewareReady: express.RequestHandler | null = null;
+    let viteInstanceReady: { middlewares: express.RequestHandler; transformIndexHtml: (url: string, html: string) => Promise<string> } | null = null;
     const viteServerPromise = import('vite')
       .then(({ createServer: createViteServer }) =>
         createViteServer({
@@ -11252,22 +11425,37 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
         })
       )
       .then((vite) => {
-        viteMiddlewareReady = vite.middlewares as unknown as express.RequestHandler;
-        return viteMiddlewareReady;
+        viteInstanceReady = {
+          middlewares: vite.middlewares as unknown as express.RequestHandler,
+          transformIndexHtml: vite.transformIndexHtml.bind(vite),
+        };
+        return viteInstanceReady;
       })
       .catch((err) => {
         console.error('[VITE MIDDLEWARE] Initialization error:', err instanceof Error ? err.message : String(err));
         return null;
       });
 
+    // Dedicated PWA entry route (/pwa/index.html) always returns HTTP 200
+    app.get(['/pwa', '/pwa/', '/pwa/index.html'], async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const viteInst = viteInstanceReady || (await viteServerPromise);
+        const rawHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+        const html = viteInst ? await viteInst.transformIndexHtml(req.originalUrl, rawHtml) : rawHtml;
+        res.status(200).type('html').send(html);
+      } catch (err) {
+        next(err);
+      }
+    });
+
     app.use((req: Request, res: Response, next: NextFunction) => {
-      if (viteMiddlewareReady) {
-        viteMiddlewareReady(req, res, next);
+      if (viteInstanceReady) {
+        viteInstanceReady.middlewares(req, res, next);
         return;
       }
-      void viteServerPromise.then((mw) => {
-        if (mw) {
-          mw(req, res, next);
+      void viteServerPromise.then((inst) => {
+        if (inst) {
+          inst.middlewares(req, res, next);
         } else {
           next();
         }
@@ -11277,6 +11465,10 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
     const distDir = path.resolve(process.cwd(), 'dist');
     if (fs.existsSync(distDir)) {
       app.use(express.static(distDir));
+      app.get(['/pwa', '/pwa/', '/pwa/index.html'], (_req: Request, res: Response) => {
+        const pwaFile = path.join(distDir, 'pwa', 'index.html');
+        res.sendFile(fs.existsSync(pwaFile) ? pwaFile : path.join(distDir, 'index.html'));
+      });
       app.get('/{*splat}', (_req: Request, res: Response) => {
         res.sendFile(path.join(distDir, 'index.html'));
       });
@@ -11303,6 +11495,7 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
   const liveAudioWss = new WebSocketServer({ noServer: true });
   const adbTcpWss = new WebSocketServer({ noServer: true });
   const xtermWss = new WebSocketServer({ noServer: true });
+  const omniSignalWss = new WebSocketServer({ noServer: true });
 
   httpServer.on('upgrade', (request, socket, head) => {
     const reqUrl = request.url || '/';
@@ -11319,11 +11512,79 @@ echo "Mainnet Core Linkage ACTIVE · Zero Idle Latency · Stdin/Stdout Verified"
       xtermWss.handleUpgrade(request, socket, head, (ws) => {
         xtermWss.emit('connection', ws, request);
       });
+    } else if (pathname === '/ws/omni-signal' || reqUrl.startsWith('/ws/omni-signal')) {
+      omniSignalWss.handleUpgrade(request, socket, head, (ws) => {
+        omniSignalWss.emit('connection', ws, request);
+      });
     } else {
       stratumWss.handleUpgrade(request, socket, head, (ws) => {
         stratumWss.emit('connection', ws, request);
       });
     }
+  });
+
+  // OMNI SIGNAL BUS — Gaia/Azazel Real-Time WebSocket Broadcast Layer (/ws/omni-signal)
+  omniSignalWss.on('connection', (ws, req) => {
+    const reqOrigin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
+    if (reqOrigin && !isAllowedRequestOrigin(reqOrigin) && !reqOrigin.startsWith('http://127.0.0.1') && !reqOrigin.startsWith('http://localhost')) {
+      ws.close(1008, 'ORIGIN_NOT_ALLOWED');
+      return;
+    }
+    const urlObj = new URL(req.url || '/ws/omni-signal', `http://${req.headers.host || '127.0.0.1'}`);
+    const initialChannel = normalizeOmniChannel(urlObj.searchParams.get('channel'));
+    const cookies = parseCookieHeader(req.headers.cookie);
+    const persistentSess = resolvePersistentUserSession(cookies[PERSISTENT_USER_SESSION_COOKIE]);
+    const ghSess = getGithubSession(cookies[GITHUB_SESSION_COOKIE_NAME]);
+    const sender = persistentSess?.name || ghSess?.profile.name || ghSess?.profile.login || 'OMNI_PEER';
+    const originHost = req.headers.host || 'gaia-nexus';
+
+    const { clientId } = omniSignalBus.registerClient(ws, {
+      channel: initialChannel,
+      origin: originHost,
+      sender,
+    });
+
+    ws.on('message', (raw) => {
+      const text = typeof raw === 'string' ? raw : raw.toString('utf8');
+      if (text.length > 8192) return;
+      let msg: Record<string, unknown>;
+      try {
+        msg = JSON.parse(text) as Record<string, unknown>;
+      } catch {
+        return;
+      }
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'ping') {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'pong', time: Date.now() }));
+        }
+        return;
+      }
+
+      if (msg.type === 'subscribe' && typeof msg.channel === 'string') {
+        omniSignalBus.switchChannel(clientId, msg.channel);
+        return;
+      }
+
+      const payload = typeof msg.payload === 'string' ? msg.payload : (typeof msg.text === 'string' ? msg.text : '');
+      if (!payload.trim()) return;
+
+      const channel = typeof msg.channel === 'string' ? msg.channel : initialChannel;
+      const msgOrigin = typeof msg.origin === 'string' && msg.origin.trim() ? msg.origin.trim().slice(0, 120) : originHost;
+      const signalId = typeof msg.signalId === 'string' ? msg.signalId : undefined;
+      omniSignalBus.broadcast({
+        channel,
+        payload,
+        origin: msgOrigin,
+        sender,
+        signalId,
+      });
+    });
+
+    ws.on('close', () => {
+      omniSignalBus.removeClient(clientId);
+    });
   });
 
   // Multi-User xterm.js Stdin/Stdout WebSocket Router (/ws/xterm)

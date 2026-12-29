@@ -31,6 +31,7 @@ import {
   type ToolchainPacketId,
 } from './runtime/toolchainPackets.ts';
 import { runNativeGhCli } from './runtime/nativeBinaryLauncher.ts';
+import { OMNI_DEFAULT_CHANNEL, omniSignalBus } from './runtime/omniSignalBus.ts';
 import {
   azazelRemembralKernel,
   type TotalityDirective,
@@ -65,7 +66,7 @@ export interface XtermPrincipal {
 
 export interface XtermExecutionResult {
   ok: boolean;
-  router: 'JAVASCRIPT' | 'CORDOVA' | 'GITHUB' | 'GH_CLI' | 'OUTBOUND' | 'HTTPS' | 'AUTH' | 'TOOLCHAIN' | 'SYSTEM' | 'AZAZEL' | 'TOTALITY';
+  router: 'JAVASCRIPT' | 'CORDOVA' | 'GITHUB' | 'GH_CLI' | 'OUTBOUND' | 'OMNI_BUS' | 'HTTPS' | 'AUTH' | 'TOOLCHAIN' | 'SYSTEM' | 'AZAZEL' | 'TOTALITY';
   stdin?: string;
   stdout: string[];
   stderr: string[];
@@ -590,6 +591,8 @@ export async function dispatchXtermCommand(
         '  engines | endpoints       Show all 33 dedicated IP/port/route/engine live endpoints & working status',
         '  autoscale                 Show verified-experience auto-scaling telemetry across all 4 live mining networks',
         '  sparsebundle | drive      Show all persistently mounted Google Drive + HTTPFS sparsebundles',
+        '  omni <status|broadcast>   OMNI SIGNAL BUS (gaia_azazel_signal) WebSocket broadcast & live history',
+        '  signal <message>          Broadcast live message onto OMNI SIGNAL BUS (or pipe via stdin)',
         '  session | sessions        Show persistent user login sessions surviving refresh & server restart',
         '  js <expr> | <auto-js>     Evaluate JavaScript in bounded vm sandbox (stdin/stdout routed)',
         '  azazel <status|verify|microdot|sync|fork|merge|inspect|weights|checkpoint> Azazels I|I| Ledger',
@@ -721,6 +724,74 @@ export async function dispatchXtermCommand(
         ...vols.map(
           (v) =>
             `  [${v.mounted ? 'MOUNTED' : 'UNMOUNT'}] ${v.bundleName.padEnd(32)} (${v.logicalVolumeGiB} GiB · ${v.source}) -> ${v.httpfsPlistRoute}`
+        ),
+      ],
+      stderr: [],
+      exitCode: 0,
+      metadata: st as unknown as Record<string, unknown>,
+    };
+  }
+
+  if (cmd === 'omni' || cmd === 'omnibus' || cmd === 'signal') {
+    const sub = cmd === 'signal' ? 'broadcast' : (args[0] || 'status').toLowerCase();
+    if (sub === 'broadcast' || sub === 'send' || sub === 'emit') {
+      const textArgs = cmd === 'signal' ? args.join(' ').trim() : args.slice(1).join(' ').trim();
+      const payloadText = textArgs || (stdinPayload || '').trim();
+      if (!payloadText) {
+        return {
+          ok: false,
+          router: 'OMNI_BUS',
+          stdin: stdinPayload,
+          stdout: [],
+          stderr: ['Usage: omni broadcast <message> (or pass message via stdin)'],
+          exitCode: 1,
+        };
+      }
+      const res = omniSignalBus.broadcast({
+        channel: OMNI_DEFAULT_CHANNEL,
+        payload: payloadText,
+        origin: 'xterm-stdio-terminal',
+        sender: principal.subject,
+      });
+      if (!res.ok || !res.frame) {
+        return {
+          ok: false,
+          router: 'OMNI_BUS',
+          stdin: stdinPayload,
+          stdout: [],
+          stderr: [res.error || 'OMNI_BROADCAST_FAILED'],
+          exitCode: 1,
+        };
+      }
+      return {
+        ok: true,
+        router: 'OMNI_BUS',
+        stdin: stdinPayload,
+        stdout: [
+          `OMNI-KERNEL: Signal broadcasted on [${res.frame.channel}] -> ${res.deliveredCount} live peer(s)`,
+          `  SignalID: ${res.frame.signalId} · FNV:${res.frame.fnv1a32} · Azazel:${res.frame.azazelMicrodot}`,
+          `  Payload:  ${res.frame.payload}`,
+        ],
+        stderr: [],
+        exitCode: 0,
+        metadata: {
+          deliveredCount: res.deliveredCount,
+          frame: res.frame,
+        },
+      };
+    }
+
+    const st = omniSignalBus.getStatus(args[1] || OMNI_DEFAULT_CHANNEL);
+    return {
+      ok: true,
+      router: 'OMNI_BUS',
+      stdin: stdinPayload,
+      stdout: [
+        `OMNI SIGNAL BUS — Gaia/Azazel Broadcast Layer (${st.wsEndpoint})`,
+        `  Channel:    ${st.channel} · Live Peers: ${st.channelPeers} (Total WS Clients: ${st.connectedClients})`,
+        `  Broadcasts: ${st.totalBroadcasts} · Persisted: ${st.persistedFile}`,
+        ...st.recentSignals.slice(-8).map(
+          (s) => `  [${s.isoUtc}] (${s.sender}@${s.origin}) ${s.payload} · ${s.azazelMicrodot}`
         ),
       ],
       stderr: [],
