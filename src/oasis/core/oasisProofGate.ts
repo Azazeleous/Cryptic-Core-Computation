@@ -3,6 +3,8 @@ import crypto from 'node:crypto';
 export interface BitcoinHeaderProofInput {
   headerHex: string;
   expectedHeaderPrefix76Hex?: string;
+  expectedPreviousBlockHashHex?: string;
+  expectedMerkleRootHex?: string;
   expectedNonce?: number;
   expectedDisplayedHashHex?: string;
   requiredLeadingZeroBits?: number;
@@ -47,6 +49,14 @@ export function verifyBitcoinHeader80(input: BitcoinHeaderProofInput): BitcoinHe
   const prefix = header.subarray(0, 76).toString('hex');
   if (input.expectedHeaderPrefix76Hex && prefix !== input.expectedHeaderPrefix76Hex.toLowerCase()) {
     return fail('HEADER_PREFIX_MISMATCH', 80);
+  }
+  if (input.expectedPreviousBlockHashHex &&
+      header.subarray(4, 36).toString('hex') !== input.expectedPreviousBlockHashHex.toLowerCase()) {
+    return fail('PREVIOUS_BLOCK_HASH_MISMATCH', 80);
+  }
+  if (input.expectedMerkleRootHex &&
+      header.subarray(36, 68).toString('hex') !== input.expectedMerkleRootHex.toLowerCase()) {
+    return fail('MERKLE_ROOT_MISMATCH', 80);
   }
   const nonce = header.readUInt32LE(76);
   if (input.expectedNonce !== undefined && nonce !== (input.expectedNonce >>> 0)) return fail('NONCE_MISMATCH', 80);
