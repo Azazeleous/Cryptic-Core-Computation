@@ -519,7 +519,7 @@ export class NetBeansEnclavedQuineTunnelManager {
         protocolResponseReceived ? 'STRATUM_RESPONSE_NOT_SHARE_ACCEPTANCE' : `DIRECT_PIPE_TIMEOUT_${timeoutMs}MS_NO_PROTOCOL_ACK`), timeoutMs);
       const onConnected = () => {
         transportConnected = true;
-        sock.write(`${payloadToSend}\n`, (err?:Error) => {
+        sock.write(`${payloadToSend}\n`, (err?: Error | null) => {
           if (err) finish(false,received.trim()||null,err.message);
         });
       };
