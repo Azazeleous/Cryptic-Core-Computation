@@ -1,0 +1,11 @@
+{
+  "schema": "gaia.oasis.local-mining-runtime-state/v1",
+  "note": "Local runtime-generated state only. Never commit credentials, payout addresses, session tokens, or remote connection details.",
+  "autoLoopRunning": false,
+  "liveBroadcastingOnly": true,
+  "localMiningInstancesCount": 0,
+  "totalNetworks": 0,
+  "connectedNetworks": 0,
+  "instances": [],
+  "credentialsStoredInRepository": false
+}
